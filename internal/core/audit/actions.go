@@ -77,6 +77,8 @@ const (
 	// Sessions.
 	SessionRevoked    = "session.revoked"
 	SessionRevokedAll = "session.revoked_all"
+	// An application obtained an offline session (scope offline_access).
+	SessionOfflineStarted = "session.offline_started"
 
 	// Consents.
 	ConsentGranted          = "consent.granted"
@@ -209,6 +211,7 @@ var Catalog = []ActionInfo{
 
 	{SessionRevoked, "Sessions", "Session revoked"},
 	{SessionRevokedAll, "Sessions", "Every session revoked"},
+	{SessionOfflineStarted, "Sessions", "Offline session started"},
 	{KnownAccountForgotten, "Sessions", "Account forgotten on a device"},
 
 	{ConsentGranted, "Consents", "Consent granted"},

@@ -93,6 +93,7 @@ func (f *fakeSessionRepo) Create(_ context.Context, p repository.CreateSessionPa
 		MFAVerified: p.MFAVerified, MFAMethodType: p.MFAMethodType, MFAVerifiedAt: p.MFAVerifiedAt,
 		AuthMethod: p.AuthMethod, Status: domain.SessionActive, TokenHash: p.TokenHash,
 		DeviceFingerprint: p.DeviceFingerprint, RememberMe: p.RememberMe, TrustedDevice: p.TrustedDevice,
+		Offline: p.Offline, ClientRefID: p.ClientRefID,
 	}
 	f.byID[s.ID] = s
 	cp := *s
@@ -447,7 +448,7 @@ func newCoreFixture(t *testing.T) *coreFixture {
 	f.access = access
 	f.clients = clients
 
-	f.sessionSvc = service.NewSessionService(f.sessions, fakeSettingsRepo{}, f.tokens, fakeSessionCache{}, service.WithClock(clock))
+	f.sessionSvc = service.NewSessionService(f.sessions, fakeSettingsRepo{}, f.tokens, fakeSessionCache{}, service.WithClock(clock), service.WithAuditLog(f.audit))
 	f.tokens.sessionUser = func(id string) string {
 		f.sessions.mu.Lock()
 		defer f.sessions.mu.Unlock()

@@ -234,6 +234,7 @@ func TestSessionDurationsOf(t *testing.T) {
 	require.Equal(t, service.SessionDurations{
 		MaxLifetime: 8 * time.Hour, IdleTimeout: 10 * time.Minute,
 		RememberMe: true, RememberMeMaxLifetime: 30 * day, RememberMeIdleTimeout: 7 * day,
+		OfflineIdleTimeout: 30 * day, OfflineMaxLifetime: 365 * day,
 	}, d)
 
 	st := realmSettings(false)
@@ -270,6 +271,10 @@ func TestValidateSessionDurations(t *testing.T) {
 
 	st.RememberMeEnabled = false
 	require.NoError(t, service.ValidateSessionDurations(st), "nothing to check while the option is off")
+
+	st = realmSettings(false)
+	st.OfflineSessionIdleDays, st.OfflineSessionMaxDays = 60, 30
+	require.Equal(t, "offline_session_idle_days", field(service.ValidateSessionDurations(st)), "offline: idle longer than the lifetime, checked even without remember me")
 }
 
 func TestRememberMe_SurvivesTheSecondFactor(t *testing.T) {

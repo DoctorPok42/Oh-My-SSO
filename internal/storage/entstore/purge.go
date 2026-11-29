@@ -63,6 +63,19 @@ func (r *entPurgeRepository) DeleteEndedSessions(ctx context.Context, realmID st
 					sql.NEQ(t.C(session.FieldStatus), string(entschema.SessionActive)),
 					sql.LT(t.C(session.FieldLastActivityAt), before),
 				),
+				// An offline session left idle stays "active" until its (long)
+				// maximum: it goes once its last token expired before the cut.
+				sql.And(
+					sql.EQ(t.C(session.FieldOffline), true),
+					sql.LT(t.C(session.FieldLastActivityAt), before),
+					sql.NotExists(func() *sql.Selector {
+						tok := sql.Table(token.Table)
+						return sql.Select("1").From(tok).Where(sql.And(
+							sql.ColumnsEQ(tok.C(token.FieldSessionID), t.C(session.FieldID)),
+							sql.GTE(tok.C(token.FieldExpiresAt), before),
+						))
+					}()),
+				),
 			),
 		))
 	}))).Exec(ctx)

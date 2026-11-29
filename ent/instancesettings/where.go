@@ -132,6 +132,16 @@ func RememberMeMaxDays(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldRememberMeMaxDays, v))
 }
 
+// OfflineSessionIdleDays applies equality check predicate on the "offline_session_idle_days" field. It's identical to OfflineSessionIdleDaysEQ.
+func OfflineSessionIdleDays(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionMaxDays applies equality check predicate on the "offline_session_max_days" field. It's identical to OfflineSessionMaxDaysEQ.
+func OfflineSessionMaxDays(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldOfflineSessionMaxDays, v))
+}
+
 // LockoutThreshold applies equality check predicate on the "lockout_threshold" field. It's identical to LockoutThresholdEQ.
 func LockoutThreshold(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldLockoutThreshold, v))
@@ -714,6 +724,86 @@ func RememberMeMaxDaysLT(v int) predicate.InstanceSettings {
 // RememberMeMaxDaysLTE applies the LTE predicate on the "remember_me_max_days" field.
 func RememberMeMaxDaysLTE(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldLTE(FieldRememberMeMaxDays, v))
+}
+
+// OfflineSessionIdleDaysEQ applies the EQ predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionIdleDaysNEQ applies the NEQ predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysNEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionIdleDaysIn applies the In predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldOfflineSessionIdleDays, vs...))
+}
+
+// OfflineSessionIdleDaysNotIn applies the NotIn predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysNotIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldOfflineSessionIdleDays, vs...))
+}
+
+// OfflineSessionIdleDaysGT applies the GT predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysGT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionIdleDaysGTE applies the GTE predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysGTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionIdleDaysLT applies the LT predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysLT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionIdleDaysLTE applies the LTE predicate on the "offline_session_idle_days" field.
+func OfflineSessionIdleDaysLTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldOfflineSessionIdleDays, v))
+}
+
+// OfflineSessionMaxDaysEQ applies the EQ predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldOfflineSessionMaxDays, v))
+}
+
+// OfflineSessionMaxDaysNEQ applies the NEQ predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysNEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldOfflineSessionMaxDays, v))
+}
+
+// OfflineSessionMaxDaysIn applies the In predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldOfflineSessionMaxDays, vs...))
+}
+
+// OfflineSessionMaxDaysNotIn applies the NotIn predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysNotIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldOfflineSessionMaxDays, vs...))
+}
+
+// OfflineSessionMaxDaysGT applies the GT predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysGT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldOfflineSessionMaxDays, v))
+}
+
+// OfflineSessionMaxDaysGTE applies the GTE predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysGTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldOfflineSessionMaxDays, v))
+}
+
+// OfflineSessionMaxDaysLT applies the LT predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysLT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldOfflineSessionMaxDays, v))
+}
+
+// OfflineSessionMaxDaysLTE applies the LTE predicate on the "offline_session_max_days" field.
+func OfflineSessionMaxDaysLTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldOfflineSessionMaxDays, v))
 }
 
 // LockoutThresholdEQ applies the EQ predicate on the "lockout_threshold" field.

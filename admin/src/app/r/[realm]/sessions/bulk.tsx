@@ -16,7 +16,7 @@ export function SessionsBulk({
 }: {
   realm: string;
   scope: string;
-  filter: { user?: string; client?: string; ip?: string };
+  filter: { user?: string; client?: string; ip?: string; offline?: string };
   page: string[];
   total: number;
   /** The session this console runs on: never revoked by a bulk action. */

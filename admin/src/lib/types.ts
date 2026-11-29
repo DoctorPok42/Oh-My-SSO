@@ -226,6 +226,8 @@ export type SessionRow = {
   remember_me: boolean;
   /** The second factor was skipped: the device is trusted ("Don't ask again on this device"). */
   trusted_device: boolean;
+  /** A session of the offline_access scope (an application's refresh tokens), not a browser one. */
+  offline: boolean;
   clients: NameRef[];
   created_at: string;
   last_activity_at: string;
@@ -442,6 +444,10 @@ export type Settings = {
   remember_me_enabled: boolean;
   remember_me_idle_days: number;
   remember_me_max_days: number;
+  /** An offline session (offline_access) ends after this many days without a refresh. */
+  offline_session_idle_days: number;
+  /** An offline session lasts this many days at most. */
+  offline_session_max_days: number;
   lockout_threshold: number;
   lockout_duration_minutes: number;
   ip_allowlist: string[];

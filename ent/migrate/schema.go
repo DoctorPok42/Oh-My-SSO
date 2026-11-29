@@ -671,6 +671,8 @@ var (
 		{Name: "remember_me_enabled", Type: field.TypeBool, Default: true},
 		{Name: "remember_me_idle_days", Type: field.TypeInt, Default: 7},
 		{Name: "remember_me_max_days", Type: field.TypeInt, Default: 30},
+		{Name: "offline_session_idle_days", Type: field.TypeInt, Default: 30},
+		{Name: "offline_session_max_days", Type: field.TypeInt, Default: 365},
 		{Name: "lockout_threshold", Type: field.TypeInt, Default: 5},
 		{Name: "lockout_duration_minutes", Type: field.TypeInt, Default: 15},
 		{Name: "ip_allowlist", Type: field.TypeJSON, Nullable: true},
@@ -705,7 +707,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "instance_settings_realms_instance_settings",
-				Columns:    []*schema.Column{InstanceSettingsColumns[37]},
+				Columns:    []*schema.Column{InstanceSettingsColumns[39]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -1101,6 +1103,8 @@ var (
 		{Name: "auth_method", Type: field.TypeString, Default: "pwd"},
 		{Name: "remember_me", Type: field.TypeBool, Default: false},
 		{Name: "trusted_device", Type: field.TypeBool, Default: false},
+		{Name: "offline", Type: field.TypeBool, Default: false},
+		{Name: "client_ref_id", Type: field.TypeString, Nullable: true},
 		{Name: "status", Type: field.TypeString, Default: "active"},
 		{Name: "revoked_reason", Type: field.TypeString, Nullable: true},
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
@@ -1115,13 +1119,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sessions_realms_sessions",
-				Columns:    []*schema.Column{SessionsColumns[16]},
+				Columns:    []*schema.Column{SessionsColumns[18]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "sessions_users_sessions",
-				Columns:    []*schema.Column{SessionsColumns[17]},
+				Columns:    []*schema.Column{SessionsColumns[19]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1130,12 +1134,12 @@ var (
 			{
 				Name:    "session_user_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{SessionsColumns[17], SessionsColumns[13]},
+				Columns: []*schema.Column{SessionsColumns[19], SessionsColumns[15]},
 			},
 			{
 				Name:    "session_realm_id_ip_address",
 				Unique:  false,
-				Columns: []*schema.Column{SessionsColumns[16], SessionsColumns[4]},
+				Columns: []*schema.Column{SessionsColumns[18], SessionsColumns[4]},
 			},
 		},
 	}

@@ -40,4 +40,6 @@ type CreateSessionParams struct {
 	RememberMe        bool
 	TrustedDevice     bool
 	TokenHash         string
+	Offline           bool
+	ClientRefID       string
 }

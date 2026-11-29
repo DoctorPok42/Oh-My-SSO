@@ -584,6 +584,16 @@ func (s *Server) sessionsPage(w http.ResponseWriter, r *http.Request, a *acct) (
 		}
 		page.Sessions = append(page.Sessions, row)
 	}
+	offline, err := s.account.OfflineSessions(r.Context(), a.user)
+	if err != nil {
+		return page, err
+	}
+	for _, se := range offline {
+		page.Offline = append(page.Offline, accountui.SessionRow{
+			ID: se.ID, Location: locationOf(s.loc(r), se.Country), IPAddress: se.IPAddress, Apps: se.Apps,
+			StartedAt: se.CreatedAt, LastActiveAt: se.LastActivityAt, EndsAt: se.ExpiresAt,
+		})
+	}
 	return page, nil
 }
 
@@ -675,7 +685,7 @@ func (s *Server) handleAccountRevokeOtherSessions(w http.ResponseWriter, r *http
 var scopeWords = map[string]i18n.Text{
 	"profile":        i18n.M("account.scope.profile", "Your name and profile details"),
 	"email":          i18n.M("consent.scope.email.title", "Your e-mail address"),
-	"offline_access": i18n.M("account.scope.offline_access", "Stay connected while you are signed in here"),
+	"offline_access": i18n.M("account.scope.offline_access", "Stay connected, even when you are not signed in here"),
 	"phone":          i18n.M("account.scope.phone", "Your phone number"),
 	"address":        i18n.M("account.scope.address", "Your postal address"),
 }

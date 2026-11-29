@@ -59,6 +59,8 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		SetNillableRememberMeEnabled(p.RememberMeEnabled).
 		SetNillableRememberMeIdleDays(p.RememberMeIdleDays).
 		SetNillableRememberMeMaxDays(p.RememberMeMaxDays).
+		SetNillableOfflineSessionIdleDays(p.OfflineSessionIdleDays).
+		SetNillableOfflineSessionMaxDays(p.OfflineSessionMaxDays).
 		SetNillableLockoutThreshold(p.LockoutThreshold).
 		SetNillableLockoutDurationMinutes(p.LockoutDurationMinutes).
 		SetNillableMfaRequiredGlobally(p.MFARequiredGlobally).
@@ -141,6 +143,8 @@ func toDomainInstanceSettings(e *ent.InstanceSettings) *domain.InstanceSettings 
 		RememberMeEnabled:           e.RememberMeEnabled,
 		RememberMeIdleDays:          e.RememberMeIdleDays,
 		RememberMeMaxDays:           e.RememberMeMaxDays,
+		OfflineSessionIdleDays:      e.OfflineSessionIdleDays,
+		OfflineSessionMaxDays:       e.OfflineSessionMaxDays,
 		LockoutThreshold:            e.LockoutThreshold,
 		LockoutDurationMinutes:      e.LockoutDurationMinutes,
 		IPAllowlist:                 e.IPAllowlist,

@@ -394,6 +394,32 @@ func (s *AccountService) SessionsByDevice(ctx context.Context, user *domain.User
 	return out, nil
 }
 
+// OfflineSessions lists the applications that keep the user signed in
+// without a browser (offline_access): one row per session, the most
+// recently used first. Apps holds the application, ExpiresAt the last day
+// the session can last (it ends sooner when it is not used).
+func (s *AccountService) OfflineSessions(ctx context.Context, user *domain.User) ([]AccountSession, error) {
+	d := SessionDurationsOf(s.settings.get(ctx, user.RealmID))
+	now := s.d.Now()
+	win := repository.SessionSearch{RealmID: user.RealmID, UserID: user.ID, Now: now, Offline: true,
+		OfflineIdleSince: now.Add(-d.OfflineIdleTimeout), Page: repository.Page{Limit: maxAccountSessions, NoTotal: true}}
+	live, _, err := s.d.Admin.SearchSessions(ctx, win)
+	if err != nil {
+		return nil, fmt.Errorf("list offline sessions: %w", err)
+	}
+	out := make([]AccountSession, 0, len(live))
+	for _, se := range live {
+		_, end := d.Limits(se)
+		v := AccountSession{ID: se.ID, IPAddress: se.IPAddress, Country: s.Country(se.IPAddress), UserAgent: se.UserAgent,
+			CreatedAt: se.CreatedAt, LastActivityAt: se.LastActivityAt, ExpiresAt: end}
+		if name := s.clientName(ctx, se.ClientRefID); name != "" {
+			v.Apps = []string{name}
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
 // liveSessions: the user's sessions that are still usable now.
 func (s *AccountService) liveSessions(ctx context.Context, user *domain.User) ([]*domain.Session, error) {
 	d := SessionDurationsOf(s.settings.get(ctx, user.RealmID))

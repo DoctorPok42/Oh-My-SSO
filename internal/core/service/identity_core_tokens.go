@@ -20,6 +20,8 @@ const (
 	// Used when the client row has no usable value.
 	defaultAccessTokenTTL  = 5 * time.Minute
 	defaultRefreshTokenTTL = 30 * 24 * time.Hour
+
+	scopeOfflineAccess = "offline_access"
 )
 
 func (s *IdentityCoreService) LookupClient(ctx context.Context, realmID string, protocol domain.ClientAppProtocol, protocolID string) (*core.ProtocolClient, error) {
@@ -101,7 +103,22 @@ func (s *IdentityCoreService) IssueTokens(ctx context.Context, req core.TokenReq
 	if err != nil {
 		return nil, err
 	}
-	return s.issueTokens(ctx, sess, client, g, uuid.NewString(), req.WithRefreshToken)
+	// offline_access: the refresh token belongs to a session of its own, not
+	// to the browser session, so that it outlives the latter.
+	refreshSess := sess
+	if req.WithRefreshToken && slices.Contains(g.scopes, scopeOfflineAccess) {
+		if refreshSess, err = s.sessions.CreateOffline(ctx, sess, client.ID); err != nil {
+			return nil, err
+		}
+	}
+	issued, err := s.issueTokens(ctx, sess, refreshSess, client, g, uuid.NewString(), req.WithRefreshToken)
+	if err != nil && refreshSess != sess {
+		// Nothing was handed out: do not leave an offline session behind.
+		if rerr := s.sessions.Revoke(ctx, refreshSess.ID, domain.SessionRevokedExpired); rerr != nil {
+			s.logger.WarnContext(ctx, "issue tokens: could not close the offline session", "session_id", refreshSess.ID, "error", rerr)
+		}
+	}
+	return issued, err
 }
 
 func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clientRef string, requested, resources []string) (*domain.Token, error) {
@@ -244,7 +261,7 @@ func (s *IdentityCoreService) RotateRefreshToken(ctx context.Context, rawToken, 
 	if sess, err = s.sessions.TouchActive(ctx, sess.ID); err != nil {
 		return nil, err
 	}
-	issued, err := s.issueTokens(ctx, sess, client, g, old.FamilyID, true)
+	issued, err := s.issueTokens(ctx, sess, sess, client, g, old.FamilyID, true)
 	if err != nil {
 		return nil, err
 	}
@@ -356,7 +373,9 @@ func (s *IdentityCoreService) tokenContext(ctx context.Context, sessionID, clien
 	return sess, client, nil
 }
 
-func (s *IdentityCoreService) issueTokens(ctx context.Context, sess *domain.Session, client *domain.ClientApp,
+// issueTokens: the access token is tied to sess, the refresh token to
+// refreshSess (the same session, except for an offline grant).
+func (s *IdentityCoreService) issueTokens(ctx context.Context, sess, refreshSess *domain.Session, client *domain.ClientApp,
 	g tokenGrant, familyID string, withRefresh bool) (*core.IssuedTokens, error) {
 	now := s.now()
 
@@ -365,7 +384,7 @@ func (s *IdentityCoreService) issueTokens(ctx context.Context, sess *domain.Sess
 		ClientRefID: client.ID,
 		Type:        domain.TokenAccessToken,
 		JTI:         uuid.NewString(),
-		ExpiresAt:   capToSession(now.Add(seconds(client.AccessTokenTTL, defaultAccessTokenTTL)), sess),
+		ExpiresAt:   capToSession(now.Add(seconds(client.AccessTokenTTL, defaultAccessTokenTTL)), s.sessionEnd(ctx, sess)),
 		Scopes:      g.accessScopes,
 		Audience:    g.audience,
 		FamilyID:    familyID,
@@ -381,11 +400,11 @@ func (s *IdentityCoreService) issueTokens(ctx context.Context, sess *domain.Sess
 	// 2 x 130 random bits, base32. Only the hash is stored.
 	raw := rand.Text() + rand.Text()
 	refresh, err := s.tokens.Create(ctx, repository.CreateTokenParams{
-		SessionID:   sess.ID,
+		SessionID:   refreshSess.ID,
 		ClientRefID: client.ID,
 		Type:        domain.TokenRefreshToken,
 		JTI:         uuid.NewString(),
-		ExpiresAt:   capToSession(now.Add(seconds(client.RefreshTokenTTL, defaultRefreshTokenTTL)), sess),
+		ExpiresAt:   s.refreshExpiry(ctx, now, client, refreshSess),
 		Scopes:      g.scopes,
 		Audience:    g.resources,
 		TokenHash:   HashSessionToken(raw),
@@ -451,10 +470,31 @@ func seconds(v int, def time.Duration) time.Duration {
 	return time.Duration(v) * time.Second
 }
 
-// capToSession: no token outlives the SSO session it was issued for.
-func capToSession(t time.Time, sess *domain.Session) time.Time {
-	if sess.ExpiresAt.Before(t) {
-		return sess.ExpiresAt
+// capToSession: no token outlives the session it was issued for (end).
+func capToSession(t, end time.Time) time.Time {
+	if end.Before(t) {
+		return end
 	}
 	return t
+}
+
+// sessionEnd: when sess ends at the latest, idle timeout apart.
+func (s *IdentityCoreService) sessionEnd(ctx context.Context, sess *domain.Session) time.Time {
+	if !sess.Offline {
+		return sess.ExpiresAt
+	}
+	_, end := s.sessions.policy(ctx, sess.RealmID).Limits(sess)
+	return end
+}
+
+// refreshExpiry: a refresh token lasts what its client says, but an offline
+// one lasts the realm's idle timeout of offline sessions (each refresh
+// issues a new one, so the session stays open as long as it is used). Never
+// beyond the session.
+func (s *IdentityCoreService) refreshExpiry(ctx context.Context, now time.Time, client *domain.ClientApp, sess *domain.Session) time.Time {
+	ttl := seconds(client.RefreshTokenTTL, defaultRefreshTokenTTL)
+	if sess.Offline {
+		ttl, _ = s.sessions.policy(ctx, sess.RealmID).Limits(sess)
+	}
+	return capToSession(now.Add(ttl), s.sessionEnd(ctx, sess))
 }

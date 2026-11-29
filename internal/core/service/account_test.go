@@ -57,8 +57,12 @@ func (a *acctAdmin) SearchSessions(_ context.Context, f repository.SessionSearch
 	defer a.sessions.mu.Unlock()
 	var out []*domain.Session
 	for _, se := range a.sessions.byID {
-		if se.RealmID == f.RealmID && se.UserID == f.UserID && se.Status == domain.SessionActive &&
-			se.ExpiresAt.After(f.Now) && !se.LastActivityAt.Before(f.IdleSince) {
+		idleSince := f.IdleSince
+		if f.Offline {
+			idleSince = f.OfflineIdleSince
+		}
+		if se.RealmID == f.RealmID && se.UserID == f.UserID && se.Status == domain.SessionActive && se.Offline == f.Offline &&
+			se.ExpiresAt.After(f.Now) && !se.LastActivityAt.Before(idleSince) {
 			cp := *se
 			out = append(out, &cp)
 		}
@@ -378,6 +382,32 @@ func TestAccount_Sessions(t *testing.T) {
 	require.True(t, list[0].Current)
 	require.Equal(t, older.ID, list[1].ID)
 	require.ElementsMatch(t, []string{"Payroll", "Wiki"}, list[1].Apps)
+}
+
+func TestAccount_OfflineSessions(t *testing.T) {
+	f := newAcctFixture(t)
+	ctx := context.Background()
+	browser := f.session(t, f.user)
+	f.token(browser.ID, "c-wiki")
+	off, err := f.sessSvc.CreateOffline(ctx, browser, "c-payroll")
+	require.NoError(t, err)
+
+	list, err := f.svc.Sessions(ctx, f.users.get(f.user.ID), browser.ID)
+	require.NoError(t, err)
+	require.Len(t, list, 1, "an offline session is not a browser session")
+	require.Equal(t, browser.ID, list[0].ID)
+
+	offline, err := f.svc.OfflineSessions(ctx, f.users.get(f.user.ID))
+	require.NoError(t, err)
+	require.Len(t, offline, 1)
+	require.Equal(t, off.ID, offline[0].ID)
+	require.Equal(t, []string{"Payroll"}, offline[0].Apps)
+	require.Equal(t, off.ExpiresAt, offline[0].ExpiresAt)
+
+	f.clock.Advance(31 * 24 * time.Hour)
+	offline, err = f.svc.OfflineSessions(ctx, f.users.get(f.user.ID))
+	require.NoError(t, err)
+	require.Empty(t, offline, "idle for more than 30 days")
 }
 
 // Signing in again in a browser leaves its old session: one row per browser,

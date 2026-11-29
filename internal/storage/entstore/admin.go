@@ -623,6 +623,28 @@ func liveToken(now time.Time) predicate.Token {
 }
 
 func sessionPredicates(f repository.SessionSearch) []predicate.Session {
+	if f.Offline {
+		preds := []predicate.Session{
+			session.RealmID(f.RealmID),
+			session.Offline(true),
+			session.Status(activeStatus),
+			session.ExpiresAtGT(f.Now),
+			session.LastActivityAtGT(f.OfflineIdleSince),
+			// A revoked, replayed or expired refresh token leaves the session
+			// row active: it is no longer a way in, so it is not listed.
+			session.HasTokensWith(token.Type(entschema.TokenType(domain.TokenRefreshToken)), liveToken(f.Now), token.UsedAtIsNil()),
+		}
+		if f.UserID != "" {
+			preds = append(preds, session.UserID(f.UserID))
+		}
+		if f.ClientRef != "" {
+			preds = append(preds, session.ClientRefID(f.ClientRef))
+		}
+		if f.IPAddress != "" {
+			preds = append(preds, session.IPAddress(f.IPAddress))
+		}
+		return preds
+	}
 	rememberIdle := f.RememberIdleSince
 	if rememberIdle.IsZero() {
 		rememberIdle = f.IdleSince
@@ -633,6 +655,7 @@ func sessionPredicates(f repository.SessionSearch) []predicate.Session {
 	}
 	preds := []predicate.Session{
 		session.RealmID(f.RealmID),
+		session.Offline(false),
 		session.Status(activeStatus),
 		session.ExpiresAtGT(f.Now),
 		session.Or(

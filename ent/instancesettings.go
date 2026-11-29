@@ -46,6 +46,10 @@ type InstanceSettings struct {
 	RememberMeIdleDays int `json:"remember_me_idle_days,omitempty"`
 	// RememberMeMaxDays holds the value of the "remember_me_max_days" field.
 	RememberMeMaxDays int `json:"remember_me_max_days,omitempty"`
+	// OfflineSessionIdleDays holds the value of the "offline_session_idle_days" field.
+	OfflineSessionIdleDays int `json:"offline_session_idle_days,omitempty"`
+	// OfflineSessionMaxDays holds the value of the "offline_session_max_days" field.
+	OfflineSessionMaxDays int `json:"offline_session_max_days,omitempty"`
 	// LockoutThreshold holds the value of the "lockout_threshold" field.
 	LockoutThreshold int `json:"lockout_threshold,omitempty"`
 	// LockoutDurationMinutes holds the value of the "lockout_duration_minutes" field.
@@ -129,7 +133,7 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
 			values[i] = new(sql.NullBool)
-		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
+		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
 		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldUpdatedBy:
 			values[i] = new(sql.NullString)
@@ -233,6 +237,18 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field remember_me_max_days", values[i])
 			} else if value.Valid {
 				_m.RememberMeMaxDays = int(value.Int64)
+			}
+		case instancesettings.FieldOfflineSessionIdleDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field offline_session_idle_days", values[i])
+			} else if value.Valid {
+				_m.OfflineSessionIdleDays = int(value.Int64)
+			}
+		case instancesettings.FieldOfflineSessionMaxDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field offline_session_max_days", values[i])
+			} else if value.Valid {
+				_m.OfflineSessionMaxDays = int(value.Int64)
 			}
 		case instancesettings.FieldLockoutThreshold:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -460,6 +476,12 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("remember_me_max_days=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RememberMeMaxDays))
+	builder.WriteString(", ")
+	builder.WriteString("offline_session_idle_days=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OfflineSessionIdleDays))
+	builder.WriteString(", ")
+	builder.WriteString("offline_session_max_days=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OfflineSessionMaxDays))
 	builder.WriteString(", ")
 	builder.WriteString("lockout_threshold=")
 	builder.WriteString(fmt.Sprintf("%v", _m.LockoutThreshold))

@@ -30,7 +30,28 @@
     </li>
     {{- end}}
   </ul>
-  {{- if gt (len .Sessions) 1}}
+  {{- if .Offline}}
+  <div class="card-header"><h2 class="card-title" id="offline-title">{{t "account.sessions.offline.title" "Apps that stay signed in"}}</h2></div>
+  <p class="page-description">{{t "account.sessions.offline.description" "These apps can renew their access without you, until you sign them out or stop using them."}}</p>
+  <ul class="items sessions" aria-labelledby="offline-title">
+    {{- range .Offline}}
+    <li class="item">
+      <span class="icon icon-device" aria-hidden="true"></span>
+      <div class="item-main">
+        <strong class="item-title">{{range $i, $a := .Apps}}{{if $i}}, {{end}}{{$a}}{{else}}{{t "account.sessions.offline.unknown_app" "An application"}}{{end}}</strong>
+        <span class="item-meta">{{.Location}}{{with .IPAddress}} · {{.}}{{end}} · {{t "account.sessions.started" "started"}} {{template "time" .StartedAt}}</span>
+        <span class="item-meta">{{t "account.sessions.last_active" "Last active"}} {{template "time" .LastActiveAt}} · {{t "account.sessions.offline.ends" "ends at the latest"}} {{template "date" .EndsAt}}</span>
+      </div>
+      <form method="post" action="{{$.Base}}/sessions/{{.ID}}/revoke"
+            hx-post="{{$.Base}}/sessions/{{.ID}}/revoke" hx-target="#sessions" hx-swap="outerHTML">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button type="submit" class="btn btn-danger btn-xs">{{t "account.sign_out" "Sign out"}}</button>
+      </form>
+    </li>
+    {{- end}}
+  </ul>
+  {{- end}}
+  {{- if or .Offline (gt (len .Sessions) 1)}}
   <form class="actions card-actions" method="post" action="{{.Base}}/sessions/revoke-others"
         hx-post="{{.Base}}/sessions/revoke-others" hx-target="#sessions" hx-swap="outerHTML"
         hx-confirm="{{t "account.sessions.confirm_others" "Sign out of all your other sessions?"}}">

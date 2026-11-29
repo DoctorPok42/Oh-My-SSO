@@ -43,6 +43,10 @@ const (
 	FieldRememberMe = "remember_me"
 	// FieldTrustedDevice holds the string denoting the trusted_device field in the database.
 	FieldTrustedDevice = "trusted_device"
+	// FieldOffline holds the string denoting the offline field in the database.
+	FieldOffline = "offline"
+	// FieldClientRefID holds the string denoting the client_ref_id field in the database.
+	FieldClientRefID = "client_ref_id"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldRevokedReason holds the string denoting the revoked_reason field in the database.
@@ -97,6 +101,8 @@ var Columns = []string{
 	FieldAuthMethod,
 	FieldRememberMe,
 	FieldTrustedDevice,
+	FieldOffline,
+	FieldClientRefID,
 	FieldStatus,
 	FieldRevokedReason,
 	FieldTokenHash,
@@ -129,6 +135,8 @@ var (
 	DefaultRememberMe bool
 	// DefaultTrustedDevice holds the default value on creation for the "trusted_device" field.
 	DefaultTrustedDevice bool
+	// DefaultOffline holds the default value on creation for the "offline" field.
+	DefaultOffline bool
 	// DefaultStatus holds the default value on creation for the "status" field.
 	DefaultStatus schema.SessionStatus
 	// TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
@@ -215,6 +223,16 @@ func ByRememberMe(opts ...sql.OrderTermOption) OrderOption {
 // ByTrustedDevice orders the results by the trusted_device field.
 func ByTrustedDevice(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTrustedDevice, opts...).ToFunc()
+}
+
+// ByOffline orders the results by the offline field.
+func ByOffline(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOffline, opts...).ToFunc()
+}
+
+// ByClientRefID orders the results by the client_ref_id field.
+func ByClientRefID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClientRefID, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

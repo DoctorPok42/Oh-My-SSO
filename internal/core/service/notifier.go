@@ -46,6 +46,8 @@ func DefaultInstanceSettings(realmID string) *domain.InstanceSettings {
 		RememberMeEnabled:          true,
 		RememberMeIdleDays:         defaultRememberMeIdleDays,
 		RememberMeMaxDays:          defaultRememberMeMaxDays,
+		OfflineSessionIdleDays:     defaultOfflineIdleDays,
+		OfflineSessionMaxDays:      defaultOfflineMaxDays,
 		BulkLimit:                  DefaultBulkLimit,
 		ExpiredDataRetentionDays:   DefaultRetentionDays,
 		AuditLogRetentionDays:      DefaultAuditLogRetentionDays,

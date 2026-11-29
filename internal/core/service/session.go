@@ -35,6 +35,12 @@ const (
 	// maxRememberMeDays: browsers cap a cookie's lifetime at 400 days.
 	maxRememberMeDays = 365
 
+	// Offline sessions (scope offline_access): what keeps a mobile or desktop
+	// application signed in. The idle timeout counts from the last refresh.
+	defaultOfflineIdleDays = 30
+	defaultOfflineMaxDays  = 365
+	MaxOfflineDays         = 3650
+
 	touchInterval  = time.Minute
 	policyCacheTTL = time.Minute
 )
@@ -192,6 +198,62 @@ func (s *SessionService) Create(ctx context.Context, in CreateSessionInput) (raw
 		o.SessionCreated(ctx, sess)
 	}
 	return rawToken, sess, nil
+}
+
+// CreateOffline opens the offline session of a client for the user of
+// parent, the browser session the authorization went through: it keeps the
+// user's authentication (method, second factor) and nothing else. No cookie
+// points to it (its token is thrown away), so it is reached through its id
+// only, from a refresh token. No sign-in observer is told: this is not a
+// sign-in.
+// shortcut: auth_time and sid of the ID tokens of a refresh are this session's
+// (created at the code exchange), not the browser's; store the parent's
+// creation time and id if an application enforces max_age or sid.
+func (s *SessionService) CreateOffline(ctx context.Context, parent *domain.Session, clientRef string) (*domain.Session, error) {
+	policy := s.policy(ctx, parent.RealmID)
+	now := s.now()
+	sess, err := s.sessions.Create(ctx, repository.CreateSessionParams{
+		CreatedAt:     now,
+		TokenHash:     HashSessionToken(rand.Text()),
+		RealmID:       parent.RealmID,
+		UserID:        parent.UserID,
+		ExpiresAt:     now.Add(policy.OfflineMaxLifetime),
+		IPAddress:     parent.IPAddress,
+		UserAgent:     parent.UserAgent,
+		MFAVerified:   parent.MFAVerified,
+		MFAMethodType: parent.MFAMethodType,
+		MFAVerifiedAt: parent.MFAVerifiedAt,
+		AuthMethod:    parent.AuthMethod,
+		// No device fingerprint: ending a browser (or this session) must not
+		// end the other one through "same device".
+		Offline:     true,
+		ClientRefID: clientRef,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create offline session: %w", err)
+	}
+	s.auditOffline(ctx, sess)
+	return sess, nil
+}
+
+func (s *SessionService) auditOffline(ctx context.Context, sess *domain.Session) {
+	if s.audit == nil {
+		return
+	}
+	if _, err := s.audit.Create(ctx, repository.CreateAuditLogParams{
+		RealmID:      sess.RealmID,
+		UserID:       sess.UserID,
+		Action:       audit.SessionOfflineStarted,
+		ResourceType: "Session",
+		ResourceID:   sess.ID,
+		IPAddress:    sess.IPAddress,
+		UserAgent:    sess.UserAgent,
+		Level:        domain.AuditLogInfo,
+		Status:       domain.AuditLogSuccess,
+		Details:      map[string]interface{}{"client_ref": sess.ClientRefID},
+	}); err != nil {
+		s.logger.WarnContext(ctx, "audit: record offline session", "session_id", sess.ID, "error", err)
+	}
 }
 
 type ClientSessionLimits struct {
@@ -599,6 +661,10 @@ type SessionDurations struct {
 	RememberMe            bool
 	RememberMeMaxLifetime time.Duration
 	RememberMeIdleTimeout time.Duration
+	// Offline sessions: the realm's limits for the sessions of the
+	// offline_access scope. They do not depend on the browser session.
+	OfflineIdleTimeout time.Duration
+	OfflineMaxLifetime time.Duration
 }
 
 // SessionDurationsOf reads the durations of a realm from its settings. nil
@@ -612,6 +678,8 @@ func SessionDurationsOf(st *domain.InstanceSettings) SessionDurations {
 		RememberMe:            true,
 		RememberMeMaxLifetime: defaultRememberMeMaxDays * 24 * time.Hour,
 		RememberMeIdleTimeout: defaultRememberMeIdleDays * 24 * time.Hour,
+		OfflineIdleTimeout:    defaultOfflineIdleDays * 24 * time.Hour,
+		OfflineMaxLifetime:    defaultOfflineMaxDays * 24 * time.Hour,
 	}
 	if st == nil {
 		return d
@@ -629,6 +697,12 @@ func SessionDurationsOf(st *domain.InstanceSettings) SessionDurations {
 	if st.RememberMeIdleDays > 0 {
 		d.RememberMeIdleTimeout = time.Duration(st.RememberMeIdleDays) * 24 * time.Hour
 	}
+	if st.OfflineSessionIdleDays > 0 {
+		d.OfflineIdleTimeout = time.Duration(st.OfflineSessionIdleDays) * 24 * time.Hour
+	}
+	if st.OfflineSessionMaxDays > 0 {
+		d.OfflineMaxLifetime = time.Duration(st.OfflineSessionMaxDays) * 24 * time.Hour
+	}
 	return d
 }
 
@@ -639,6 +713,15 @@ func SessionDurationsOf(st *domain.InstanceSettings) SessionDurations {
 // it is held to the normal durations, counted from its creation: it fails
 // closed, it never lasts longer than the realm now allows.
 func (d SessionDurations) Limits(sess *domain.Session) (idle time.Duration, end time.Time) {
+	if sess.Offline {
+		// An administrator who shortens the maximum shortens the sessions
+		// already open too.
+		end = sess.ExpiresAt
+		if m := sess.CreatedAt.Add(d.OfflineMaxLifetime); m.Before(end) {
+			end = m
+		}
+		return d.OfflineIdleTimeout, end
+	}
 	if sess.RememberMe && d.RememberMe {
 		return d.RememberMeIdleTimeout, sess.ExpiresAt
 	}

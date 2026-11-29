@@ -41,6 +41,10 @@ const (
 	FieldRememberMeIdleDays = "remember_me_idle_days"
 	// FieldRememberMeMaxDays holds the string denoting the remember_me_max_days field in the database.
 	FieldRememberMeMaxDays = "remember_me_max_days"
+	// FieldOfflineSessionIdleDays holds the string denoting the offline_session_idle_days field in the database.
+	FieldOfflineSessionIdleDays = "offline_session_idle_days"
+	// FieldOfflineSessionMaxDays holds the string denoting the offline_session_max_days field in the database.
+	FieldOfflineSessionMaxDays = "offline_session_max_days"
 	// FieldLockoutThreshold holds the string denoting the lockout_threshold field in the database.
 	FieldLockoutThreshold = "lockout_threshold"
 	// FieldLockoutDurationMinutes holds the string denoting the lockout_duration_minutes field in the database.
@@ -118,6 +122,8 @@ var Columns = []string{
 	FieldRememberMeEnabled,
 	FieldRememberMeIdleDays,
 	FieldRememberMeMaxDays,
+	FieldOfflineSessionIdleDays,
+	FieldOfflineSessionMaxDays,
 	FieldLockoutThreshold,
 	FieldLockoutDurationMinutes,
 	FieldIPAllowlist,
@@ -181,6 +187,10 @@ var (
 	DefaultRememberMeIdleDays int
 	// DefaultRememberMeMaxDays holds the default value on creation for the "remember_me_max_days" field.
 	DefaultRememberMeMaxDays int
+	// DefaultOfflineSessionIdleDays holds the default value on creation for the "offline_session_idle_days" field.
+	DefaultOfflineSessionIdleDays int
+	// DefaultOfflineSessionMaxDays holds the default value on creation for the "offline_session_max_days" field.
+	DefaultOfflineSessionMaxDays int
 	// DefaultLockoutThreshold holds the default value on creation for the "lockout_threshold" field.
 	DefaultLockoutThreshold int
 	// DefaultLockoutDurationMinutes holds the default value on creation for the "lockout_duration_minutes" field.
@@ -302,6 +312,16 @@ func ByRememberMeIdleDays(opts ...sql.OrderTermOption) OrderOption {
 // ByRememberMeMaxDays orders the results by the remember_me_max_days field.
 func ByRememberMeMaxDays(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRememberMeMaxDays, opts...).ToFunc()
+}
+
+// ByOfflineSessionIdleDays orders the results by the offline_session_idle_days field.
+func ByOfflineSessionIdleDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOfflineSessionIdleDays, opts...).ToFunc()
+}
+
+// ByOfflineSessionMaxDays orders the results by the offline_session_max_days field.
+func ByOfflineSessionMaxDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOfflineSessionMaxDays, opts...).ToFunc()
 }
 
 // ByLockoutThreshold orders the results by the lockout_threshold field.

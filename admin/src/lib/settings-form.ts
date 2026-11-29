@@ -17,6 +17,8 @@ export type SettingsPatch = Partial<
     | "remember_me_enabled"
     | "remember_me_idle_days"
     | "remember_me_max_days"
+    | "offline_session_idle_days"
+    | "offline_session_max_days"
     | "lockout_threshold"
     | "lockout_duration_minutes"
     | "ip_allowlist"
@@ -82,6 +84,8 @@ export const NUMBERS = [
   "session_max_hours",
   "remember_me_idle_days",
   "remember_me_max_days",
+  "offline_session_idle_days",
+  "offline_session_max_days",
   "lockout_threshold",
   "lockout_duration_minutes",
   "key_rotation_grace_hours",
@@ -127,6 +131,8 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "remember_me_enabled",
     "remember_me_idle_days",
     "remember_me_max_days",
+    "offline_session_idle_days",
+    "offline_session_max_days",
   ],
   email: ["notification_email_enabled", "suspicious_login_email_enabled", ...MAIL_FIELDS],
   audit: ["audit_log_retention_days"],

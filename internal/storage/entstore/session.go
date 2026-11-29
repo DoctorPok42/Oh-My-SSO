@@ -37,6 +37,8 @@ func (r *entSessionRepository) Create(ctx context.Context, p repository.CreateSe
 		SetAuthMethod(p.AuthMethod).
 		SetRememberMe(p.RememberMe).
 		SetTrustedDevice(p.TrustedDevice).
+		SetOffline(p.Offline).
+		SetNillableClientRefID(nonEmpty(p.ClientRefID)).
 		SetNillableCreatedAt(nonZeroTime(p.CreatedAt)).
 		SetNillableLastActivityAt(nonZeroTime(p.CreatedAt)).
 		Save(ctx)
@@ -212,6 +214,8 @@ func toDomainSession(e *ent.Session) *domain.Session {
 		AuthMethod:        e.AuthMethod,
 		RememberMe:        e.RememberMe,
 		TrustedDevice:     e.TrustedDevice,
+		Offline:           e.Offline,
+		ClientRefID:       e.ClientRefID,
 		Status:            domain.SessionStatus(e.Status),
 		RevokedReason:     domain.SessionRevokedReason(e.RevokedReason),
 	}

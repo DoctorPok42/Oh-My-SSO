@@ -127,6 +127,10 @@ type SessionSearch struct {
 	// realm turned the option off: they are held to the normal lifetime).
 	RememberIdleSince    time.Time
 	RememberCreatedSince time.Time
+	// Offline: the offline sessions (used after OfflineIdleSince) instead
+	// of the browser sessions; the other windows are not used then.
+	Offline          bool
+	OfflineIdleSince time.Time
 	Page
 }
 

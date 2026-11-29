@@ -35,7 +35,7 @@ export default async function SessionsPage({
   searchParams,
 }: {
   params: Promise<{ realm: string }>;
-  searchParams: Promise<{ user?: string; client?: string; ip?: string; offset?: string }>;
+  searchParams: Promise<{ user?: string; client?: string; ip?: string; type?: string; offset?: string }>;
 }) {
   const { realm } = await params;
   const sp = await searchParams;
@@ -43,7 +43,14 @@ export default async function SessionsPage({
   return (
     <>
       <PageHeader {...PAGES.sessions} />
-      <SessionsTable realm={realm} user={sp.user} client={sp.client} ip={sp.ip} offset={offset} />
+      <SessionsTable
+        realm={realm}
+        user={sp.user}
+        client={sp.client}
+        ip={sp.ip}
+        offline={sp.type === "offline"}
+        offset={offset}
+      />
     </>
   );
 }
@@ -53,18 +60,30 @@ async function SessionsTable({
   user,
   client,
   ip,
+  offline,
   offset,
 }: {
   realm: string;
   user?: string;
   client?: string;
   ip?: string;
+  /** The offline sessions (offline_access) instead of the browser sessions. */
+  offline: boolean;
   offset: number;
 }) {
   const base = `/r/${encodeURIComponent(realm)}/sessions`;
   const [me, list] = await Promise.all([
     getMe(),
-    loadCached<List<SessionRow>>(apiPath(["realms", realm, "sessions"], { user, client, ip, offset, limit: LIMIT })),
+    loadCached<List<SessionRow>>(
+      apiPath(["realms", realm, "sessions"], {
+        user,
+        client,
+        ip,
+        offline: offline ? "true" : undefined,
+        offset,
+        limit: LIMIT,
+      }),
+    ),
   ]);
   if (!list.ok) return <ErrorState error={list} />;
   const revocable = me.ok && canWrite(me.data, "session");
@@ -73,6 +92,7 @@ async function SessionsTable({
   const items = list.data.items;
   const filtered = user || client;
   const ownId = me.ok ? me.data.session_id : undefined;
+  const type = offline ? "offline" : undefined;
 
   const table = (
     <TableContainer>
@@ -85,7 +105,9 @@ async function SessionsTable({
         </TableHeader>
         <TableBody>
           {items.length === 0 && (
-            <TableEmpty colSpan={revocable ? 10 : 9}>{t("sessions.empty", "No active session.")}</TableEmpty>
+            <TableEmpty colSpan={revocable ? 10 : 9}>
+              {offline ? t("sessions.empty_offline", "No offline session.") : t("sessions.empty", "No active session.")}
+            </TableEmpty>
           )}
           {items.map((s) => (
             <TableRow key={s.id} className={BULK_ROW}>
@@ -157,7 +179,7 @@ async function SessionsTable({
       </Table>
       <Pagination
         basePath={base}
-        params={{ user, client, ip }}
+        params={{ user, client, ip, type }}
         offset={offset}
         limit={LIMIT}
         count={items.length}
@@ -168,7 +190,22 @@ async function SessionsTable({
 
   return (
     <>
+      <nav className="mb-4 flex gap-2" aria-label={t("sessions.type", "Type of session")}>
+        {[false, true].map((off) => (
+          <NavLink
+            key={String(off)}
+            href={off ? `${base}?type=offline` : base}
+            className={cn(
+              buttonVariants({ variant: off === offline ? "secondary" : "ghost", size: "sm" }),
+              off === offline && "font-medium",
+            )}
+          >
+            {off ? t("sessions.type_offline", "Apps (offline)") : t("sessions.type_browser", "Browsers")}
+          </NavLink>
+        ))}
+      </nav>
       <SearchForm action={base} className="mb-4 flex flex-wrap items-center gap-2" role="search">
+        {offline && <input type="hidden" name="type" value="offline" />}
         {user && <input type="hidden" name="user" value={user} />}
         {client && <input type="hidden" name="client" value={client} />}
         <Input
@@ -182,7 +219,10 @@ async function SessionsTable({
           {t("common.search", "Search")}
         </button>
         {(filtered || ip) && (
-          <NavLink href={base} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+          <NavLink
+            href={offline ? `${base}?type=offline` : base}
+            className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline"
+          >
             <X className="size-3.5" /> {t("common.clear", "Clear")}
           </NavLink>
         )}
@@ -200,8 +240,8 @@ async function SessionsTable({
       {revocable ? (
         <SessionsBulk
           realm={realm}
-          scope={`sessions:${realm}:${user ?? ""}:${client ?? ""}:${ip ?? ""}`}
-          filter={{ user, client, ip }}
+          scope={`sessions:${realm}:${user ?? ""}:${client ?? ""}:${ip ?? ""}:${type ?? ""}`}
+          filter={{ user, client, ip, offline: offline ? "true" : undefined }}
           page={items.map((s) => s.id).filter((id) => id !== ownId)}
           total={list.data.total}
           ownId={ownId}

@@ -302,11 +302,14 @@ type SessionRow struct {
 	Apps         []string
 	StartedAt    time.Time
 	LastActiveAt time.Time
+	EndsAt       time.Time // offline sessions: the last day they can last
 }
 
 type SessionsPage struct {
 	Layout
 	Sessions []SessionRow
+	// Offline: the applications that stay signed in without a browser.
+	Offline []SessionRow
 }
 
 // AppRow is one application of the "Connected apps" page.

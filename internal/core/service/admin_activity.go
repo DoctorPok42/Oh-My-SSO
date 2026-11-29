@@ -34,6 +34,9 @@ type SessionView struct {
 	// TrustedDevice: the second factor was skipped, the device is trusted
 	// ("Don't ask again on this device").
 	TrustedDevice bool `json:"trusted_device"`
+	// Offline: a session of the offline_access scope (an application's
+	// refresh tokens), not a browser session. Clients is its one client.
+	Offline bool `json:"offline"`
 }
 
 // SessionFilter: the filters of the sessions screen.
@@ -41,7 +44,9 @@ type SessionFilter struct {
 	UserID    string
 	ClientRef string
 	IPAddress string
-	Page      repository.Page
+	// Offline lists the offline sessions instead of the browser sessions.
+	Offline bool
+	Page    repository.Page
 }
 
 func (s *AdminService) ListSessions(ctx context.Context, realm *domain.Realm, f SessionFilter) ([]SessionView, int, error) {
@@ -51,6 +56,7 @@ func (s *AdminService) ListSessions(ctx context.Context, realm *domain.Realm, f 
 	}
 	now := win.Now
 	win.UserID, win.ClientRef, win.IPAddress, win.Page = f.UserID, f.ClientRef, f.IPAddress, f.Page
+	win.Offline = f.Offline
 	sessions, total, err := s.d.Admin.SearchSessions(ctx, win)
 	if err != nil {
 		return nil, 0, err
@@ -82,10 +88,15 @@ func (s *AdminService) ListSessions(ctx context.Context, realm *domain.Realm, f 
 			AuthMethod: se.AuthMethod, MFAVerified: se.MFAVerified, MFAMethod: se.MFAMethodType, RememberMe: se.RememberMe, Clients: []NameRef{},
 			CreatedAt: se.CreatedAt, LastActivityAt: se.LastActivityAt, ExpiresAt: se.ExpiresAt}
 		v.TrustedDevice = se.TrustedDevice
+		v.Offline = se.Offline
 		if u := byID[se.UserID]; u != nil {
 			v.User.Name, v.UserEmail = u.Username, u.Email
 		}
-		for _, ref := range clients[se.ID] {
+		refs := clients[se.ID]
+		if se.Offline {
+			refs = []string{se.ClientRefID}
+		}
+		for _, ref := range refs {
 			if _, ok := names[ref]; !ok {
 				if c, err := s.d.Clients.GetByID(ctx, ref); err == nil {
 					names[ref] = c.Name
@@ -396,7 +407,7 @@ func (s *AdminService) activeWindow(ctx context.Context, realm *domain.Realm) (r
 	}
 	d := SessionDurationsOf(st)
 	now := s.d.Now()
-	win := repository.SessionSearch{RealmID: realm.ID, Now: now, IdleSince: now.Add(-d.IdleTimeout)}
+	win := repository.SessionSearch{RealmID: realm.ID, Now: now, IdleSince: now.Add(-d.IdleTimeout), OfflineIdleSince: now.Add(-d.OfflineIdleTimeout)}
 	if d.RememberMe {
 		win.RememberIdleSince = now.Add(-d.RememberMeIdleTimeout)
 	} else {

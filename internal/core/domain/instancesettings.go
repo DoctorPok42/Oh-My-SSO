@@ -24,6 +24,8 @@ type InstanceSettings struct {
 	RememberMeEnabled           bool
 	RememberMeIdleDays          int
 	RememberMeMaxDays           int
+	OfflineSessionIdleDays      int
+	OfflineSessionMaxDays       int
 	LockoutThreshold            int
 	LockoutDurationMinutes      int
 	IPAllowlist                 []string

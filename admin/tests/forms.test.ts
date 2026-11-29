@@ -47,6 +47,8 @@ describe("settings form", () => {
     remember_me_enabled: true,
     remember_me_idle_days: 7,
     remember_me_max_days: 30,
+    offline_session_idle_days: 30,
+    offline_session_max_days: 365,
     lockout_threshold: 5,
     lockout_duration_minutes: 15,
     ip_allowlist: ["10.0.0.0/8"],
@@ -82,6 +84,8 @@ describe("settings form", () => {
     session_max_hours: "8",
     remember_me_idle_days: "7",
     remember_me_max_days: "30",
+    offline_session_idle_days: "30",
+    offline_session_max_days: "365",
     lockout_threshold: "5",
     lockout_duration_minutes: "15",
     key_rotation_grace_hours: "24",
@@ -228,6 +232,7 @@ describe("settings sub-pages", () => {
     expect(fieldSection("key_rotation_grace_hours")).toBe("security");
     expect(fieldSection("key_rotation_interval_days")).toBe("security");
     expect(fieldSection("remember_me_max_days")).toBe("sessions");
+    expect(fieldSection("offline_session_max_days")).toBe("sessions");
     expect(fieldSection("mail_reply_to")).toBe("email");
     expect(fieldSection("audit_log_retention_days")).toBe("audit");
     expect(fieldSection("unknown")).toBeUndefined();

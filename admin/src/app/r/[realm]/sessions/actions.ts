@@ -21,7 +21,7 @@ export async function bulkSessions(realm: string, body: BulkBody) {
 /** "Select the results of the filter". */
 export async function matchingSessionIds(
   realm: string,
-  filter: { user?: string; client?: string; ip?: string },
+  filter: { user?: string; client?: string; ip?: string; offline?: string },
   exclude: string[],
 ) {
   return act(async () =>
