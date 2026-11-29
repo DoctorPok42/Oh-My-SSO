@@ -1,11 +1,11 @@
 package service
 
 import (
-	"sso.internal/sso/internal/i18n"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
+	"sso.internal/sso/internal/i18n"
 	"sync"
 	"time"
 
@@ -13,8 +13,6 @@ import (
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 )
-
-
 
 type SessionView struct {
 	ID             string    `json:"id"`
@@ -85,7 +83,7 @@ func (s *AdminService) ListSessions(ctx context.Context, realm *domain.Realm, f 
 	out := make([]SessionView, 0, len(sessions))
 	for _, se := range sessions {
 		v := SessionView{ID: se.ID, User: NameRef{ID: se.UserID}, IPAddress: se.IPAddress, UserAgent: se.UserAgent,
-			AuthMethod: se.AuthMethod, MFAVerified: se.MFAVerified, MFAMethod: se.MFAMethodType, RememberMe: se.RememberMe, Clients: []NameRef{},
+			AuthMethod: se.AuthMethod, MFAVerified: se.MFAVerified, MFAMethod: se.MFAMethodType, RememberMe: se.RememberMe,
 			CreatedAt: se.CreatedAt, LastActivityAt: se.LastActivityAt, ExpiresAt: se.ExpiresAt}
 		v.TrustedDevice = se.TrustedDevice
 		v.Offline = se.Offline
@@ -96,17 +94,27 @@ func (s *AdminService) ListSessions(ctx context.Context, realm *domain.Realm, f 
 		if se.Offline {
 			refs = []string{se.ClientRefID}
 		}
-		for _, ref := range refs {
-			if _, ok := names[ref]; !ok {
-				if c, err := s.d.Clients.GetByID(ctx, ref); err == nil {
-					names[ref] = c.Name
-				}
-			}
-			v.Clients = append(v.Clients, NameRef{ID: ref, Name: names[ref]})
-		}
+		v.Clients = s.namedClients(ctx, refs, names)
 		out = append(out, v)
 	}
 	return out, total, nil
+}
+
+// namedClients: the clients of one session, with their names. names keeps
+// the names already looked up, for the other rows of the page.
+func (s *AdminService) namedClients(ctx context.Context, refs []string, names map[string]string) []NameRef {
+	out := []NameRef{}
+	for _, ref := range refs {
+		name, ok := names[ref]
+		if !ok {
+			if c, err := s.d.Clients.GetByID(ctx, ref); err == nil {
+				name = c.Name
+			}
+			names[ref] = name
+		}
+		out = append(out, NameRef{ID: ref, Name: name})
+	}
+	return out
 }
 
 // RevokeSession signs a user out of one session (and its tokens).
@@ -139,7 +147,6 @@ func (s *AdminService) RevokeUserSessions(ctx context.Context, actor AdminActor,
 	s.auditAdmin(ctx, actor, realm.ID, audit.SessionRevokedAll, "User", u.ID, domain.AuditLogWarning, nil)
 	return nil
 }
-
 
 // AuditView: an audit entry, with the names resolved. Actor is who did it
 // (nil when nobody: the server itself, or a failed sign-in), ActorType
@@ -292,7 +299,6 @@ func (s *AdminService) RecordAuditExport(ctx context.Context, actor AdminActor, 
 // AuditActions is the catalogue of actions the filter offers.
 func (s *AdminService) AuditActions() []audit.ActionInfo { return audit.Catalog }
 
-
 // Dashboard: the KPIs of a realm. Infrastructure health is added by the
 // HTTP layer (it pings Postgres, Valkey, the KMS, SMTP and the public server).
 type Dashboard struct {
@@ -428,16 +434,15 @@ func (s *AdminService) countActiveSessions(ctx context.Context, realm *domain.Re
 
 func round1(v float64) float64 { return float64(int(v*10+0.5)) / 10 }
 
-
 // MFAPoliciesView: the MFA Policies screen.
 type MFAPoliciesView struct {
-	RequiredGlobally    bool             `json:"required_globally"`
-	StepUpMaxAgeMinutes int              `json:"step_up_max_age_minutes"`
-	Roles               []RolePolicyView `json:"roles"`
-	Clients             []ClientPolicy   `json:"clients"`
-	KnownMethods        []string         `json:"known_methods"`
-	TrustedDevicesEnabled bool `json:"trusted_devices_enabled"`
-	TrustedDeviceDays     int  `json:"trusted_device_days"`
+	RequiredGlobally      bool             `json:"required_globally"`
+	StepUpMaxAgeMinutes   int              `json:"step_up_max_age_minutes"`
+	Roles                 []RolePolicyView `json:"roles"`
+	Clients               []ClientPolicy   `json:"clients"`
+	KnownMethods          []string         `json:"known_methods"`
+	TrustedDevicesEnabled bool             `json:"trusted_devices_enabled"`
+	TrustedDeviceDays     int              `json:"trusted_device_days"`
 }
 
 type RolePolicyView struct {
@@ -570,8 +575,6 @@ func (s *AdminService) deleteRoleMFA(ctx context.Context, actor AdminActor, real
 	}
 	return nil
 }
-
-
 
 // SigningKeys lists every key of the realm (moved from the public server).
 func (s *AdminService) SigningKeys(ctx context.Context, realm *domain.Realm) ([]*domain.SigningKey, error) {

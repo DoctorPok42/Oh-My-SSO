@@ -184,7 +184,7 @@ func TestIdentityCore_IssueTokens(t *testing.T) {
 // its own durations, that the browser session does not end.
 func TestIdentityCore_OfflineSession(t *testing.T) {
 	ctx := context.Background()
-	const idle, max = 30 * 24 * time.Hour, 365 * 24 * time.Hour
+	const idle, maxLife = 30 * 24 * time.Hour, 365 * 24 * time.Hour
 	offline := func(f *coreFixture, sessionID string) *core.IssuedTokens {
 		t.Helper()
 		out, err := f.core.IssueTokens(ctx, core.TokenRequest{SessionID: sessionID, ClientRef: clientOIDC,
@@ -205,7 +205,7 @@ func TestIdentityCore_OfflineSession(t *testing.T) {
 		require.True(t, sess.Offline)
 		require.Equal(t, clientOIDC, sess.ClientRefID)
 		require.Equal(t, aliceID, sess.UserID)
-		require.Equal(t, f.now.Add(max), sess.ExpiresAt)
+		require.Equal(t, f.now.Add(maxLife), sess.ExpiresAt)
 		require.Equal(t, f.now.Add(idle), first.Refresh.ExpiresAt)
 		require.Contains(t, f.audit.actions(), "session.offline_started")
 
@@ -236,7 +236,7 @@ func TestIdentityCore_OfflineSession(t *testing.T) {
 			var err error
 			cur, err = f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil)
 			require.NoError(t, err)
-			require.False(t, cur.Refresh.ExpiresAt.After(start.Add(max)), "never past the maximum")
+			require.False(t, cur.Refresh.ExpiresAt.After(start.Add(maxLife)), "never past the maximum")
 		}
 		f.advance(10 * 24 * time.Hour)
 		_, err := f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil)

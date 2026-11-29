@@ -144,14 +144,9 @@ func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clie
 	if err != nil {
 		return nil, fmt.Errorf("issue service account token: %w", err)
 	}
-	for _, sc := range requested {
-		if !slices.ContainsFunc(held, func(cs *domain.ClientScope) bool { return cs.Name == sc }) {
-			return nil, fmt.Errorf("%w: %q", core.ErrScopeNotGranted, sc)
-		}
-	}
-	scopes := []string{}
-	for _, cs := range filterRequestedScopes(held, requested, required) {
-		scopes = append(scopes, cs.Name)
+	scopes, err := serviceAccountScopes(held, required, requested)
+	if err != nil {
+		return nil, err
 	}
 	var audience []string
 	if len(resources) > 0 {
@@ -178,28 +173,49 @@ func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clie
 		return nil, fmt.Errorf("issue service account token: %w", err)
 	}
 
-	if s.audit != nil {
-		if _, err := s.audit.Create(ctx, repository.CreateAuditLogParams{
-			RealmID:      client.RealmID,
-			ActorType:    domain.AuditActorClient,
-			Action:       audit.TokenIssued,
-			ResourceType: "Token",
-			ResourceID:   tok.JTI,
-			Level:        domain.AuditLogInfo,
-			Status:       domain.AuditLogSuccess,
-			Details: map[string]interface{}{
-				"client_ref": client.ID,
-				"client_id":  client.ClientID,
-				"scopes":     scopes,
-				"audience":   audience,
-				"expires_at": tok.ExpiresAt,
-			},
-		}); err != nil {
-			// The token stands: losing one trace beats refusing a service.
-			s.logger.ErrorContext(ctx, "issue service account token: could not write the audit log", "error", err)
+	s.auditServiceAccountToken(ctx, client, tok)
+	return tok, nil
+}
+
+// serviceAccountScopes: the scopes of a service account token, those asked
+// (all of them if none), each one held by the account.
+func serviceAccountScopes(held []*domain.ClientScope, required, requested []string) ([]string, error) {
+	for _, sc := range requested {
+		if !slices.ContainsFunc(held, func(cs *domain.ClientScope) bool { return cs.Name == sc }) {
+			return nil, fmt.Errorf("%w: %q", core.ErrScopeNotGranted, sc)
 		}
 	}
-	return tok, nil
+	scopes := []string{}
+	for _, cs := range filterRequestedScopes(held, requested, required) {
+		scopes = append(scopes, cs.Name)
+	}
+	return scopes, nil
+}
+
+// auditServiceAccountToken records token.issued. The token stands if it
+// fails: losing one trace beats refusing a service.
+func (s *IdentityCoreService) auditServiceAccountToken(ctx context.Context, client *domain.ClientApp, tok *domain.Token) {
+	if s.audit == nil {
+		return
+	}
+	if _, err := s.audit.Create(ctx, repository.CreateAuditLogParams{
+		RealmID:      client.RealmID,
+		ActorType:    domain.AuditActorClient,
+		Action:       audit.TokenIssued,
+		ResourceType: "Token",
+		ResourceID:   tok.JTI,
+		Level:        domain.AuditLogInfo,
+		Status:       domain.AuditLogSuccess,
+		Details: map[string]interface{}{
+			"client_ref": client.ID,
+			"client_id":  client.ClientID,
+			"scopes":     tok.Scopes,
+			"audience":   tok.Audience,
+			"expires_at": tok.ExpiresAt,
+		},
+	}); err != nil {
+		s.logger.ErrorContext(ctx, "issue service account token: could not write the audit log", "error", err)
+	}
 }
 
 func (s *IdentityCoreService) InspectRefreshToken(ctx context.Context, rawToken string) (*domain.Token, error) {

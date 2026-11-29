@@ -239,23 +239,7 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	if s.ManagedBy == domain.InstanceSettingsManagedByConfig {
 		return errors.New("these settings are managed by the configuration file (managed_by=config): change the file instead")
 	}
-	merged := *s
-	if p.RememberMeEnabled != nil {
-		merged.RememberMeEnabled = *p.RememberMeEnabled
-	}
-	if p.RememberMeIdleDays != nil {
-		merged.RememberMeIdleDays = *p.RememberMeIdleDays
-	}
-	if p.RememberMeMaxDays != nil {
-		merged.RememberMeMaxDays = *p.RememberMeMaxDays
-	}
-	if p.OfflineSessionIdleDays != nil {
-		merged.OfflineSessionIdleDays = *p.OfflineSessionIdleDays
-	}
-	if p.OfflineSessionMaxDays != nil {
-		merged.OfflineSessionMaxDays = *p.OfflineSessionMaxDays
-	}
-	if err := service.ValidateSessionDurations(&merged); err != nil {
+	if err := service.ValidateSessionDurations(withDurations(*s, p)); err != nil {
 		var ae *service.AdminError
 		if errors.As(err, &ae) {
 			return usageError{ae.Message}
@@ -295,6 +279,24 @@ func optionalDays(name string, v int) (*int, error) {
 		return nil, usageError{fmt.Sprintf("--%s: between 1 and 365 days", name)}
 	}
 	return &v, nil
+}
+
+// withDurations is s with the session durations of p, as they will be
+// saved: ValidateSessionDurations checks them before anything is written.
+func withDurations(s domain.InstanceSettings, p repository.UpdateInstanceSettingsParams) *domain.InstanceSettings {
+	set := func(dst, v *int) {
+		if v != nil {
+			*dst = *v
+		}
+	}
+	if p.RememberMeEnabled != nil {
+		s.RememberMeEnabled = *p.RememberMeEnabled
+	}
+	set(&s.RememberMeIdleDays, p.RememberMeIdleDays)
+	set(&s.RememberMeMaxDays, p.RememberMeMaxDays)
+	set(&s.OfflineSessionIdleDays, p.OfflineSessionIdleDays)
+	set(&s.OfflineSessionMaxDays, p.OfflineSessionMaxDays)
+	return &s
 }
 
 func optionalOfflineDays(name string, v int) (*int, error) {
