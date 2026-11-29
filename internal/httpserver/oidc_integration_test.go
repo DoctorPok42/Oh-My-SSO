@@ -758,8 +758,10 @@ func TestOIDC_Integration_LogoutRevocationIntrospection(t *testing.T) {
 		require.Equal(t, http.StatusFound, resp.StatusCode)
 		require.Equal(t, webLogoutURI+"?state=bye", resp.Header.Get("Location"))
 
+		// offline_access: the refresh token belongs to an offline session, which
+		// a sign-out of the browser does not end (the app revokes it itself).
 		_, err := e.refresh(cfg, tok.RefreshToken)
-		requireInvalidGrant(t, err)
+		require.NoError(t, err)
 		// The browser has to log in again.
 		resp = b.get(cfg.AuthCodeURL("s", oauth2.S256ChallengeOption(oauth2.GenerateVerifier())))
 		require.Equal(t, http.StatusOK, resp.StatusCode)

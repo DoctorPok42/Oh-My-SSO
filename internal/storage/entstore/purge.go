@@ -70,7 +70,7 @@ func (r *entPurgeRepository) DeleteEndedSessions(ctx context.Context, realmID st
 					sql.LT(t.C(session.FieldLastActivityAt), before),
 					sql.NotExists(func() *sql.Selector {
 						tok := sql.Table(token.Table)
-						return sql.Select("1").From(tok).Where(sql.And(
+						return sql.Select(tok.C(token.FieldID)).From(tok).Where(sql.And(
 							sql.ColumnsEQ(tok.C(token.FieldSessionID), t.C(session.FieldID)),
 							sql.GTE(tok.C(token.FieldExpiresAt), before),
 						))
