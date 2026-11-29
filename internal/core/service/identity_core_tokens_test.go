@@ -180,6 +180,85 @@ func TestIdentityCore_IssueTokens(t *testing.T) {
 	})
 }
 
+// offline_access: the refresh token belongs to a session of its own, with
+// its own durations, that the browser session does not end.
+func TestIdentityCore_OfflineSession(t *testing.T) {
+	ctx := context.Background()
+	const idle, maxLife = 30 * 24 * time.Hour, 365 * 24 * time.Hour
+	offline := func(f *coreFixture, sessionID string) *core.IssuedTokens {
+		t.Helper()
+		out, err := f.core.IssueTokens(ctx, core.TokenRequest{SessionID: sessionID, ClientRef: clientOIDC,
+			Scopes: []string{"openid", "email", "offline_access"}, WithRefreshToken: true})
+		require.NoError(t, err)
+		return out
+	}
+
+	t.Run("its own session, outliving the browser one", func(t *testing.T) {
+		f := newCoreFixture(t)
+		browser := f.aliceSession(t).Session
+		first := offline(f, browser.ID)
+
+		require.NotEqual(t, browser.ID, first.Refresh.SessionID)
+		require.Equal(t, browser.ID, first.Access.SessionID, "the access token stays with the browser session")
+		sess, err := f.sessions.GetByID(ctx, first.Refresh.SessionID)
+		require.NoError(t, err)
+		require.True(t, sess.Offline)
+		require.Equal(t, clientOIDC, sess.ClientRefID)
+		require.Equal(t, aliceID, sess.UserID)
+		require.Equal(t, f.now.Add(maxLife), sess.ExpiresAt)
+		require.Equal(t, f.now.Add(idle), first.Refresh.ExpiresAt)
+		require.Contains(t, f.audit.actions(), "session.offline_started")
+
+		// The user signs out of the browser: the application keeps its access.
+		require.NoError(t, f.core.RevokeSession(ctx, browser.ID, domain.SessionRevokedUserLogout))
+		f.advance(20 * 24 * time.Hour)
+		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.NoError(t, err)
+		require.Equal(t, first.Refresh.SessionID, next.Refresh.SessionID)
+		require.Equal(t, f.now.Add(idle), next.Refresh.ExpiresAt, "each refresh starts the idle period again")
+		require.Equal(t, next.Refresh.SessionID, next.Access.SessionID)
+	})
+
+	t.Run("ends after the idle timeout", func(t *testing.T) {
+		f := newCoreFixture(t)
+		first := offline(f, f.aliceSession(t).Session.ID)
+		f.advance(idle + time.Minute)
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.ErrorIs(t, err, core.ErrTokenInvalid)
+	})
+
+	t.Run("ends at its maximum duration, however often it is used", func(t *testing.T) {
+		f := newCoreFixture(t)
+		cur := offline(f, f.aliceSession(t).Session.ID)
+		start := f.now
+		for range 18 { // every 20 days, 360 days in all
+			f.advance(20 * 24 * time.Hour)
+			var err error
+			cur, err = f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil)
+			require.NoError(t, err)
+			require.False(t, cur.Refresh.ExpiresAt.After(start.Add(maxLife)), "never past the maximum")
+		}
+		f.advance(10 * 24 * time.Hour)
+		_, err := f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil)
+		require.ErrorIs(t, err, core.ErrTokenInvalid)
+	})
+
+	t.Run("revoked with the user's other sessions", func(t *testing.T) {
+		f := newCoreFixture(t)
+		first := offline(f, f.aliceSession(t).Session.ID)
+		require.NoError(t, f.sessionSvc.RevokeAllForUser(ctx, aliceID, domain.SessionRevokedPasswordReset))
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.Error(t, err)
+	})
+
+	t.Run("no offline_access: the refresh token stays with the browser session", func(t *testing.T) {
+		f := newCoreFixture(t)
+		browser := f.aliceSession(t).Session
+		out := issue(t, f, browser.ID, true)
+		require.Equal(t, browser.ID, out.Refresh.SessionID)
+	})
+}
+
 func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 	ctx := context.Background()
 

@@ -412,6 +412,33 @@ export function SettingsForm({
                 </div>
               )}
             </Card>
+            <Card>
+              <CardTitle>{t("settings.session.offline", "Apps that stay signed in")}</CardTitle>
+              <CardDescription>
+                {t(
+                  "settings.session.offline_hint",
+                  "Offline sessions (scope offline_access) keep a mobile or desktop app signed in without a browser. Each refresh renews them.",
+                )}
+              </CardDescription>
+              <div className="mt-4 space-y-4">
+                {num(
+                  "offline_session_idle_days",
+                  t("settings.session.offline_idle", "Offline session: idle timeout (days)"),
+                  t(
+                    "settings.session.offline_idle_hint",
+                    "The session ends after this many days without a refresh. 1 to 3650.",
+                  ),
+                )}
+                {num(
+                  "offline_session_max_days",
+                  t("settings.session.offline_max", "Offline session: maximum duration (days)"),
+                  t(
+                    "settings.session.offline_max_hint",
+                    "Whatever the use, the app must sign in again after this long. 1 to 3650.",
+                  ),
+                )}
+              </div>
+            </Card>
           </>
         )}
 

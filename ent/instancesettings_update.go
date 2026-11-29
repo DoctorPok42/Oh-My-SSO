@@ -247,6 +247,48 @@ func (_u *InstanceSettingsUpdate) AddRememberMeMaxDays(v int) *InstanceSettingsU
 	return _u
 }
 
+// SetOfflineSessionIdleDays sets the "offline_session_idle_days" field.
+func (_u *InstanceSettingsUpdate) SetOfflineSessionIdleDays(v int) *InstanceSettingsUpdate {
+	_u.mutation.ResetOfflineSessionIdleDays()
+	_u.mutation.SetOfflineSessionIdleDays(v)
+	return _u
+}
+
+// SetNillableOfflineSessionIdleDays sets the "offline_session_idle_days" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableOfflineSessionIdleDays(v *int) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetOfflineSessionIdleDays(*v)
+	}
+	return _u
+}
+
+// AddOfflineSessionIdleDays adds value to the "offline_session_idle_days" field.
+func (_u *InstanceSettingsUpdate) AddOfflineSessionIdleDays(v int) *InstanceSettingsUpdate {
+	_u.mutation.AddOfflineSessionIdleDays(v)
+	return _u
+}
+
+// SetOfflineSessionMaxDays sets the "offline_session_max_days" field.
+func (_u *InstanceSettingsUpdate) SetOfflineSessionMaxDays(v int) *InstanceSettingsUpdate {
+	_u.mutation.ResetOfflineSessionMaxDays()
+	_u.mutation.SetOfflineSessionMaxDays(v)
+	return _u
+}
+
+// SetNillableOfflineSessionMaxDays sets the "offline_session_max_days" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableOfflineSessionMaxDays(v *int) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetOfflineSessionMaxDays(*v)
+	}
+	return _u
+}
+
+// AddOfflineSessionMaxDays adds value to the "offline_session_max_days" field.
+func (_u *InstanceSettingsUpdate) AddOfflineSessionMaxDays(v int) *InstanceSettingsUpdate {
+	_u.mutation.AddOfflineSessionMaxDays(v)
+	return _u
+}
+
 // SetLockoutThreshold sets the "lockout_threshold" field.
 func (_u *InstanceSettingsUpdate) SetLockoutThreshold(v int) *InstanceSettingsUpdate {
 	_u.mutation.ResetLockoutThreshold()
@@ -786,6 +828,18 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.AddedRememberMeMaxDays(); ok {
 		_spec.AddField(instancesettings.FieldRememberMeMaxDays, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.OfflineSessionIdleDays(); ok {
+		_spec.SetField(instancesettings.FieldOfflineSessionIdleDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedOfflineSessionIdleDays(); ok {
+		_spec.AddField(instancesettings.FieldOfflineSessionIdleDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.OfflineSessionMaxDays(); ok {
+		_spec.SetField(instancesettings.FieldOfflineSessionMaxDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedOfflineSessionMaxDays(); ok {
+		_spec.AddField(instancesettings.FieldOfflineSessionMaxDays, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.LockoutThreshold(); ok {
 		_spec.SetField(instancesettings.FieldLockoutThreshold, field.TypeInt, value)
 	}
@@ -1139,6 +1193,48 @@ func (_u *InstanceSettingsUpdateOne) SetNillableRememberMeMaxDays(v *int) *Insta
 // AddRememberMeMaxDays adds value to the "remember_me_max_days" field.
 func (_u *InstanceSettingsUpdateOne) AddRememberMeMaxDays(v int) *InstanceSettingsUpdateOne {
 	_u.mutation.AddRememberMeMaxDays(v)
+	return _u
+}
+
+// SetOfflineSessionIdleDays sets the "offline_session_idle_days" field.
+func (_u *InstanceSettingsUpdateOne) SetOfflineSessionIdleDays(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.ResetOfflineSessionIdleDays()
+	_u.mutation.SetOfflineSessionIdleDays(v)
+	return _u
+}
+
+// SetNillableOfflineSessionIdleDays sets the "offline_session_idle_days" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableOfflineSessionIdleDays(v *int) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetOfflineSessionIdleDays(*v)
+	}
+	return _u
+}
+
+// AddOfflineSessionIdleDays adds value to the "offline_session_idle_days" field.
+func (_u *InstanceSettingsUpdateOne) AddOfflineSessionIdleDays(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.AddOfflineSessionIdleDays(v)
+	return _u
+}
+
+// SetOfflineSessionMaxDays sets the "offline_session_max_days" field.
+func (_u *InstanceSettingsUpdateOne) SetOfflineSessionMaxDays(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.ResetOfflineSessionMaxDays()
+	_u.mutation.SetOfflineSessionMaxDays(v)
+	return _u
+}
+
+// SetNillableOfflineSessionMaxDays sets the "offline_session_max_days" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableOfflineSessionMaxDays(v *int) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetOfflineSessionMaxDays(*v)
+	}
+	return _u
+}
+
+// AddOfflineSessionMaxDays adds value to the "offline_session_max_days" field.
+func (_u *InstanceSettingsUpdateOne) AddOfflineSessionMaxDays(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.AddOfflineSessionMaxDays(v)
 	return _u
 }
 
@@ -1710,6 +1806,18 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if value, ok := _u.mutation.AddedRememberMeMaxDays(); ok {
 		_spec.AddField(instancesettings.FieldRememberMeMaxDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.OfflineSessionIdleDays(); ok {
+		_spec.SetField(instancesettings.FieldOfflineSessionIdleDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedOfflineSessionIdleDays(); ok {
+		_spec.AddField(instancesettings.FieldOfflineSessionIdleDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.OfflineSessionMaxDays(); ok {
+		_spec.SetField(instancesettings.FieldOfflineSessionMaxDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedOfflineSessionMaxDays(); ok {
+		_spec.AddField(instancesettings.FieldOfflineSessionMaxDays, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.LockoutThreshold(); ok {
 		_spec.SetField(instancesettings.FieldLockoutThreshold, field.TypeInt, value)

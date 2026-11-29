@@ -387,6 +387,9 @@ func (_u *SessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.TrustedDevice(); ok {
 		_spec.SetField(session.FieldTrustedDevice, field.TypeBool, value)
 	}
+	if _u.mutation.ClientRefIDCleared() {
+		_spec.ClearField(session.FieldClientRefID, field.TypeString)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(session.FieldStatus, field.TypeString, value)
 	}
@@ -847,6 +850,9 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	}
 	if value, ok := _u.mutation.TrustedDevice(); ok {
 		_spec.SetField(session.FieldTrustedDevice, field.TypeBool, value)
+	}
+	if _u.mutation.ClientRefIDCleared() {
+		_spec.ClearField(session.FieldClientRefID, field.TypeString)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(session.FieldStatus, field.TypeString, value)

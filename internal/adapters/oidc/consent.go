@@ -28,7 +28,7 @@ var standardConsentTexts = map[string]loginui.ConsentText{
 		Text: i18n.M("consent.scope.profile.text", "Your name, username and the other details of your profile (picture, language...).")},
 	scopeEmail: {Title: i18n.M("consent.scope.email.title", "Your e-mail address")},
 	scopeOfflineAccess: {Title: i18n.M("consent.scope.offline_access.title", "Stay signed in"),
-		Text: i18n.M("consent.scope.offline_access.text", "The application can renew its access without asking you again, while you are signed in here.")},
+		Text: i18n.M("consent.scope.offline_access.text", "The application can renew its access without asking you again, until you sign it out or stop using it.")},
 }
 
 var standardConsentItems = func() map[string]core.ConsentItem {

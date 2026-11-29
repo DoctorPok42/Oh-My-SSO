@@ -67,4 +67,9 @@ type Session struct {
 	// TrustedDevice: the second factor was skipped because the device is
 	// trusted ("Don't ask again on this device"). Never MFA-verified.
 	TrustedDevice bool
+	// Offline: a session of the offline_access scope, not a browser session
+	// (no cookie). It belongs to one client, ClientRefID, and holds its
+	// refresh tokens; it has its own durations (SessionDurations).
+	Offline     bool
+	ClientRefID string
 }

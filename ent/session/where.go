@@ -136,6 +136,16 @@ func TrustedDevice(v bool) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldTrustedDevice, v))
 }
 
+// Offline applies equality check predicate on the "offline" field. It's identical to OfflineEQ.
+func Offline(v bool) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldOffline, v))
+}
+
+// ClientRefID applies equality check predicate on the "client_ref_id" field. It's identical to ClientRefIDEQ.
+func ClientRefID(v string) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldClientRefID, v))
+}
+
 // Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
 func Status(v schema.SessionStatus) predicate.Session {
 	vc := string(v)
@@ -845,6 +855,91 @@ func TrustedDeviceEQ(v bool) predicate.Session {
 // TrustedDeviceNEQ applies the NEQ predicate on the "trusted_device" field.
 func TrustedDeviceNEQ(v bool) predicate.Session {
 	return predicate.Session(sql.FieldNEQ(FieldTrustedDevice, v))
+}
+
+// OfflineEQ applies the EQ predicate on the "offline" field.
+func OfflineEQ(v bool) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldOffline, v))
+}
+
+// OfflineNEQ applies the NEQ predicate on the "offline" field.
+func OfflineNEQ(v bool) predicate.Session {
+	return predicate.Session(sql.FieldNEQ(FieldOffline, v))
+}
+
+// ClientRefIDEQ applies the EQ predicate on the "client_ref_id" field.
+func ClientRefIDEQ(v string) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldClientRefID, v))
+}
+
+// ClientRefIDNEQ applies the NEQ predicate on the "client_ref_id" field.
+func ClientRefIDNEQ(v string) predicate.Session {
+	return predicate.Session(sql.FieldNEQ(FieldClientRefID, v))
+}
+
+// ClientRefIDIn applies the In predicate on the "client_ref_id" field.
+func ClientRefIDIn(vs ...string) predicate.Session {
+	return predicate.Session(sql.FieldIn(FieldClientRefID, vs...))
+}
+
+// ClientRefIDNotIn applies the NotIn predicate on the "client_ref_id" field.
+func ClientRefIDNotIn(vs ...string) predicate.Session {
+	return predicate.Session(sql.FieldNotIn(FieldClientRefID, vs...))
+}
+
+// ClientRefIDGT applies the GT predicate on the "client_ref_id" field.
+func ClientRefIDGT(v string) predicate.Session {
+	return predicate.Session(sql.FieldGT(FieldClientRefID, v))
+}
+
+// ClientRefIDGTE applies the GTE predicate on the "client_ref_id" field.
+func ClientRefIDGTE(v string) predicate.Session {
+	return predicate.Session(sql.FieldGTE(FieldClientRefID, v))
+}
+
+// ClientRefIDLT applies the LT predicate on the "client_ref_id" field.
+func ClientRefIDLT(v string) predicate.Session {
+	return predicate.Session(sql.FieldLT(FieldClientRefID, v))
+}
+
+// ClientRefIDLTE applies the LTE predicate on the "client_ref_id" field.
+func ClientRefIDLTE(v string) predicate.Session {
+	return predicate.Session(sql.FieldLTE(FieldClientRefID, v))
+}
+
+// ClientRefIDContains applies the Contains predicate on the "client_ref_id" field.
+func ClientRefIDContains(v string) predicate.Session {
+	return predicate.Session(sql.FieldContains(FieldClientRefID, v))
+}
+
+// ClientRefIDHasPrefix applies the HasPrefix predicate on the "client_ref_id" field.
+func ClientRefIDHasPrefix(v string) predicate.Session {
+	return predicate.Session(sql.FieldHasPrefix(FieldClientRefID, v))
+}
+
+// ClientRefIDHasSuffix applies the HasSuffix predicate on the "client_ref_id" field.
+func ClientRefIDHasSuffix(v string) predicate.Session {
+	return predicate.Session(sql.FieldHasSuffix(FieldClientRefID, v))
+}
+
+// ClientRefIDIsNil applies the IsNil predicate on the "client_ref_id" field.
+func ClientRefIDIsNil() predicate.Session {
+	return predicate.Session(sql.FieldIsNull(FieldClientRefID))
+}
+
+// ClientRefIDNotNil applies the NotNil predicate on the "client_ref_id" field.
+func ClientRefIDNotNil() predicate.Session {
+	return predicate.Session(sql.FieldNotNull(FieldClientRefID))
+}
+
+// ClientRefIDEqualFold applies the EqualFold predicate on the "client_ref_id" field.
+func ClientRefIDEqualFold(v string) predicate.Session {
+	return predicate.Session(sql.FieldEqualFold(FieldClientRefID, v))
+}
+
+// ClientRefIDContainsFold applies the ContainsFold predicate on the "client_ref_id" field.
+func ClientRefIDContainsFold(v string) predicate.Session {
+	return predicate.Session(sql.FieldContainsFold(FieldClientRefID, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.

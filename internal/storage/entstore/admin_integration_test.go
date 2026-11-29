@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
+	entschema "sso.internal/sso/ent/schema"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 	"sso.internal/sso/internal/storage/entstore"
@@ -263,6 +264,48 @@ func TestAdminRepository_Integration(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, rows, 2)
 		require.Equal(t, 3, total)
+	})
+
+	t.Run("sessions: offline ones are listed apart from the browser ones", func(t *testing.T) {
+		realm := newTestRealm(t, ctx, f.client)
+		sessions := entstore.NewSessionRepository(f.client)
+		now := time.Now()
+		create := func(offline bool, lastUsed time.Time) *domain.Session {
+			p := repository.CreateSessionParams{RealmID: realm.ID, UserID: alice.ID, TokenHash: "hash-" + uuid.NewString(),
+				CreatedAt: lastUsed, ExpiresAt: now.Add(24 * time.Hour), AuthMethod: domain.AuthMethodPassword}
+			if offline {
+				p.Offline, p.ClientRefID = true, app.ID
+			}
+			s, err := sessions.Create(ctx, p)
+			require.NoError(t, err)
+			return s
+		}
+		refresh := func(s *domain.Session, revoked bool) {
+			_, err := f.client.Token.Create().SetSessionID(s.ID).SetClientRefID(app.ID).SetType(entschema.TokenRefreshToken).
+				SetJti("jti-" + uuid.NewString()).SetExpiresAt(now.Add(time.Hour)).SetRevoked(revoked).Save(ctx)
+			require.NoError(t, err)
+		}
+		create(false, now)
+		refresh(create(true, now.Add(-24*time.Hour)), false)     // offline, used yesterday
+		refresh(create(true, now.Add(-40*24*time.Hour)), false)  // offline, idle for 40 days: gone
+		refresh(create(true, now.Add(-time.Hour)), true)         // its refresh token was revoked: gone
+		create(true, now.Add(-time.Hour))                        // no refresh token at all: gone
+
+		browser := repository.SessionSearch{RealmID: realm.ID, Now: now, IdleSince: now.Add(-time.Hour)}
+		n, err := admin.CountSessions(ctx, browser)
+		require.NoError(t, err)
+		require.Equal(t, 1, n, "no offline session among the browser ones")
+
+		off := repository.SessionSearch{RealmID: realm.ID, Now: now, Offline: true, OfflineIdleSince: now.Add(-30 * 24 * time.Hour)}
+		rows, total, err := admin.SearchSessions(ctx, off)
+		require.NoError(t, err)
+		require.Equal(t, 1, total)
+		require.True(t, rows[0].Offline)
+		require.Equal(t, app.ID, rows[0].ClientRefID)
+		off.ClientRef = "client-b"
+		n, err = admin.CountSessions(ctx, off)
+		require.NoError(t, err)
+		require.Zero(t, n)
 	})
 
 	t.Run("sessions: remembered ones follow their own idle timeout", func(t *testing.T) {

@@ -339,7 +339,7 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	p := page(r)
 	q := r.URL.Query()
 	v, total, err := s.d.Admin.ListSessions(r.Context(), realmFrom(r), service.SessionFilter{UserID: q.Get("user"), ClientRef: q.Get("client"),
-		IPAddress: strings.TrimSpace(q.Get("ip")), Page: p})
+		IPAddress: strings.TrimSpace(q.Get("ip")), Offline: q.Get("offline") == "true", Page: p})
 	if err != nil {
 		writeServiceError(w, r, err)
 		return

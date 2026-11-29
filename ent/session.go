@@ -48,6 +48,10 @@ type Session struct {
 	RememberMe bool `json:"remember_me,omitempty"`
 	// TrustedDevice holds the value of the "trusted_device" field.
 	TrustedDevice bool `json:"trusted_device,omitempty"`
+	// Offline holds the value of the "offline" field.
+	Offline bool `json:"offline,omitempty"`
+	// ClientRefID holds the value of the "client_ref_id" field.
+	ClientRefID string `json:"client_ref_id,omitempty"`
 	// Status holds the value of the "status" field.
 	Status schema.SessionStatus `json:"status,omitempty"`
 	// RevokedReason holds the value of the "revoked_reason" field.
@@ -109,9 +113,9 @@ func (*Session) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case session.FieldMfaVerified, session.FieldRememberMe, session.FieldTrustedDevice:
+		case session.FieldMfaVerified, session.FieldRememberMe, session.FieldTrustedDevice, session.FieldOffline:
 			values[i] = new(sql.NullBool)
-		case session.FieldID, session.FieldRealmID, session.FieldUserID, session.FieldIPAddress, session.FieldUserAgent, session.FieldDeviceFingerprint, session.FieldMfaMethodType, session.FieldAuthMethod, session.FieldStatus, session.FieldRevokedReason, session.FieldTokenHash:
+		case session.FieldID, session.FieldRealmID, session.FieldUserID, session.FieldIPAddress, session.FieldUserAgent, session.FieldDeviceFingerprint, session.FieldMfaMethodType, session.FieldAuthMethod, session.FieldClientRefID, session.FieldStatus, session.FieldRevokedReason, session.FieldTokenHash:
 			values[i] = new(sql.NullString)
 		case session.FieldCreatedAt, session.FieldExpiresAt, session.FieldLastActivityAt, session.FieldMfaVerifiedAt:
 			values[i] = new(sql.NullTime)
@@ -219,6 +223,18 @@ func (_m *Session) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field trusted_device", values[i])
 			} else if value.Valid {
 				_m.TrustedDevice = value.Bool
+			}
+		case session.FieldOffline:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field offline", values[i])
+			} else if value.Valid {
+				_m.Offline = value.Bool
+			}
+		case session.FieldClientRefID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client_ref_id", values[i])
+			} else if value.Valid {
+				_m.ClientRefID = value.String
 			}
 		case session.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -330,6 +346,12 @@ func (_m *Session) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("trusted_device=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TrustedDevice))
+	builder.WriteString(", ")
+	builder.WriteString("offline=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Offline))
+	builder.WriteString(", ")
+	builder.WriteString("client_ref_id=")
+	builder.WriteString(_m.ClientRefID)
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

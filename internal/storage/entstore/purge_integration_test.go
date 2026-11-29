@@ -55,6 +55,26 @@ func TestPurgeRepository_Integration(t *testing.T) {
 		return n == 1
 	}
 
+	t.Run("idle offline sessions", func(t *testing.T) {
+		newOffline := func(lastActivity time.Time) *ent.Session {
+			s, err := c.Session.Create().SetRealmID(f.realm.ID).SetUserID(u.ID).SetTokenHash("h-" + f.suffix()).
+				SetOffline(true).SetExpiresAt(time.Now().Add(300 * 24 * time.Hour)).SetLastActivityAt(lastActivity).
+				SetCreatedAt(lastActivity.Add(-time.Hour)).Save(f.ctx)
+			require.NoError(t, err)
+			return s
+		}
+		forgotten := newOffline(old)                // idle since before the cut, its token expired then
+		inUse := newOffline(old)                    // idle in the database, but a token still lives
+		newToken(inUse.ID, entschema.TokenRefreshToken, time.Now().Add(time.Hour), false)
+		fresh := newOffline(recent)                 // used after the cut
+		n, err := purge.DeleteEndedSessions(f.ctx, f.realm.ID, before, 100)
+		require.NoError(t, err)
+		require.GreaterOrEqual(t, n, 1)
+		require.False(t, exists(c.Session.Query().Where(session.ID(forgotten.ID)).Count(f.ctx)))
+		require.True(t, exists(c.Session.Query().Where(session.ID(inUse.ID)).Count(f.ctx)))
+		require.True(t, exists(c.Session.Query().Where(session.ID(fresh.ID)).Count(f.ctx)))
+	})
+
 	t.Run("sessions and tokens", func(t *testing.T) {
 		expired := newSession(f, u.ID, entschema.SessionActive, old, old)
 		revokedLongAgo := newSession(f, u.ID, entschema.SessionRevoked, recent, old)

@@ -185,6 +185,8 @@ type SettingsView struct {
 	RememberMeEnabled           bool      `json:"remember_me_enabled"`
 	RememberMeIdleDays          int       `json:"remember_me_idle_days"`
 	RememberMeMaxDays           int       `json:"remember_me_max_days"`
+	OfflineSessionIdleDays      int       `json:"offline_session_idle_days"`
+	OfflineSessionMaxDays       int       `json:"offline_session_max_days"`
 	LockoutThreshold            int       `json:"lockout_threshold"`
 	LockoutDurationMinutes      int       `json:"lockout_duration_minutes"`
 	IPAllowlist                 []string  `json:"ip_allowlist"`
@@ -236,7 +238,7 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		PasswordHistoryCount: st.PasswordHistoryCount, PasswordBreachCheckEnabled: st.PasswordBreachCheckEnabled,
 		InviteTTLHours: st.InviteTTLHours, PasswordResetTTLMinutes: st.PasswordResetTTLMinutes, SessionIdleMinutes: st.SessionIdleMinutes,
 		SessionMaxHours: st.SessionMaxHours, RememberMeEnabled: st.RememberMeEnabled, RememberMeIdleDays: st.RememberMeIdleDays,
-		RememberMeMaxDays: st.RememberMeMaxDays, LockoutThreshold: st.LockoutThreshold, LockoutDurationMinutes: st.LockoutDurationMinutes,
+		RememberMeMaxDays: st.RememberMeMaxDays, OfflineSessionIdleDays: st.OfflineSessionIdleDays, OfflineSessionMaxDays: st.OfflineSessionMaxDays, LockoutThreshold: st.LockoutThreshold, LockoutDurationMinutes: st.LockoutDurationMinutes,
 		IPAllowlist: allow, MFARequiredGlobally: st.MFARequiredGlobally, MFAStepUpMaxAgeMinutes: st.MFAStepUpMaxAgeMinutes,
 		KeyRotationGraceHours: st.KeyRotationGraceHours, KeyRotationIntervalDays: st.KeyRotationIntervalDays, NotificationEmailEnabled: st.NotificationEmailEnabled,
 		SuspiciousLoginEmailEnabled: st.SuspiciousLoginEmailEnabled, DefaultLocale: localeOrEnglish(st.DefaultLocale),
@@ -260,6 +262,8 @@ type SettingsPatch struct {
 	RememberMeEnabled           *bool
 	RememberMeIdleDays          *int
 	RememberMeMaxDays           *int
+	OfflineSessionIdleDays      *int
+	OfflineSessionMaxDays       *int
 	LockoutThreshold            *int
 	LockoutDurationMinutes      *int
 	IPAllowlist                 *[]string
@@ -305,6 +309,8 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		{"session_max_hours", p.SessionMaxHours, 1, 90 * 24},
 		{"remember_me_idle_days", p.RememberMeIdleDays, 1, maxRememberMeDays},
 		{"remember_me_max_days", p.RememberMeMaxDays, 1, maxRememberMeDays},
+		{"offline_session_idle_days", p.OfflineSessionIdleDays, 1, MaxOfflineDays},
+		{"offline_session_max_days", p.OfflineSessionMaxDays, 1, MaxOfflineDays},
 		{"lockout_threshold", p.LockoutThreshold, 0, 100},
 		{"lockout_duration_minutes", p.LockoutDurationMinutes, 1, 7 * 24 * 60},
 		{"mfa_step_up_max_age_minutes", p.MFAStepUpMaxAgeMinutes, int(minMFAStepUpMaxAge / time.Minute), int(maxMFAStepUpMaxAge / time.Minute)},
@@ -377,6 +383,8 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	setIfNotNil(&merged.RememberMeEnabled, p.RememberMeEnabled)
 	setIfNotNil(&merged.RememberMeIdleDays, p.RememberMeIdleDays)
 	setIfNotNil(&merged.RememberMeMaxDays, p.RememberMeMaxDays)
+	setIfNotNil(&merged.OfflineSessionIdleDays, p.OfflineSessionIdleDays)
+	setIfNotNil(&merged.OfflineSessionMaxDays, p.OfflineSessionMaxDays)
 	if err := ValidateSessionDurations(&merged); err != nil {
 		return nil, err
 	}
@@ -389,7 +397,7 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		PasswordHistoryCount: p.PasswordHistoryCount,
 		InviteTTLHours:       p.InviteTTLHours, PasswordResetTTLMinutes: p.PasswordResetTTLMinutes, SessionIdleMinutes: p.SessionIdleMinutes,
 		SessionMaxHours: p.SessionMaxHours, RememberMeEnabled: p.RememberMeEnabled,
-		RememberMeIdleDays: p.RememberMeIdleDays, RememberMeMaxDays: p.RememberMeMaxDays, LockoutThreshold: p.LockoutThreshold,
+		RememberMeIdleDays: p.RememberMeIdleDays, RememberMeMaxDays: p.RememberMeMaxDays, OfflineSessionIdleDays: p.OfflineSessionIdleDays, OfflineSessionMaxDays: p.OfflineSessionMaxDays, LockoutThreshold: p.LockoutThreshold,
 		LockoutDurationMinutes: p.LockoutDurationMinutes, IPAllowlist: allow,
 		MFARequiredGlobally: p.MFARequiredGlobally, MFAStepUpMaxAgeMinutes: p.MFAStepUpMaxAgeMinutes,
 		KeyRotationGraceHours: p.KeyRotationGraceHours, KeyRotationIntervalDays: p.KeyRotationIntervalDays, NotificationEmailEnabled: p.NotificationEmailEnabled,
@@ -416,6 +424,7 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"invite_ttl_hours": p.InviteTTLHours, "password_reset_ttl_minutes": p.PasswordResetTTLMinutes, "session_idle_minutes": p.SessionIdleMinutes,
 		"session_max_hours": p.SessionMaxHours, "remember_me_idle_days": p.RememberMeIdleDays,
 		"remember_me_max_days": p.RememberMeMaxDays, "lockout_threshold": p.LockoutThreshold,
+		"offline_session_idle_days": p.OfflineSessionIdleDays, "offline_session_max_days": p.OfflineSessionMaxDays,
 		"lockout_duration_minutes": p.LockoutDurationMinutes, "mfa_step_up_max_age_minutes": p.MFAStepUpMaxAgeMinutes,
 		"key_rotation_grace_hours": p.KeyRotationGraceHours, "key_rotation_interval_days": p.KeyRotationIntervalDays, "bulk_limit": p.BulkLimit,
 		"expired_data_retention_days": p.ExpiredDataRetentionDays, "audit_log_retention_days": p.AuditLogRetentionDays,
@@ -517,11 +526,14 @@ func setIfNotNil[T any](dst *T, v *T) {
 // when idle than a normal session (the option would then shorten
 // sessions). Used by the Admin API and by `idp settings set`.
 func ValidateSessionDurations(st *domain.InstanceSettings) error {
+	d := SessionDurationsOf(st)
+	const day = 24 * time.Hour
+	if d.OfflineIdleTimeout > d.OfflineMaxLifetime {
+		return adminInvalid("offline_session_idle_days", i18n.M("admin.error.offline_idle_gt_max", "the idle timeout of an offline session ({idle} days) cannot be longer than its maximum duration ({max} days)", "idle", d.OfflineIdleTimeout/day, "max", d.OfflineMaxLifetime/day))
+	}
 	if !st.RememberMeEnabled {
 		return nil
 	}
-	d := SessionDurationsOf(st)
-	const day = 24 * time.Hour
 	switch {
 	case d.RememberMeIdleTimeout > d.RememberMeMaxLifetime:
 		return adminInvalid("remember_me_idle_days", i18n.M("admin.error.remember_idle_gt_max", "the idle timeout of a remembered session ({idle} days) cannot be longer than its maximum duration ({max} days)", "idle", d.RememberMeIdleTimeout/day, "max", d.RememberMeMaxLifetime/day))

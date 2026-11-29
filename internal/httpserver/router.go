@@ -177,6 +177,7 @@ func New(
 	s.router.Get("/health", s.handleHealth)
 	s.router.Method(http.MethodGet, "/readyz", health.Handler(s.ready...))
 	s.mountSecurityTxt()
+	s.mountOGImage()
 
 	s.router.Route("/r/{realmName}", func(r chi.Router) {
 		r.Use(s.realmMiddleware)

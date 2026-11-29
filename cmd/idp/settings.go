@@ -116,6 +116,7 @@ func printSettings(out io.Writer, s *domain.InstanceSettings) {
 	fmt.Fprintf(out, "session:                     %d min idle, %d h max\n", s.SessionIdleMinutes, s.SessionMaxHours)
 	fmt.Fprintf(out, "keep me signed in:           %t (%d days idle, %d days max)\n",
 		s.RememberMeEnabled, s.RememberMeIdleDays, s.RememberMeMaxDays)
+	fmt.Fprintf(out, "offline sessions:            %d days idle, %d days max\n", s.OfflineSessionIdleDays, s.OfflineSessionMaxDays)
 	fmt.Fprintf(out, "managed by:                  %s\n", s.ManagedBy)
 }
 
@@ -150,6 +151,8 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	remember := fs.String("remember-me", "", `true|false: offer "Keep me signed in"`)
 	rememberIdle := fs.Int("remember-me-idle-days", -1, "a remembered session ends after this many days unused")
 	rememberMax := fs.Int("remember-me-max-days", -1, "a remembered session lasts this many days at most")
+	offlineIdle := fs.Int("offline-session-idle-days", -1, "an offline session (offline_access) ends after this many days without a refresh")
+	offlineMax := fs.Int("offline-session-max-days", -1, "an offline session lasts this many days at most")
 	deletion := fs.String("account-deletion", "", "true|false: users may delete their account (account console)")
 	emailChange := fs.String("email-change", "", "true|false: users may change their e-mail address (account console)")
 	if err := fs.Parse(args); err != nil {
@@ -196,6 +199,12 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	if p.RememberMeMaxDays, err = optionalDays("remember-me-max-days", *rememberMax); err != nil {
 		return err
 	}
+	if p.OfflineSessionIdleDays, err = optionalOfflineDays("offline-session-idle-days", *offlineIdle); err != nil {
+		return err
+	}
+	if p.OfflineSessionMaxDays, err = optionalOfflineDays("offline-session-max-days", *offlineMax); err != nil {
+		return err
+	}
 	if p.AccountDeletionEnabled, err = optionalBool("account-deletion", *deletion); err != nil {
 		return err
 	}
@@ -230,17 +239,7 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	if s.ManagedBy == domain.InstanceSettingsManagedByConfig {
 		return errors.New("these settings are managed by the configuration file (managed_by=config): change the file instead")
 	}
-	merged := *s
-	if p.RememberMeEnabled != nil {
-		merged.RememberMeEnabled = *p.RememberMeEnabled
-	}
-	if p.RememberMeIdleDays != nil {
-		merged.RememberMeIdleDays = *p.RememberMeIdleDays
-	}
-	if p.RememberMeMaxDays != nil {
-		merged.RememberMeMaxDays = *p.RememberMeMaxDays
-	}
-	if err := service.ValidateSessionDurations(&merged); err != nil {
+	if err := service.ValidateSessionDurations(withDurations(*s, p)); err != nil {
 		var ae *service.AdminError
 		if errors.As(err, &ae) {
 			return usageError{ae.Message}
@@ -278,6 +277,34 @@ func optionalDays(name string, v int) (*int, error) {
 	}
 	if v < 1 || v > 365 {
 		return nil, usageError{fmt.Sprintf("--%s: between 1 and 365 days", name)}
+	}
+	return &v, nil
+}
+
+// withDurations is s with the session durations of p, as they will be
+// saved: ValidateSessionDurations checks them before anything is written.
+func withDurations(s domain.InstanceSettings, p repository.UpdateInstanceSettingsParams) *domain.InstanceSettings {
+	set := func(dst, v *int) {
+		if v != nil {
+			*dst = *v
+		}
+	}
+	if p.RememberMeEnabled != nil {
+		s.RememberMeEnabled = *p.RememberMeEnabled
+	}
+	set(&s.RememberMeIdleDays, p.RememberMeIdleDays)
+	set(&s.RememberMeMaxDays, p.RememberMeMaxDays)
+	set(&s.OfflineSessionIdleDays, p.OfflineSessionIdleDays)
+	set(&s.OfflineSessionMaxDays, p.OfflineSessionMaxDays)
+	return &s
+}
+
+func optionalOfflineDays(name string, v int) (*int, error) {
+	if v < 0 {
+		return nil, nil
+	}
+	if v < 1 || v > service.MaxOfflineDays {
+		return nil, usageError{fmt.Sprintf("--%s: between 1 and %d days", name, service.MaxOfflineDays)}
 	}
 	return &v, nil
 }

@@ -55,6 +55,11 @@ func (InstanceSettings) Fields() []ent.Field {
 		field.Bool("remember_me_enabled").Default(true),
 		field.Int("remember_me_idle_days").Default(7),
 		field.Int("remember_me_max_days").Default(30),
+		// Offline sessions (scope offline_access): they end after
+		// offline_session_idle_days without a refresh, and
+		// offline_session_max_days after their creation at the latest.
+		field.Int("offline_session_idle_days").Default(30),
+		field.Int("offline_session_max_days").Default(365),
 		field.Int("lockout_threshold").Default(5),
 		field.Int("lockout_duration_minutes").Default(15),
 		field.JSON("ip_allowlist", []string{}).Optional(),

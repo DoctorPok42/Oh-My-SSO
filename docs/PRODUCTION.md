@@ -447,6 +447,17 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   or calls `/introspect`, whose `aud` is the same. A client scope of an API cannot be deleted while the API uses
   it. Deleting an API leaves its access tokens valid until they expire, but every refresh of an authorization that
   included it gets `invalid_target`: the users of those applications sign in again.
+- **Offline sessions** (`offline_access`, needs the `refresh_token` grant): the refresh token belongs to a session of its
+  own, so it survives a browser sign-out and the 8 h SSO session. It ends after `offline_session_idle_days` without a
+  refresh (30) or `offline_session_max_days` after creation (365); the refresh token lasts the idle period, not the
+  client's `refresh_token_ttl`. Set them in Settings > Sessions, `/settings` or `idp settings set
+  --offline-session-idle-days/--offline-session-max-days`. Users list and end them in the account console (Sessions),
+  admins in Sessions > Apps (offline) (`GET /sessions?offline=true`). A password or MFA reset or change, a timeout, a
+  suspension, an account deletion or "sign out everywhere" ends them; a browser sign-out does not. Audited as
+  `session.offline_started`. Older refresh tokens keep following their browser session; `sid` after a refresh is the
+  offline session's.
+- **Open Graph image**: `GET /og-image.png` (`?theme=dark` for the dark one) serves the `docs/assets` banner, built into
+  the binary. No page links it: use its absolute URL in an `og:image` tag. Cached a day.
 - **Break-glass** (lost admin access or console secret):
   `docker compose exec idp-admin /usr/local/bin/idp-admin recover admin --email ...` or `recover client-secret` (then
   the new secret in `ADMIN_OIDC_CLIENT_SECRET` and `docker compose up -d admin`), `recover timeouts`, `recover

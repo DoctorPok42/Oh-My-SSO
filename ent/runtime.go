@@ -643,88 +643,96 @@ func init() {
 	instancesettingsDescRememberMeMaxDays := instancesettingsFields[13].Descriptor()
 	// instancesettings.DefaultRememberMeMaxDays holds the default value on creation for the remember_me_max_days field.
 	instancesettings.DefaultRememberMeMaxDays = instancesettingsDescRememberMeMaxDays.Default.(int)
+	// instancesettingsDescOfflineSessionIdleDays is the schema descriptor for offline_session_idle_days field.
+	instancesettingsDescOfflineSessionIdleDays := instancesettingsFields[14].Descriptor()
+	// instancesettings.DefaultOfflineSessionIdleDays holds the default value on creation for the offline_session_idle_days field.
+	instancesettings.DefaultOfflineSessionIdleDays = instancesettingsDescOfflineSessionIdleDays.Default.(int)
+	// instancesettingsDescOfflineSessionMaxDays is the schema descriptor for offline_session_max_days field.
+	instancesettingsDescOfflineSessionMaxDays := instancesettingsFields[15].Descriptor()
+	// instancesettings.DefaultOfflineSessionMaxDays holds the default value on creation for the offline_session_max_days field.
+	instancesettings.DefaultOfflineSessionMaxDays = instancesettingsDescOfflineSessionMaxDays.Default.(int)
 	// instancesettingsDescLockoutThreshold is the schema descriptor for lockout_threshold field.
-	instancesettingsDescLockoutThreshold := instancesettingsFields[14].Descriptor()
+	instancesettingsDescLockoutThreshold := instancesettingsFields[16].Descriptor()
 	// instancesettings.DefaultLockoutThreshold holds the default value on creation for the lockout_threshold field.
 	instancesettings.DefaultLockoutThreshold = instancesettingsDescLockoutThreshold.Default.(int)
 	// instancesettingsDescLockoutDurationMinutes is the schema descriptor for lockout_duration_minutes field.
-	instancesettingsDescLockoutDurationMinutes := instancesettingsFields[15].Descriptor()
+	instancesettingsDescLockoutDurationMinutes := instancesettingsFields[17].Descriptor()
 	// instancesettings.DefaultLockoutDurationMinutes holds the default value on creation for the lockout_duration_minutes field.
 	instancesettings.DefaultLockoutDurationMinutes = instancesettingsDescLockoutDurationMinutes.Default.(int)
 	// instancesettingsDescMfaRequiredGlobally is the schema descriptor for mfa_required_globally field.
-	instancesettingsDescMfaRequiredGlobally := instancesettingsFields[17].Descriptor()
+	instancesettingsDescMfaRequiredGlobally := instancesettingsFields[19].Descriptor()
 	// instancesettings.DefaultMfaRequiredGlobally holds the default value on creation for the mfa_required_globally field.
 	instancesettings.DefaultMfaRequiredGlobally = instancesettingsDescMfaRequiredGlobally.Default.(bool)
 	// instancesettingsDescNotificationEmailEnabled is the schema descriptor for notification_email_enabled field.
-	instancesettingsDescNotificationEmailEnabled := instancesettingsFields[18].Descriptor()
+	instancesettingsDescNotificationEmailEnabled := instancesettingsFields[20].Descriptor()
 	// instancesettings.DefaultNotificationEmailEnabled holds the default value on creation for the notification_email_enabled field.
 	instancesettings.DefaultNotificationEmailEnabled = instancesettingsDescNotificationEmailEnabled.Default.(bool)
 	// instancesettingsDescKeyRotationGraceHours is the schema descriptor for key_rotation_grace_hours field.
-	instancesettingsDescKeyRotationGraceHours := instancesettingsFields[19].Descriptor()
+	instancesettingsDescKeyRotationGraceHours := instancesettingsFields[21].Descriptor()
 	// instancesettings.DefaultKeyRotationGraceHours holds the default value on creation for the key_rotation_grace_hours field.
 	instancesettings.DefaultKeyRotationGraceHours = instancesettingsDescKeyRotationGraceHours.Default.(int)
 	// instancesettingsDescKeyRotationIntervalDays is the schema descriptor for key_rotation_interval_days field.
-	instancesettingsDescKeyRotationIntervalDays := instancesettingsFields[20].Descriptor()
+	instancesettingsDescKeyRotationIntervalDays := instancesettingsFields[22].Descriptor()
 	// instancesettings.DefaultKeyRotationIntervalDays holds the default value on creation for the key_rotation_interval_days field.
 	instancesettings.DefaultKeyRotationIntervalDays = instancesettingsDescKeyRotationIntervalDays.Default.(int)
 	// instancesettingsDescMfaStepUpMaxAgeMinutes is the schema descriptor for mfa_step_up_max_age_minutes field.
-	instancesettingsDescMfaStepUpMaxAgeMinutes := instancesettingsFields[22].Descriptor()
+	instancesettingsDescMfaStepUpMaxAgeMinutes := instancesettingsFields[24].Descriptor()
 	// instancesettings.DefaultMfaStepUpMaxAgeMinutes holds the default value on creation for the mfa_step_up_max_age_minutes field.
 	instancesettings.DefaultMfaStepUpMaxAgeMinutes = instancesettingsDescMfaStepUpMaxAgeMinutes.Default.(int)
 	// instancesettingsDescMfaTrustedDeviceEnabled is the schema descriptor for mfa_trusted_device_enabled field.
-	instancesettingsDescMfaTrustedDeviceEnabled := instancesettingsFields[23].Descriptor()
+	instancesettingsDescMfaTrustedDeviceEnabled := instancesettingsFields[25].Descriptor()
 	// instancesettings.DefaultMfaTrustedDeviceEnabled holds the default value on creation for the mfa_trusted_device_enabled field.
 	instancesettings.DefaultMfaTrustedDeviceEnabled = instancesettingsDescMfaTrustedDeviceEnabled.Default.(bool)
 	// instancesettingsDescMfaTrustedDeviceDays is the schema descriptor for mfa_trusted_device_days field.
-	instancesettingsDescMfaTrustedDeviceDays := instancesettingsFields[24].Descriptor()
+	instancesettingsDescMfaTrustedDeviceDays := instancesettingsFields[26].Descriptor()
 	// instancesettings.DefaultMfaTrustedDeviceDays holds the default value on creation for the mfa_trusted_device_days field.
 	instancesettings.DefaultMfaTrustedDeviceDays = instancesettingsDescMfaTrustedDeviceDays.Default.(int)
 	// instancesettingsDescPasswordResetTTLMinutes is the schema descriptor for password_reset_ttl_minutes field.
-	instancesettingsDescPasswordResetTTLMinutes := instancesettingsFields[25].Descriptor()
+	instancesettingsDescPasswordResetTTLMinutes := instancesettingsFields[27].Descriptor()
 	// instancesettings.DefaultPasswordResetTTLMinutes holds the default value on creation for the password_reset_ttl_minutes field.
 	instancesettings.DefaultPasswordResetTTLMinutes = instancesettingsDescPasswordResetTTLMinutes.Default.(int)
 	// instancesettingsDescInviteTTLHours is the schema descriptor for invite_ttl_hours field.
-	instancesettingsDescInviteTTLHours := instancesettingsFields[26].Descriptor()
+	instancesettingsDescInviteTTLHours := instancesettingsFields[28].Descriptor()
 	// instancesettings.DefaultInviteTTLHours holds the default value on creation for the invite_ttl_hours field.
 	instancesettings.DefaultInviteTTLHours = instancesettingsDescInviteTTLHours.Default.(int)
 	// instancesettingsDescSuspiciousLoginEmailEnabled is the schema descriptor for suspicious_login_email_enabled field.
-	instancesettingsDescSuspiciousLoginEmailEnabled := instancesettingsFields[27].Descriptor()
+	instancesettingsDescSuspiciousLoginEmailEnabled := instancesettingsFields[29].Descriptor()
 	// instancesettings.DefaultSuspiciousLoginEmailEnabled holds the default value on creation for the suspicious_login_email_enabled field.
 	instancesettings.DefaultSuspiciousLoginEmailEnabled = instancesettingsDescSuspiciousLoginEmailEnabled.Default.(bool)
 	// instancesettingsDescDefaultLocale is the schema descriptor for default_locale field.
-	instancesettingsDescDefaultLocale := instancesettingsFields[28].Descriptor()
+	instancesettingsDescDefaultLocale := instancesettingsFields[30].Descriptor()
 	// instancesettings.DefaultDefaultLocale holds the default value on creation for the default_locale field.
 	instancesettings.DefaultDefaultLocale = instancesettingsDescDefaultLocale.Default.(string)
 	// instancesettingsDescMailFromName is the schema descriptor for mail_from_name field.
-	instancesettingsDescMailFromName := instancesettingsFields[29].Descriptor()
+	instancesettingsDescMailFromName := instancesettingsFields[31].Descriptor()
 	// instancesettings.DefaultMailFromName holds the default value on creation for the mail_from_name field.
 	instancesettings.DefaultMailFromName = instancesettingsDescMailFromName.Default.(string)
 	// instancesettingsDescMailFromAddress is the schema descriptor for mail_from_address field.
-	instancesettingsDescMailFromAddress := instancesettingsFields[30].Descriptor()
+	instancesettingsDescMailFromAddress := instancesettingsFields[32].Descriptor()
 	// instancesettings.DefaultMailFromAddress holds the default value on creation for the mail_from_address field.
 	instancesettings.DefaultMailFromAddress = instancesettingsDescMailFromAddress.Default.(string)
 	// instancesettingsDescMailReplyTo is the schema descriptor for mail_reply_to field.
-	instancesettingsDescMailReplyTo := instancesettingsFields[31].Descriptor()
+	instancesettingsDescMailReplyTo := instancesettingsFields[33].Descriptor()
 	// instancesettings.DefaultMailReplyTo holds the default value on creation for the mail_reply_to field.
 	instancesettings.DefaultMailReplyTo = instancesettingsDescMailReplyTo.Default.(string)
 	// instancesettingsDescMailLogoURL is the schema descriptor for mail_logo_url field.
-	instancesettingsDescMailLogoURL := instancesettingsFields[32].Descriptor()
+	instancesettingsDescMailLogoURL := instancesettingsFields[34].Descriptor()
 	// instancesettings.DefaultMailLogoURL holds the default value on creation for the mail_logo_url field.
 	instancesettings.DefaultMailLogoURL = instancesettingsDescMailLogoURL.Default.(string)
 	// instancesettingsDescBulkLimit is the schema descriptor for bulk_limit field.
-	instancesettingsDescBulkLimit := instancesettingsFields[33].Descriptor()
+	instancesettingsDescBulkLimit := instancesettingsFields[35].Descriptor()
 	// instancesettings.DefaultBulkLimit holds the default value on creation for the bulk_limit field.
 	instancesettings.DefaultBulkLimit = instancesettingsDescBulkLimit.Default.(int)
 	// instancesettingsDescExpiredDataRetentionDays is the schema descriptor for expired_data_retention_days field.
-	instancesettingsDescExpiredDataRetentionDays := instancesettingsFields[34].Descriptor()
+	instancesettingsDescExpiredDataRetentionDays := instancesettingsFields[36].Descriptor()
 	// instancesettings.DefaultExpiredDataRetentionDays holds the default value on creation for the expired_data_retention_days field.
 	instancesettings.DefaultExpiredDataRetentionDays = instancesettingsDescExpiredDataRetentionDays.Default.(int)
 	// instancesettingsDescAuditLogRetentionDays is the schema descriptor for audit_log_retention_days field.
-	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[35].Descriptor()
+	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[37].Descriptor()
 	// instancesettings.DefaultAuditLogRetentionDays holds the default value on creation for the audit_log_retention_days field.
 	instancesettings.DefaultAuditLogRetentionDays = instancesettingsDescAuditLogRetentionDays.Default.(int)
 	// instancesettingsDescUpdatedAt is the schema descriptor for updated_at field.
-	instancesettingsDescUpdatedAt := instancesettingsFields[36].Descriptor()
+	instancesettingsDescUpdatedAt := instancesettingsFields[38].Descriptor()
 	// instancesettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	instancesettings.DefaultUpdatedAt = instancesettingsDescUpdatedAt.Default.(func() time.Time)
 	// instancesettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -1105,12 +1113,16 @@ func init() {
 	sessionDescTrustedDevice := sessionFields[14].Descriptor()
 	// session.DefaultTrustedDevice holds the default value on creation for the trusted_device field.
 	session.DefaultTrustedDevice = sessionDescTrustedDevice.Default.(bool)
+	// sessionDescOffline is the schema descriptor for offline field.
+	sessionDescOffline := sessionFields[15].Descriptor()
+	// session.DefaultOffline holds the default value on creation for the offline field.
+	session.DefaultOffline = sessionDescOffline.Default.(bool)
 	// sessionDescStatus is the schema descriptor for status field.
-	sessionDescStatus := sessionFields[15].Descriptor()
+	sessionDescStatus := sessionFields[17].Descriptor()
 	// session.DefaultStatus holds the default value on creation for the status field.
 	session.DefaultStatus = schema.SessionStatus(sessionDescStatus.Default.(string))
 	// sessionDescTokenHash is the schema descriptor for token_hash field.
-	sessionDescTokenHash := sessionFields[17].Descriptor()
+	sessionDescTokenHash := sessionFields[19].Descriptor()
 	// session.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
 	session.TokenHashValidator = sessionDescTokenHash.Validators[0].(func(string) error)
 	// sessionDescID is the schema descriptor for id field.

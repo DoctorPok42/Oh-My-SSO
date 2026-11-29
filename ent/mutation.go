@@ -18829,6 +18829,10 @@ type InstanceSettingsMutation struct {
 	addremember_me_idle_days       *int
 	remember_me_max_days           *int
 	addremember_me_max_days        *int
+	offline_session_idle_days      *int
+	addoffline_session_idle_days   *int
+	offline_session_max_days       *int
+	addoffline_session_max_days    *int
 	lockout_threshold              *int
 	addlockout_threshold           *int
 	lockout_duration_minutes       *int
@@ -19583,6 +19587,118 @@ func (m *InstanceSettingsMutation) AddedRememberMeMaxDays() (r int, exists bool)
 func (m *InstanceSettingsMutation) ResetRememberMeMaxDays() {
 	m.remember_me_max_days = nil
 	m.addremember_me_max_days = nil
+}
+
+// SetOfflineSessionIdleDays sets the "offline_session_idle_days" field.
+func (m *InstanceSettingsMutation) SetOfflineSessionIdleDays(i int) {
+	m.offline_session_idle_days = &i
+	m.addoffline_session_idle_days = nil
+}
+
+// OfflineSessionIdleDays returns the value of the "offline_session_idle_days" field in the mutation.
+func (m *InstanceSettingsMutation) OfflineSessionIdleDays() (r int, exists bool) {
+	v := m.offline_session_idle_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOfflineSessionIdleDays returns the old "offline_session_idle_days" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldOfflineSessionIdleDays(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOfflineSessionIdleDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOfflineSessionIdleDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOfflineSessionIdleDays: %w", err)
+	}
+	return oldValue.OfflineSessionIdleDays, nil
+}
+
+// AddOfflineSessionIdleDays adds i to the "offline_session_idle_days" field.
+func (m *InstanceSettingsMutation) AddOfflineSessionIdleDays(i int) {
+	if m.addoffline_session_idle_days != nil {
+		*m.addoffline_session_idle_days += i
+	} else {
+		m.addoffline_session_idle_days = &i
+	}
+}
+
+// AddedOfflineSessionIdleDays returns the value that was added to the "offline_session_idle_days" field in this mutation.
+func (m *InstanceSettingsMutation) AddedOfflineSessionIdleDays() (r int, exists bool) {
+	v := m.addoffline_session_idle_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOfflineSessionIdleDays resets all changes to the "offline_session_idle_days" field.
+func (m *InstanceSettingsMutation) ResetOfflineSessionIdleDays() {
+	m.offline_session_idle_days = nil
+	m.addoffline_session_idle_days = nil
+}
+
+// SetOfflineSessionMaxDays sets the "offline_session_max_days" field.
+func (m *InstanceSettingsMutation) SetOfflineSessionMaxDays(i int) {
+	m.offline_session_max_days = &i
+	m.addoffline_session_max_days = nil
+}
+
+// OfflineSessionMaxDays returns the value of the "offline_session_max_days" field in the mutation.
+func (m *InstanceSettingsMutation) OfflineSessionMaxDays() (r int, exists bool) {
+	v := m.offline_session_max_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOfflineSessionMaxDays returns the old "offline_session_max_days" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldOfflineSessionMaxDays(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOfflineSessionMaxDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOfflineSessionMaxDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOfflineSessionMaxDays: %w", err)
+	}
+	return oldValue.OfflineSessionMaxDays, nil
+}
+
+// AddOfflineSessionMaxDays adds i to the "offline_session_max_days" field.
+func (m *InstanceSettingsMutation) AddOfflineSessionMaxDays(i int) {
+	if m.addoffline_session_max_days != nil {
+		*m.addoffline_session_max_days += i
+	} else {
+		m.addoffline_session_max_days = &i
+	}
+}
+
+// AddedOfflineSessionMaxDays returns the value that was added to the "offline_session_max_days" field in this mutation.
+func (m *InstanceSettingsMutation) AddedOfflineSessionMaxDays() (r int, exists bool) {
+	v := m.addoffline_session_max_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOfflineSessionMaxDays resets all changes to the "offline_session_max_days" field.
+func (m *InstanceSettingsMutation) ResetOfflineSessionMaxDays() {
+	m.offline_session_max_days = nil
+	m.addoffline_session_max_days = nil
 }
 
 // SetLockoutThreshold sets the "lockout_threshold" field.
@@ -20785,7 +20901,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 37)
+	fields := make([]string, 0, 39)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -20824,6 +20940,12 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	}
 	if m.remember_me_max_days != nil {
 		fields = append(fields, instancesettings.FieldRememberMeMaxDays)
+	}
+	if m.offline_session_idle_days != nil {
+		fields = append(fields, instancesettings.FieldOfflineSessionIdleDays)
+	}
+	if m.offline_session_max_days != nil {
+		fields = append(fields, instancesettings.FieldOfflineSessionMaxDays)
 	}
 	if m.lockout_threshold != nil {
 		fields = append(fields, instancesettings.FieldLockoutThreshold)
@@ -20931,6 +21053,10 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.RememberMeIdleDays()
 	case instancesettings.FieldRememberMeMaxDays:
 		return m.RememberMeMaxDays()
+	case instancesettings.FieldOfflineSessionIdleDays:
+		return m.OfflineSessionIdleDays()
+	case instancesettings.FieldOfflineSessionMaxDays:
+		return m.OfflineSessionMaxDays()
 	case instancesettings.FieldLockoutThreshold:
 		return m.LockoutThreshold()
 	case instancesettings.FieldLockoutDurationMinutes:
@@ -21014,6 +21140,10 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldRememberMeIdleDays(ctx)
 	case instancesettings.FieldRememberMeMaxDays:
 		return m.OldRememberMeMaxDays(ctx)
+	case instancesettings.FieldOfflineSessionIdleDays:
+		return m.OldOfflineSessionIdleDays(ctx)
+	case instancesettings.FieldOfflineSessionMaxDays:
+		return m.OldOfflineSessionMaxDays(ctx)
 	case instancesettings.FieldLockoutThreshold:
 		return m.OldLockoutThreshold(ctx)
 	case instancesettings.FieldLockoutDurationMinutes:
@@ -21161,6 +21291,20 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRememberMeMaxDays(v)
+		return nil
+	case instancesettings.FieldOfflineSessionIdleDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOfflineSessionIdleDays(v)
+		return nil
+	case instancesettings.FieldOfflineSessionMaxDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOfflineSessionMaxDays(v)
 		return nil
 	case instancesettings.FieldLockoutThreshold:
 		v, ok := value.(int)
@@ -21359,6 +21503,12 @@ func (m *InstanceSettingsMutation) AddedFields() []string {
 	if m.addremember_me_max_days != nil {
 		fields = append(fields, instancesettings.FieldRememberMeMaxDays)
 	}
+	if m.addoffline_session_idle_days != nil {
+		fields = append(fields, instancesettings.FieldOfflineSessionIdleDays)
+	}
+	if m.addoffline_session_max_days != nil {
+		fields = append(fields, instancesettings.FieldOfflineSessionMaxDays)
+	}
 	if m.addlockout_threshold != nil {
 		fields = append(fields, instancesettings.FieldLockoutThreshold)
 	}
@@ -21414,6 +21564,10 @@ func (m *InstanceSettingsMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedRememberMeIdleDays()
 	case instancesettings.FieldRememberMeMaxDays:
 		return m.AddedRememberMeMaxDays()
+	case instancesettings.FieldOfflineSessionIdleDays:
+		return m.AddedOfflineSessionIdleDays()
+	case instancesettings.FieldOfflineSessionMaxDays:
+		return m.AddedOfflineSessionMaxDays()
 	case instancesettings.FieldLockoutThreshold:
 		return m.AddedLockoutThreshold()
 	case instancesettings.FieldLockoutDurationMinutes:
@@ -21493,6 +21647,20 @@ func (m *InstanceSettingsMutation) AddField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRememberMeMaxDays(v)
+		return nil
+	case instancesettings.FieldOfflineSessionIdleDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOfflineSessionIdleDays(v)
+		return nil
+	case instancesettings.FieldOfflineSessionMaxDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOfflineSessionMaxDays(v)
 		return nil
 	case instancesettings.FieldLockoutThreshold:
 		v, ok := value.(int)
@@ -21657,6 +21825,12 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldRememberMeMaxDays:
 		m.ResetRememberMeMaxDays()
+		return nil
+	case instancesettings.FieldOfflineSessionIdleDays:
+		m.ResetOfflineSessionIdleDays()
+		return nil
+	case instancesettings.FieldOfflineSessionMaxDays:
+		m.ResetOfflineSessionMaxDays()
 		return nil
 	case instancesettings.FieldLockoutThreshold:
 		m.ResetLockoutThreshold()
@@ -33075,6 +33249,8 @@ type SessionMutation struct {
 	auth_method        *string
 	remember_me        *bool
 	trusted_device     *bool
+	offline            *bool
+	client_ref_id      *string
 	status             *schema.SessionStatus
 	revoked_reason     *string
 	token_hash         *string
@@ -33764,6 +33940,91 @@ func (m *SessionMutation) ResetTrustedDevice() {
 	m.trusted_device = nil
 }
 
+// SetOffline sets the "offline" field.
+func (m *SessionMutation) SetOffline(b bool) {
+	m.offline = &b
+}
+
+// Offline returns the value of the "offline" field in the mutation.
+func (m *SessionMutation) Offline() (r bool, exists bool) {
+	v := m.offline
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOffline returns the old "offline" field's value of the Session entity.
+// If the Session object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SessionMutation) OldOffline(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOffline is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOffline requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOffline: %w", err)
+	}
+	return oldValue.Offline, nil
+}
+
+// ResetOffline resets all changes to the "offline" field.
+func (m *SessionMutation) ResetOffline() {
+	m.offline = nil
+}
+
+// SetClientRefID sets the "client_ref_id" field.
+func (m *SessionMutation) SetClientRefID(s string) {
+	m.client_ref_id = &s
+}
+
+// ClientRefID returns the value of the "client_ref_id" field in the mutation.
+func (m *SessionMutation) ClientRefID() (r string, exists bool) {
+	v := m.client_ref_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClientRefID returns the old "client_ref_id" field's value of the Session entity.
+// If the Session object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SessionMutation) OldClientRefID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClientRefID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClientRefID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClientRefID: %w", err)
+	}
+	return oldValue.ClientRefID, nil
+}
+
+// ClearClientRefID clears the value of the "client_ref_id" field.
+func (m *SessionMutation) ClearClientRefID() {
+	m.client_ref_id = nil
+	m.clearedFields[session.FieldClientRefID] = struct{}{}
+}
+
+// ClientRefIDCleared returns if the "client_ref_id" field was cleared in this mutation.
+func (m *SessionMutation) ClientRefIDCleared() bool {
+	_, ok := m.clearedFields[session.FieldClientRefID]
+	return ok
+}
+
+// ResetClientRefID resets all changes to the "client_ref_id" field.
+func (m *SessionMutation) ResetClientRefID() {
+	m.client_ref_id = nil
+	delete(m.clearedFields, session.FieldClientRefID)
+}
+
 // SetStatus sets the "status" field.
 func (m *SessionMutation) SetStatus(ss schema.SessionStatus) {
 	m.status = &ss
@@ -34040,7 +34301,7 @@ func (m *SessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SessionMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 19)
 	if m.realm != nil {
 		fields = append(fields, session.FieldRealmID)
 	}
@@ -34082,6 +34343,12 @@ func (m *SessionMutation) Fields() []string {
 	}
 	if m.trusted_device != nil {
 		fields = append(fields, session.FieldTrustedDevice)
+	}
+	if m.offline != nil {
+		fields = append(fields, session.FieldOffline)
+	}
+	if m.client_ref_id != nil {
+		fields = append(fields, session.FieldClientRefID)
 	}
 	if m.status != nil {
 		fields = append(fields, session.FieldStatus)
@@ -34128,6 +34395,10 @@ func (m *SessionMutation) Field(name string) (ent.Value, bool) {
 		return m.RememberMe()
 	case session.FieldTrustedDevice:
 		return m.TrustedDevice()
+	case session.FieldOffline:
+		return m.Offline()
+	case session.FieldClientRefID:
+		return m.ClientRefID()
 	case session.FieldStatus:
 		return m.Status()
 	case session.FieldRevokedReason:
@@ -34171,6 +34442,10 @@ func (m *SessionMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldRememberMe(ctx)
 	case session.FieldTrustedDevice:
 		return m.OldTrustedDevice(ctx)
+	case session.FieldOffline:
+		return m.OldOffline(ctx)
+	case session.FieldClientRefID:
+		return m.OldClientRefID(ctx)
 	case session.FieldStatus:
 		return m.OldStatus(ctx)
 	case session.FieldRevokedReason:
@@ -34284,6 +34559,20 @@ func (m *SessionMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetTrustedDevice(v)
 		return nil
+	case session.FieldOffline:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOffline(v)
+		return nil
+	case session.FieldClientRefID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClientRefID(v)
+		return nil
 	case session.FieldStatus:
 		v, ok := value.(schema.SessionStatus)
 		if !ok {
@@ -34350,6 +34639,9 @@ func (m *SessionMutation) ClearedFields() []string {
 	if m.FieldCleared(session.FieldMfaVerifiedAt) {
 		fields = append(fields, session.FieldMfaVerifiedAt)
 	}
+	if m.FieldCleared(session.FieldClientRefID) {
+		fields = append(fields, session.FieldClientRefID)
+	}
 	if m.FieldCleared(session.FieldRevokedReason) {
 		fields = append(fields, session.FieldRevokedReason)
 	}
@@ -34381,6 +34673,9 @@ func (m *SessionMutation) ClearField(name string) error {
 		return nil
 	case session.FieldMfaVerifiedAt:
 		m.ClearMfaVerifiedAt()
+		return nil
+	case session.FieldClientRefID:
+		m.ClearClientRefID()
 		return nil
 	case session.FieldRevokedReason:
 		m.ClearRevokedReason()
@@ -34434,6 +34729,12 @@ func (m *SessionMutation) ResetField(name string) error {
 		return nil
 	case session.FieldTrustedDevice:
 		m.ResetTrustedDevice()
+		return nil
+	case session.FieldOffline:
+		m.ResetOffline()
+		return nil
+	case session.FieldClientRefID:
+		m.ResetClientRefID()
 		return nil
 	case session.FieldStatus:
 		m.ResetStatus()

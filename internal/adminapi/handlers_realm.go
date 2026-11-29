@@ -541,6 +541,8 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		RememberMeEnabled           *bool     `json:"remember_me_enabled"`
 		RememberMeIdleDays          *int      `json:"remember_me_idle_days"`
 		RememberMeMaxDays           *int      `json:"remember_me_max_days"`
+		OfflineSessionIdleDays      *int      `json:"offline_session_idle_days"`
+		OfflineSessionMaxDays       *int      `json:"offline_session_max_days"`
 		LockoutThreshold            *int      `json:"lockout_threshold"`
 		LockoutDurationMinutes      *int      `json:"lockout_duration_minutes"`
 		IPAllowlist                 *[]string `json:"ip_allowlist"`
