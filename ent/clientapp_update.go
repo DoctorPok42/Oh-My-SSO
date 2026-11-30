@@ -380,6 +380,27 @@ func (_u *ClientAppUpdate) AddRefreshTokenTTL(v int) *ClientAppUpdate {
 	return _u
 }
 
+// SetRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field.
+func (_u *ClientAppUpdate) SetRefreshTokenReuseInterval(v int) *ClientAppUpdate {
+	_u.mutation.ResetRefreshTokenReuseInterval()
+	_u.mutation.SetRefreshTokenReuseInterval(v)
+	return _u
+}
+
+// SetNillableRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableRefreshTokenReuseInterval(v *int) *ClientAppUpdate {
+	if v != nil {
+		_u.SetRefreshTokenReuseInterval(*v)
+	}
+	return _u
+}
+
+// AddRefreshTokenReuseInterval adds value to the "refresh_token_reuse_interval" field.
+func (_u *ClientAppUpdate) AddRefreshTokenReuseInterval(v int) *ClientAppUpdate {
+	_u.mutation.AddRefreshTokenReuseInterval(v)
+	return _u
+}
+
 // SetIDTokenTTL sets the "id_token_ttl" field.
 func (_u *ClientAppUpdate) SetIDTokenTTL(v int) *ClientAppUpdate {
 	_u.mutation.ResetIDTokenTTL()
@@ -1248,6 +1269,12 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedRefreshTokenTTL(); ok {
 		_spec.AddField(clientapp.FieldRefreshTokenTTL, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RefreshTokenReuseInterval(); ok {
+		_spec.SetField(clientapp.FieldRefreshTokenReuseInterval, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRefreshTokenReuseInterval(); ok {
+		_spec.AddField(clientapp.FieldRefreshTokenReuseInterval, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.IDTokenTTL(); ok {
 		_spec.SetField(clientapp.FieldIDTokenTTL, field.TypeInt, value)
@@ -2191,6 +2218,27 @@ func (_u *ClientAppUpdateOne) AddRefreshTokenTTL(v int) *ClientAppUpdateOne {
 	return _u
 }
 
+// SetRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field.
+func (_u *ClientAppUpdateOne) SetRefreshTokenReuseInterval(v int) *ClientAppUpdateOne {
+	_u.mutation.ResetRefreshTokenReuseInterval()
+	_u.mutation.SetRefreshTokenReuseInterval(v)
+	return _u
+}
+
+// SetNillableRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableRefreshTokenReuseInterval(v *int) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetRefreshTokenReuseInterval(*v)
+	}
+	return _u
+}
+
+// AddRefreshTokenReuseInterval adds value to the "refresh_token_reuse_interval" field.
+func (_u *ClientAppUpdateOne) AddRefreshTokenReuseInterval(v int) *ClientAppUpdateOne {
+	_u.mutation.AddRefreshTokenReuseInterval(v)
+	return _u
+}
+
 // SetIDTokenTTL sets the "id_token_ttl" field.
 func (_u *ClientAppUpdateOne) SetIDTokenTTL(v int) *ClientAppUpdateOne {
 	_u.mutation.ResetIDTokenTTL()
@@ -3089,6 +3137,12 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if value, ok := _u.mutation.AddedRefreshTokenTTL(); ok {
 		_spec.AddField(clientapp.FieldRefreshTokenTTL, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RefreshTokenReuseInterval(); ok {
+		_spec.SetField(clientapp.FieldRefreshTokenReuseInterval, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRefreshTokenReuseInterval(); ok {
+		_spec.AddField(clientapp.FieldRefreshTokenReuseInterval, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.IDTokenTTL(); ok {
 		_spec.SetField(clientapp.FieldIDTokenTTL, field.TypeInt, value)

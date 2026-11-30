@@ -232,7 +232,7 @@ func (s *IdentityCoreService) InspectRefreshToken(ctx context.Context, rawToken 
 	if tok.Type != domain.TokenRefreshToken {
 		return nil, core.ErrTokenInvalid
 	}
-	if tok.IsUsed() {
+	if tok.IsUsed() && !s.inReuseInterval(ctx, tok) {
 		// Checked before "revoked": after a replay the family is revoked, and
 		// a second replay must still be reported (and audited) as one.
 		s.refreshTokenReplayed(ctx, tok)
@@ -312,12 +312,33 @@ func (s *IdentityCoreService) claimRefreshToken(ctx context.Context, old *domain
 		return nil
 	}
 	// Another request exchanged (or revoked) it a moment ago. If it was
-	// exchanged, two parties hold the same token: treat it as a replay.
-	if cur, err := s.tokens.GetByID(ctx, old.ID); err == nil && cur.IsUsed() {
-		s.refreshTokenReplayed(ctx, cur)
-		return core.ErrTokenReused
+	// exchanged, two parties hold the same token: treat it as a replay,
+	// unless the client's reuse interval still covers it.
+	cur, err := s.tokens.GetByID(ctx, old.ID)
+	if err != nil || !cur.IsUsed() {
+		return core.ErrTokenInvalid
 	}
-	return core.ErrTokenInvalid
+	if s.inReuseInterval(ctx, cur) {
+		if cur.Revoked {
+			return core.ErrTokenInvalid
+		}
+		// A retry after a lost response: issue again, in the same family.
+		s.logger.InfoContext(ctx, "refresh token exchanged again within the client's reuse interval",
+			"family_id", cur.FamilyID, "client_ref", cur.ClientRefID)
+		return nil
+	}
+	s.refreshTokenReplayed(ctx, cur)
+	return core.ErrTokenReused
+}
+
+// inReuseInterval: tok was exchanged less than its client's
+// refresh_token_reuse_interval ago (0, the default, disables it).
+func (s *IdentityCoreService) inReuseInterval(ctx context.Context, tok *domain.Token) bool {
+	client, err := s.clients.GetByID(ctx, tok.ClientRefID)
+	if err != nil || client.RefreshTokenReuseInterval <= 0 {
+		return false
+	}
+	return s.now().Before(tok.UsedAt.Add(time.Duration(client.RefreshTokenReuseInterval) * time.Second))
 }
 
 // closeReplayRace: a loser of MarkUsed revokes the family, maybe just BEFORE

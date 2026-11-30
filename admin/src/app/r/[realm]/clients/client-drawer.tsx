@@ -428,6 +428,7 @@ const FIELD_SLOTS = new Set([
   "access_token_ttl",
   "id_token_ttl",
   "refresh_token_ttl",
+  "refresh_token_reuse_interval",
   "entity_id",
   "acs_url",
   "name_id_format",
@@ -688,6 +689,23 @@ function OidcFields({
           />
         </Field>
       </div>
+      <Field
+        label={t("clients.field.reuse_interval", "Refresh token reuse (seconds)")}
+        htmlFor="c-rti"
+        hint={t(
+          "clients.field.reuse_interval_hint",
+          "A refresh token already used still works for this long, for an app whose response got lost. Empty: off, any reuse revokes the tokens. 10 at most: a theft used within that time goes undetected.",
+        )}
+        error={err("refresh_token_reuse_interval")}
+      >
+        <Input
+          id="c-rti"
+          inputMode="numeric"
+          className="sm:w-1/3"
+          value={draft.reuseIntervalSeconds}
+          onChange={(e) => set("reuseIntervalSeconds", e.target.value)}
+        />
+      </Field>
     </>
   );
 }

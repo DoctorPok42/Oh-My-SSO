@@ -5,13 +5,17 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+## [1.1.0-rc.2] - 2026-11-30
+
 ### Manual steps
-- The database gains two columns on `sessions` and two on `instance_settings`: the `migrate` image applies them
-  (`scripts/deploy.sh` does it and backs up first).
+- The database gains two columns on `sessions`, two on `instance_settings` and one on `client_apps`: the `migrate`
+  image applies them (`scripts/deploy.sh` does it and backs up first).
 
 ### Added
 - Offline sessions (`offline_access`): a refresh token no longer dies with the browser session; it belongs to a
   session of its own (30 days idle, 1 year at most by default), listed and revocable in the account and admin consoles.
+- Refresh token reuse interval per OIDC client (0 to 10 s, off by default): an app that lost a refresh response can
+  resend its old refresh token within it instead of being signed out.
 - `GET /og-image.png` (`?theme=dark` for the dark one) serves the banner of the README, built into the binaries, for an
   `og:image` tag.
 

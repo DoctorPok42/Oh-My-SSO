@@ -305,6 +305,41 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("within the client's reuse interval, a used token works again", func(t *testing.T) {
+		f := newCoreFixture(t)
+		f.clients.byID[clientOIDC].RefreshTokenReuseInterval = 10
+		first := issue(t, f, f.aliceSession(t).Session.ID, true)
+		lost, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.NoError(t, err)
+
+		f.advance(5 * time.Second)
+		retry, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.NoError(t, err, "a retry after a lost response is not a replay")
+		require.Equal(t, first.FamilyID, retry.FamilyID)
+		require.NotContains(t, f.audit.actions(), "token.reuse_detected")
+		for _, tok := range []*core.IssuedTokens{lost, retry} {
+			_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+			require.NoError(t, err, "both new tokens work")
+		}
+
+		f.advance(6 * time.Second) // 11 s after the first use
+		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.ErrorIs(t, err, core.ErrTokenReused, "past the interval, it is a replay")
+		require.True(t, f.tokens.get(retry.Refresh.JTI).Revoked)
+		require.Contains(t, f.audit.actions(), "token.reuse_detected")
+	})
+
+	t.Run("the reuse interval does not revive a revoked token", func(t *testing.T) {
+		f := newCoreFixture(t)
+		f.clients.byID[clientOIDC].RefreshTokenReuseInterval = 10
+		first := issue(t, f, f.aliceSession(t).Session.ID, true)
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.NoError(t, err)
+		require.NoError(t, f.core.RevokeTokenFamily(ctx, first.FamilyID))
+		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		require.ErrorIs(t, err, core.ErrTokenInvalid)
+	})
+
 	t.Run("another client cannot use (nor burn) the token", func(t *testing.T) {
 		f := newCoreFixture(t)
 		sess := f.aliceSession(t)
@@ -390,6 +425,29 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 				require.True(t, tk.Revoked, "token %s of the family survived", tk.JTI)
 			}
 		}
+	})
+
+	t.Run("concurrent refreshes within the reuse interval all succeed", func(t *testing.T) {
+		f := newCoreFixture(t)
+		f.clients.byID[clientOIDC].RefreshTokenReuseInterval = 10
+		tok := issue(t, f, f.aliceSession(t).Session.ID, true)
+
+		var wg sync.WaitGroup
+		errs := make(chan error, 20)
+		for range 20 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+				errs <- err
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			require.NoError(t, err)
+		}
+		require.NotContains(t, f.audit.actions(), "token.reuse_detected")
 	})
 }
 

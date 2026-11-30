@@ -160,6 +160,11 @@ func RefreshTokenTTL(v int) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldRefreshTokenTTL, v))
 }
 
+// RefreshTokenReuseInterval applies equality check predicate on the "refresh_token_reuse_interval" field. It's identical to RefreshTokenReuseIntervalEQ.
+func RefreshTokenReuseInterval(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldRefreshTokenReuseInterval, v))
+}
+
 // IDTokenTTL applies equality check predicate on the "id_token_ttl" field. It's identical to IDTokenTTLEQ.
 func IDTokenTTL(v int) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldIDTokenTTL, v))
@@ -1491,6 +1496,46 @@ func RefreshTokenTTLLT(v int) predicate.ClientApp {
 // RefreshTokenTTLLTE applies the LTE predicate on the "refresh_token_ttl" field.
 func RefreshTokenTTLLTE(v int) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldLTE(FieldRefreshTokenTTL, v))
+}
+
+// RefreshTokenReuseIntervalEQ applies the EQ predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalEQ(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldRefreshTokenReuseInterval, v))
+}
+
+// RefreshTokenReuseIntervalNEQ applies the NEQ predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalNEQ(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldRefreshTokenReuseInterval, v))
+}
+
+// RefreshTokenReuseIntervalIn applies the In predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalIn(vs ...int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldRefreshTokenReuseInterval, vs...))
+}
+
+// RefreshTokenReuseIntervalNotIn applies the NotIn predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalNotIn(vs ...int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldRefreshTokenReuseInterval, vs...))
+}
+
+// RefreshTokenReuseIntervalGT applies the GT predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalGT(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldRefreshTokenReuseInterval, v))
+}
+
+// RefreshTokenReuseIntervalGTE applies the GTE predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalGTE(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldRefreshTokenReuseInterval, v))
+}
+
+// RefreshTokenReuseIntervalLT applies the LT predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalLT(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldRefreshTokenReuseInterval, v))
+}
+
+// RefreshTokenReuseIntervalLTE applies the LTE predicate on the "refresh_token_reuse_interval" field.
+func RefreshTokenReuseIntervalLTE(v int) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldRefreshTokenReuseInterval, v))
 }
 
 // IDTokenTTLEQ applies the EQ predicate on the "id_token_ttl" field.

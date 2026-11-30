@@ -119,6 +119,7 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	builder = builder.SetNillableIDTokenSignedAlg(p.IDTokenSignedAlg)
 	builder = builder.SetNillableAccessTokenTTL(p.AccessTokenTTL)
 	builder = builder.SetNillableRefreshTokenTTL(p.RefreshTokenTTL)
+	builder = builder.SetNillableRefreshTokenReuseInterval(p.RefreshTokenReuseInterval)
 	builder = builder.SetNillableIDTokenTTL(p.IDTokenTTL)
 	builder = builder.SetNillableRequirePkce(p.RequirePKCE)
 
@@ -246,21 +247,22 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		DeletedAt:    e.DeletedAt,
 		OwnerAdminID: e.OwnerAdminID,
 
-		ClientID:                e.ClientID,
-		ClientSecretHash:        e.ClientSecretHash,
-		ClientType:              domain.ClientAppType(e.ClientType),
-		RedirectURIs:            e.RedirectUris,
-		PostLogoutRedirectURIs:  e.PostLogoutRedirectUris,
-		AllowedGrantTypes:       e.AllowedGrantTypes,
-		AllowedScopes:           e.AllowedScopes,
-		TokenEndpointAuthMethod: e.TokenEndpointAuthMethod,
-		JWKS:                    e.Jwks,
-		JWKSURI:                 e.JwksURI,
-		IDTokenSignedAlg:        e.IDTokenSignedAlg,
-		AccessTokenTTL:          e.AccessTokenTTL,
-		RefreshTokenTTL:         e.RefreshTokenTTL,
-		IDTokenTTL:              e.IDTokenTTL,
-		RequirePKCE:             e.RequirePkce,
+		ClientID:                  e.ClientID,
+		ClientSecretHash:          e.ClientSecretHash,
+		ClientType:                domain.ClientAppType(e.ClientType),
+		RedirectURIs:              e.RedirectUris,
+		PostLogoutRedirectURIs:    e.PostLogoutRedirectUris,
+		AllowedGrantTypes:         e.AllowedGrantTypes,
+		AllowedScopes:             e.AllowedScopes,
+		TokenEndpointAuthMethod:   e.TokenEndpointAuthMethod,
+		JWKS:                      e.Jwks,
+		JWKSURI:                   e.JwksURI,
+		IDTokenSignedAlg:          e.IDTokenSignedAlg,
+		AccessTokenTTL:            e.AccessTokenTTL,
+		RefreshTokenTTL:           e.RefreshTokenTTL,
+		RefreshTokenReuseInterval: e.RefreshTokenReuseInterval,
+		IDTokenTTL:                e.IDTokenTTL,
+		RequirePKCE:               e.RequirePkce,
 
 		EntityID:            e.EntityID,
 		ACSURL:              e.AcsURL,

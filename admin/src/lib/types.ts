@@ -136,6 +136,8 @@ export type Client = ClientSummary & {
     require_pkce: boolean;
     access_token_ttl: number;
     refresh_token_ttl: number;
+    /** Seconds during which a used refresh token still works; 0: off. */
+    refresh_token_reuse_interval: number;
     id_token_ttl: number;
   };
   saml?: {
@@ -171,6 +173,7 @@ export type ClientBody = {
   service_role_ids?: string[];
   access_token_ttl?: number;
   refresh_token_ttl?: number;
+  refresh_token_reuse_interval?: number;
   id_token_ttl?: number;
   entity_id?: string;
   acs_url?: string;

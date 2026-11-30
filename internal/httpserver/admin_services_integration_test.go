@@ -452,6 +452,8 @@ func TestAdminService_Integration(t *testing.T) {
 		wantAdminError(t, err, service.AdminNotFound, "")
 		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{IDTokenTTL: ptr(1 << 30)})
 		wantAdminError(t, err, service.AdminInvalid, "")
+		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{RefreshTokenReuseInterval: ptr(11)})
+		wantAdminError(t, err, service.AdminInvalid, "")
 		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{Name: ptr("  ")})
 		wantAdminError(t, err, service.AdminInvalid, "")
 		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{AllowedRoleIDs: &[]string{uuid.NewString()}})
@@ -468,11 +470,20 @@ func TestAdminService_Integration(t *testing.T) {
 		up, err := svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{
 			Name: ptr("Payroll 2"), Active: ptr(true), RedirectURIs: &[]string{"https://payroll.example.test/cb2"},
 			PostLogoutRedirectURIs: &[]string{}, StandardScopes: &[]string{"openid", "email"}, RequirePKCE: ptr(true),
-			AccessTokenTTL: ptr(120), RequireConsent: ptr(false), ClientScopes: &[]service.ScopeChoiceInput{},
+			AccessTokenTTL: ptr(120), RefreshTokenReuseInterval: ptr(5), RequireConsent: ptr(false), ClientScopes: &[]service.ScopeChoiceInput{},
 			AllowedRoleIDs: &[]string{}, AllowedGroupIDs: &[]string{}, MFAPolicy: ptr("inherit"), MFAMethods: &[]string{},
 		})
 		require.NoError(t, err)
 		require.Equal(t, "Payroll 2", up.Name)
+		require.Equal(t, 5, up.OIDC.RefreshTokenReuseInterval)
+		// The audit names the reuse interval only when its value changes (the console sends it on every save).
+		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{RefreshTokenReuseInterval: ptr(5)})
+		require.NoError(t, err)
+		updates, _, err := svc.SearchAudit(ctx, demo, repository.AuditSearch{Action: audit.ClientUpdated, Page: repository.Page{Limit: 2}})
+		require.NoError(t, err)
+		require.Len(t, updates, 2)
+		require.NotContains(t, updates[0].Details["changed"], "refresh_token_reuse_interval", "same value: not a change")
+		require.Contains(t, updates[1].Details["changed"], "refresh_token_reuse_interval")
 		require.Equal(t, domain.ClientAppActive, up.Status)
 		require.Empty(t, up.ClientScopes)
 		require.Empty(t, up.AllowedRoles)

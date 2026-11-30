@@ -76,7 +76,9 @@ type ClientOIDCView struct {
 	RequirePKCE             bool     `json:"require_pkce"`
 	AccessTokenTTL          int      `json:"access_token_ttl"` // seconds, 0 = default
 	RefreshTokenTTL         int      `json:"refresh_token_ttl"`
-	IDTokenTTL              int      `json:"id_token_ttl"`
+	// Seconds during which an exchanged refresh token still works (0: never).
+	RefreshTokenReuseInterval int `json:"refresh_token_reuse_interval"`
+	IDTokenTTL                int `json:"id_token_ttl"`
 }
 
 type ClientSAMLView struct {
@@ -103,20 +105,21 @@ type ClientInput struct {
 	Name     *string
 	Active   *bool
 
-	ClientID                *string // create; empty: generated from the name
-	Public                  *bool   // create
-	RedirectURIs            *[]string
-	PostLogoutRedirectURIs  *[]string
-	StandardScopes          *[]string
-	TokenEndpointAuthMethod *string
-	JWKS                    *string // private_key_jwt only, one of the two
-	JWKSURI                 *string
-	RequirePKCE             *bool
-	GrantTypes              *[]string
-	ServiceRoleIDs          *[]string
-	AccessTokenTTL          *int
-	RefreshTokenTTL         *int
-	IDTokenTTL              *int
+	ClientID                  *string // create; empty: generated from the name
+	Public                    *bool   // create
+	RedirectURIs              *[]string
+	PostLogoutRedirectURIs    *[]string
+	StandardScopes            *[]string
+	TokenEndpointAuthMethod   *string
+	JWKS                      *string // private_key_jwt only, one of the two
+	JWKSURI                   *string
+	RequirePKCE               *bool
+	GrantTypes                *[]string
+	ServiceRoleIDs            *[]string
+	AccessTokenTTL            *int
+	RefreshTokenTTL           *int
+	RefreshTokenReuseInterval *int
+	IDTokenTTL                *int
 
 	EntityID           *string
 	ACSURL             *string
@@ -217,6 +220,7 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 			StandardScopes: std, GrantTypes: orEmpty(c.AllowedGrantTypes),
 			TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, JWKS: c.JWKS, JWKSURI: c.JWKSURI, RequirePKCE: c.RequirePKCE,
 			AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,
+			RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
 		}
 	case domain.ClientAppProtocolSAML2:
 		v.SAML = &ClientSAMLView{EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
@@ -394,8 +398,16 @@ func checkTTLs(in ClientInput) error {
 			return err
 		}
 	}
+	// A theft used within N seconds of the app's own refresh goes undetected:
+	// with 5-minute access tokens, 10 s already lets about 6% through.
+	if v := in.RefreshTokenReuseInterval; v != nil && (*v < 0 || *v > maxRefreshTokenReuseInterval) {
+		return adminInvalid("refresh_token_reuse_interval", i18n.M("admin.error.reuse_interval_range",
+			"refresh_token_reuse_interval: seconds between 0 (off) and {max}", "max", maxRefreshTokenReuseInterval))
+	}
 	return nil
 }
+
+const maxRefreshTokenReuseInterval = 10
 
 // resolveClientID returns the given client_id, or one generated from the name.
 func resolveClientID(name string, given *string) (string, error) {
@@ -428,7 +440,8 @@ func (s *AdminService) setNewClientGrants(ctx context.Context, actor AdminActor,
 
 // newClientUpdate holds the settings a create does not pass to the services.
 func newClientUpdate(in ClientInput) repository.UpdateClientAppParams {
-	upd := repository.UpdateClientAppParams{AccessTokenTTL: in.AccessTokenTTL, RefreshTokenTTL: in.RefreshTokenTTL, IDTokenTTL: in.IDTokenTTL}
+	upd := repository.UpdateClientAppParams{AccessTokenTTL: in.AccessTokenTTL, RefreshTokenTTL: in.RefreshTokenTTL, IDTokenTTL: in.IDTokenTTL,
+		RefreshTokenReuseInterval: in.RefreshTokenReuseInterval}
 	upd.DefaultRelayState = in.DefaultRelayState
 	if in.Active != nil && !*in.Active {
 		st := domain.ClientAppInactive
@@ -559,6 +572,7 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 	upd := repository.UpdateClientAppParams{
 		RequireConsent: in.RequireConsent, AccessTokenTTL: in.AccessTokenTTL,
 		RefreshTokenTTL: in.RefreshTokenTTL, IDTokenTTL: in.IDTokenTTL,
+		RefreshTokenReuseInterval: in.RefreshTokenReuseInterval,
 	}
 	changed := []string{}
 	if in.Name != nil {
@@ -618,7 +632,9 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		upd.RequirePKCE = &requirePKCE
 		for f, set := range map[string]bool{"redirect_uris": in.RedirectURIs != nil, "post_logout_redirect_uris": in.PostLogoutRedirectURIs != nil,
 			"standard_scopes": in.StandardScopes != nil, "token_endpoint_auth_method": in.TokenEndpointAuthMethod != nil, "require_pkce": in.RequirePKCE != nil,
-			"grant_types": in.GrantTypes != nil, "jwks": in.JWKS != nil, "jwks_uri": in.JWKSURI != nil} {
+			"grant_types": in.GrantTypes != nil, "jwks": in.JWKS != nil, "jwks_uri": in.JWKSURI != nil,
+			// Compared, not just sent: the console sends it on every save.
+			"refresh_token_reuse_interval": in.RefreshTokenReuseInterval != nil && *in.RefreshTokenReuseInterval != app.RefreshTokenReuseInterval} {
 			if set {
 				changed = append(changed, f)
 			}
