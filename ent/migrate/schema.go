@@ -172,6 +172,7 @@ var (
 		{Name: "id_token_signed_alg", Type: field.TypeString, Nullable: true},
 		{Name: "access_token_ttl", Type: field.TypeInt, Default: 300},
 		{Name: "refresh_token_ttl", Type: field.TypeInt, Default: 2592000},
+		{Name: "refresh_token_reuse_interval", Type: field.TypeInt, Default: 0},
 		{Name: "id_token_ttl", Type: field.TypeInt, Default: 3600},
 		{Name: "require_pkce", Type: field.TypeBool, Default: true},
 		{Name: "entity_id", Type: field.TypeString, Nullable: true},
@@ -201,7 +202,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[41]},
+				Columns:    []*schema.Column{ClientAppsColumns[42]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -210,12 +211,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[41], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[42], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[41], ClientAppsColumns[24]},
+				Columns: []*schema.Column{ClientAppsColumns[42], ClientAppsColumns[25]},
 			},
 		},
 	}

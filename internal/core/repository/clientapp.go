@@ -43,21 +43,22 @@ type UpdateClientAppParams struct {
 	Status       *domain.ClientAppStatus
 	OwnerAdminID *string
 
-	ClientID                *string
-	ClientSecretHash        *string
-	ClientType              *domain.ClientAppType
-	RedirectURIs            []string
-	PostLogoutRedirectURIs  []string
-	AllowedGrantTypes       []string
-	AllowedScopes           []string
-	TokenEndpointAuthMethod *string
-	JWKS                    *string // "": cleared
-	JWKSURI                 *string // "": cleared
-	IDTokenSignedAlg        *string
-	AccessTokenTTL          *int
-	RefreshTokenTTL         *int
-	IDTokenTTL              *int
-	RequirePKCE             *bool
+	ClientID                  *string
+	ClientSecretHash          *string
+	ClientType                *domain.ClientAppType
+	RedirectURIs              []string
+	PostLogoutRedirectURIs    []string
+	AllowedGrantTypes         []string
+	AllowedScopes             []string
+	TokenEndpointAuthMethod   *string
+	JWKS                      *string // "": cleared
+	JWKSURI                   *string // "": cleared
+	IDTokenSignedAlg          *string
+	AccessTokenTTL            *int
+	RefreshTokenTTL           *int
+	RefreshTokenReuseInterval *int
+	IDTokenTTL                *int
+	RequirePKCE               *bool
 
 	EntityID            *string
 	ACSURL              *string

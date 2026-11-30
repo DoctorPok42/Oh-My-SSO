@@ -498,6 +498,7 @@
   "admin.error.resource_identifier_taken": "une ressource d'API avec cet identifiant existe déjà",
   "admin.error.resource_scope_saml": "le scope « {name} » est un scope SAML",
   "admin.error.resource_scopes_required": "choisissez au moins un scope",
+  "admin.error.reuse_interval_range": "refresh_token_reuse_interval : secondes entre 0 (désactivé) et {max}",
   "admin.error.rights_paused": "les changements du realm master sont suspendus : Valkey est injoignable",
   "admin.error.role_name_taken": "un rôle nommé « {name} » existe déjà",
   "admin.error.rsa_bits": "rsa_bits doit valoir 2048, 3072 ou 4096",

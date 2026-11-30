@@ -64,6 +64,8 @@ type ClientApp struct {
 	AccessTokenTTL int `json:"access_token_ttl,omitempty"`
 	// RefreshTokenTTL holds the value of the "refresh_token_ttl" field.
 	RefreshTokenTTL int `json:"refresh_token_ttl,omitempty"`
+	// RefreshTokenReuseInterval holds the value of the "refresh_token_reuse_interval" field.
+	RefreshTokenReuseInterval int `json:"refresh_token_reuse_interval,omitempty"`
 	// IDTokenTTL holds the value of the "id_token_ttl" field.
 	IDTokenTTL int `json:"id_token_ttl,omitempty"`
 	// RequirePkce holds the value of the "require_pkce" field.
@@ -236,7 +238,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldRequireConsent:
 			values[i] = new(sql.NullBool)
-		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
+		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldRefreshTokenReuseInterval, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
 			values[i] = new(sql.NullInt64)
 		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
 			values[i] = new(sql.NullString)
@@ -402,6 +404,12 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field refresh_token_ttl", values[i])
 			} else if value.Valid {
 				_m.RefreshTokenTTL = int(value.Int64)
+			}
+		case clientapp.FieldRefreshTokenReuseInterval:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field refresh_token_reuse_interval", values[i])
+			} else if value.Valid {
+				_m.RefreshTokenReuseInterval = int(value.Int64)
 			}
 		case clientapp.FieldIDTokenTTL:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -676,6 +684,9 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("refresh_token_ttl=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RefreshTokenTTL))
+	builder.WriteString(", ")
+	builder.WriteString("refresh_token_reuse_interval=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RefreshTokenReuseInterval))
 	builder.WriteString(", ")
 	builder.WriteString("id_token_ttl=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IDTokenTTL))

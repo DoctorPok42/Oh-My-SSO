@@ -23,6 +23,8 @@ export type ClientDraft = {
   serviceRoleIds: string[];
   accessTtlMinutes: string;
   refreshTtlDays: string;
+  /** Seconds during which a used refresh token still works; empty: off. */
+  reuseIntervalSeconds: string;
   idTtlMinutes: string;
   pairwise: boolean;
   // SAML
@@ -60,6 +62,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     serviceRoleIds: [],
     accessTtlMinutes: "",
     refreshTtlDays: "",
+    reuseIntervalSeconds: "",
     idTtlMinutes: "",
     pairwise: false,
     entityId: "",
@@ -97,6 +100,7 @@ export function draftFromClient(c: Client): ClientDraft {
     serviceRoleIds: c.service_roles.map((r) => r.id),
     accessTtlMinutes: secondsTo("minutes", c.oidc?.access_token_ttl ?? 0),
     refreshTtlDays: secondsTo("days", c.oidc?.refresh_token_ttl ?? 0),
+    reuseIntervalSeconds: c.oidc?.refresh_token_reuse_interval ? String(c.oidc.refresh_token_reuse_interval) : "",
     idTtlMinutes: secondsTo("minutes", c.oidc?.id_token_ttl ?? 0),
     pairwise: c.subject_type === "pairwise",
     entityId: c.saml?.entity_id ?? "",
@@ -147,6 +151,8 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       require_pkce: d.isPublic ? true : d.requirePkce,
       access_token_ttl: toSeconds("minutes", d.accessTtlMinutes),
       refresh_token_ttl: toSeconds("days", d.refreshTtlDays),
+      // Empty or not a number: 0 (off). The server checks the range.
+      refresh_token_reuse_interval: Math.round(Number(d.reuseIntervalSeconds.trim()) || 0),
       id_token_ttl: toSeconds("minutes", d.idTtlMinutes),
     } satisfies ClientBody);
   } else {

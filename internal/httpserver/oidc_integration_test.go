@@ -25,6 +25,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"sso.internal/sso/ent"
+	"sso.internal/sso/ent/clientapp"
 	oidcadapter "sso.internal/sso/internal/adapters/oidc"
 	valkeycache "sso.internal/sso/internal/cache/valkey"
 	"sso.internal/sso/internal/core/domain"
@@ -552,6 +553,27 @@ func TestOIDC_Integration_PublicClientPKCE(t *testing.T) {
 		tok2, err := e.refresh(cfg, tok.RefreshToken)
 		require.NoError(t, err)
 		require.NotEqual(t, tok.RefreshToken, tok2.RefreshToken)
+	})
+
+	t.Run("within the reuse interval, a used refresh token works again", func(t *testing.T) {
+		require.NoError(t, e.ent.ClientApp.Update().Where(clientapp.ClientID(spaClientID)).
+			SetRefreshTokenReuseInterval(10).Exec(e.ctx()))
+		t.Cleanup(func() {
+			_ = e.ent.ClientApp.Update().Where(clientapp.ClientID(spaClientID)).SetRefreshTokenReuseInterval(0).Exec(e.ctx())
+		})
+		b := e.newBrowser(t)
+		verifier := oauth2.GenerateVerifier()
+		code := e.loginAndGetCode(t, b, cfg, "alice", oauth2.S256ChallengeOption(verifier))
+		tok, err := cfg.Exchange(e.ctx(), code, oauth2.VerifierOption(verifier))
+		require.NoError(t, err)
+		lost, err := e.refresh(cfg, tok.RefreshToken)
+		require.NoError(t, err)
+		retry, err := e.refresh(cfg, tok.RefreshToken) // the app never got "lost"
+		require.NoError(t, err, "a retry within the interval is not a replay")
+		for _, rt := range []string{lost.RefreshToken, retry.RefreshToken} {
+			_, err = e.refresh(cfg, rt)
+			require.NoError(t, err, "both new refresh tokens work")
+		}
 	})
 }
 

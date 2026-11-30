@@ -99,6 +99,9 @@ func (ClientApp) Fields() []ent.Field {
 		field.String("id_token_signed_alg").Optional(),
 		field.Int("access_token_ttl").Default(300),
 		field.Int("refresh_token_ttl").Default(2592000),
+		// Seconds during which a refresh token already exchanged still works
+		// once more instead of revoking its family (lost response). 0: never.
+		field.Int("refresh_token_reuse_interval").Default(0),
 		field.Int("id_token_ttl").Default(3600),
 		field.Bool("require_pkce").Default(true),
 

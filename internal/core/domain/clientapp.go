@@ -78,8 +78,12 @@ type ClientApp struct {
 	IDTokenSignedAlg string
 	AccessTokenTTL   int
 	RefreshTokenTTL  int
-	IDTokenTTL       int
-	RequirePKCE      bool
+	// RefreshTokenReuseInterval: seconds during which an exchanged refresh
+	// token may be exchanged again (a lost response) without counting as a
+	// replay. 0: never.
+	RefreshTokenReuseInterval int
+	IDTokenTTL                int
+	RequirePKCE               bool
 
 	EntityID            string
 	ACSURL              string

@@ -43,20 +43,21 @@ type clientJSON struct {
 	Name     *string `json:"name"`
 	Active   *bool   `json:"active"`
 
-	ClientID                *string   `json:"client_id"` // POST only; empty: generated
-	Public                  *bool     `json:"public"`    // POST only
-	RedirectURIs            *[]string `json:"redirect_uris"`
-	PostLogoutRedirectURIs  *[]string `json:"post_logout_redirect_uris"`
-	StandardScopes          *[]string `json:"standard_scopes"`
-	TokenEndpointAuthMethod *string   `json:"token_endpoint_auth_method"`
-	JWKS                    *string   `json:"jwks"`     // private_key_jwt: a JWK set (JSON text), or
-	JWKSURI                 *string   `json:"jwks_uri"` // the https URL the client publishes it at
-	RequirePKCE             *bool     `json:"require_pkce"`
-	GrantTypes              *[]string `json:"grant_types"`
-	ServiceRoleIDs          *[]string `json:"service_role_ids"` // replaces the list
-	AccessTokenTTL          *int      `json:"access_token_ttl"`
-	RefreshTokenTTL         *int      `json:"refresh_token_ttl"`
-	IDTokenTTL              *int      `json:"id_token_ttl"`
+	ClientID                  *string   `json:"client_id"` // POST only; empty: generated
+	Public                    *bool     `json:"public"`    // POST only
+	RedirectURIs              *[]string `json:"redirect_uris"`
+	PostLogoutRedirectURIs    *[]string `json:"post_logout_redirect_uris"`
+	StandardScopes            *[]string `json:"standard_scopes"`
+	TokenEndpointAuthMethod   *string   `json:"token_endpoint_auth_method"`
+	JWKS                      *string   `json:"jwks"`     // private_key_jwt: a JWK set (JSON text), or
+	JWKSURI                   *string   `json:"jwks_uri"` // the https URL the client publishes it at
+	RequirePKCE               *bool     `json:"require_pkce"`
+	GrantTypes                *[]string `json:"grant_types"`
+	ServiceRoleIDs            *[]string `json:"service_role_ids"` // replaces the list
+	AccessTokenTTL            *int      `json:"access_token_ttl"`
+	RefreshTokenTTL           *int      `json:"refresh_token_ttl"`
+	RefreshTokenReuseInterval *int      `json:"refresh_token_reuse_interval"`
+	IDTokenTTL                *int      `json:"id_token_ttl"`
 
 	EntityID           *string           `json:"entity_id"`
 	ACSURL             *string           `json:"acs_url"`
@@ -83,7 +84,8 @@ func (c clientJSON) input() service.ClientInput {
 		JWKS: c.JWKS, JWKSURI: c.JWKSURI,
 		GrantTypes: c.GrantTypes, ServiceRoleIDs: c.ServiceRoleIDs,
 		AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,
-		EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
+		RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
+		EntityID:                  c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 		WantResponseSigned: c.WantResponseSigned, DefaultRelayState: c.DefaultRelayState, Pairwise: c.Pairwise,
 		AllowedRoleIDs: c.AllowedRoleIDs, AllowedGroupIDs: c.AllowedGroupIDs, RequireConsent: c.RequireConsent,
 		MFAPolicy: c.MFAPolicy, MFAMethods: c.MFAMethods,

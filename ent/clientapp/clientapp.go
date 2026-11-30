@@ -59,6 +59,8 @@ const (
 	FieldAccessTokenTTL = "access_token_ttl"
 	// FieldRefreshTokenTTL holds the string denoting the refresh_token_ttl field in the database.
 	FieldRefreshTokenTTL = "refresh_token_ttl"
+	// FieldRefreshTokenReuseInterval holds the string denoting the refresh_token_reuse_interval field in the database.
+	FieldRefreshTokenReuseInterval = "refresh_token_reuse_interval"
 	// FieldIDTokenTTL holds the string denoting the id_token_ttl field in the database.
 	FieldIDTokenTTL = "id_token_ttl"
 	// FieldRequirePkce holds the string denoting the require_pkce field in the database.
@@ -208,6 +210,7 @@ var Columns = []string{
 	FieldIDTokenSignedAlg,
 	FieldAccessTokenTTL,
 	FieldRefreshTokenTTL,
+	FieldRefreshTokenReuseInterval,
 	FieldIDTokenTTL,
 	FieldRequirePkce,
 	FieldEntityID,
@@ -275,6 +278,8 @@ var (
 	DefaultAccessTokenTTL int
 	// DefaultRefreshTokenTTL holds the default value on creation for the "refresh_token_ttl" field.
 	DefaultRefreshTokenTTL int
+	// DefaultRefreshTokenReuseInterval holds the default value on creation for the "refresh_token_reuse_interval" field.
+	DefaultRefreshTokenReuseInterval int
 	// DefaultIDTokenTTL holds the default value on creation for the "id_token_ttl" field.
 	DefaultIDTokenTTL int
 	// DefaultRequirePkce holds the default value on creation for the "require_pkce" field.
@@ -395,6 +400,11 @@ func ByAccessTokenTTL(opts ...sql.OrderTermOption) OrderOption {
 // ByRefreshTokenTTL orders the results by the refresh_token_ttl field.
 func ByRefreshTokenTTL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRefreshTokenTTL, opts...).ToFunc()
+}
+
+// ByRefreshTokenReuseInterval orders the results by the refresh_token_reuse_interval field.
+func ByRefreshTokenReuseInterval(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRefreshTokenReuseInterval, opts...).ToFunc()
 }
 
 // ByIDTokenTTL orders the results by the id_token_ttl field.

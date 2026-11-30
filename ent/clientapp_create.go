@@ -282,6 +282,20 @@ func (_c *ClientAppCreate) SetNillableRefreshTokenTTL(v *int) *ClientAppCreate {
 	return _c
 }
 
+// SetRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field.
+func (_c *ClientAppCreate) SetRefreshTokenReuseInterval(v int) *ClientAppCreate {
+	_c.mutation.SetRefreshTokenReuseInterval(v)
+	return _c
+}
+
+// SetNillableRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableRefreshTokenReuseInterval(v *int) *ClientAppCreate {
+	if v != nil {
+		_c.SetRefreshTokenReuseInterval(*v)
+	}
+	return _c
+}
+
 // SetIDTokenTTL sets the "id_token_ttl" field.
 func (_c *ClientAppCreate) SetIDTokenTTL(v int) *ClientAppCreate {
 	_c.mutation.SetIDTokenTTL(v)
@@ -737,6 +751,10 @@ func (_c *ClientAppCreate) defaults() {
 		v := clientapp.DefaultRefreshTokenTTL
 		_c.mutation.SetRefreshTokenTTL(v)
 	}
+	if _, ok := _c.mutation.RefreshTokenReuseInterval(); !ok {
+		v := clientapp.DefaultRefreshTokenReuseInterval
+		_c.mutation.SetRefreshTokenReuseInterval(v)
+	}
 	if _, ok := _c.mutation.IDTokenTTL(); !ok {
 		v := clientapp.DefaultIDTokenTTL
 		_c.mutation.SetIDTokenTTL(v)
@@ -814,6 +832,9 @@ func (_c *ClientAppCreate) check() error {
 	}
 	if _, ok := _c.mutation.RefreshTokenTTL(); !ok {
 		return &ValidationError{Name: "refresh_token_ttl", err: errors.New(`ent: missing required field "ClientApp.refresh_token_ttl"`)}
+	}
+	if _, ok := _c.mutation.RefreshTokenReuseInterval(); !ok {
+		return &ValidationError{Name: "refresh_token_reuse_interval", err: errors.New(`ent: missing required field "ClientApp.refresh_token_reuse_interval"`)}
 	}
 	if _, ok := _c.mutation.IDTokenTTL(); !ok {
 		return &ValidationError{Name: "id_token_ttl", err: errors.New(`ent: missing required field "ClientApp.id_token_ttl"`)}
@@ -972,6 +993,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RefreshTokenTTL(); ok {
 		_spec.SetField(clientapp.FieldRefreshTokenTTL, field.TypeInt, value)
 		_node.RefreshTokenTTL = value
+	}
+	if value, ok := _c.mutation.RefreshTokenReuseInterval(); ok {
+		_spec.SetField(clientapp.FieldRefreshTokenReuseInterval, field.TypeInt, value)
+		_node.RefreshTokenReuseInterval = value
 	}
 	if value, ok := _c.mutation.IDTokenTTL(); ok {
 		_spec.SetField(clientapp.FieldIDTokenTTL, field.TypeInt, value)

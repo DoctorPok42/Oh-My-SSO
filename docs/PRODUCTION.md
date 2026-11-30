@@ -456,6 +456,12 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   suspension, an account deletion or "sign out everywhere" ends them; a browser sign-out does not. Audited as
   `session.offline_started`. Older refresh tokens keep following their browser session; `sid` after a refresh is the
   offline session's.
+- **Refresh token reuse interval** (`refresh_token_reuse_interval`, per OIDC client, 0 to 10 s, 0 by default): a used
+  refresh token sent again is a replay that revokes the whole authorization (`token.reuse_detected`), unless it comes
+  back within N seconds of its first use (lost response, parallel requests): it then gets new tokens, logged but not
+  audited; the lost refresh token stays valid, a revoked one stays revoked. Cost: a theft used within N s of the app's
+  own refresh goes undetected and keeps its own token chain until the session ends (about 6% of thefts at 10 s with
+  5-minute access tokens). Set in the client drawer or `PATCH /clients/{id}`, audited in `client.updated`.
 - **Open Graph image**: `GET /og-image.png` (`?theme=dark` for the dark one) serves the `docs/assets` banner, built into
   the binary. No page links it: use its absolute URL in an `og:image` tag. Cached a day.
 - **Break-glass** (lost admin access or console secret):

@@ -3554,6 +3554,8 @@ type ClientAppMutation struct {
 	addaccess_token_ttl             *int
 	refresh_token_ttl               *int
 	addrefresh_token_ttl            *int
+	refresh_token_reuse_interval    *int
+	addrefresh_token_reuse_interval *int
 	id_token_ttl                    *int
 	addid_token_ttl                 *int
 	require_pkce                    *bool
@@ -4780,6 +4782,62 @@ func (m *ClientAppMutation) AddedRefreshTokenTTL() (r int, exists bool) {
 func (m *ClientAppMutation) ResetRefreshTokenTTL() {
 	m.refresh_token_ttl = nil
 	m.addrefresh_token_ttl = nil
+}
+
+// SetRefreshTokenReuseInterval sets the "refresh_token_reuse_interval" field.
+func (m *ClientAppMutation) SetRefreshTokenReuseInterval(i int) {
+	m.refresh_token_reuse_interval = &i
+	m.addrefresh_token_reuse_interval = nil
+}
+
+// RefreshTokenReuseInterval returns the value of the "refresh_token_reuse_interval" field in the mutation.
+func (m *ClientAppMutation) RefreshTokenReuseInterval() (r int, exists bool) {
+	v := m.refresh_token_reuse_interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefreshTokenReuseInterval returns the old "refresh_token_reuse_interval" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldRefreshTokenReuseInterval(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefreshTokenReuseInterval is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefreshTokenReuseInterval requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefreshTokenReuseInterval: %w", err)
+	}
+	return oldValue.RefreshTokenReuseInterval, nil
+}
+
+// AddRefreshTokenReuseInterval adds i to the "refresh_token_reuse_interval" field.
+func (m *ClientAppMutation) AddRefreshTokenReuseInterval(i int) {
+	if m.addrefresh_token_reuse_interval != nil {
+		*m.addrefresh_token_reuse_interval += i
+	} else {
+		m.addrefresh_token_reuse_interval = &i
+	}
+}
+
+// AddedRefreshTokenReuseInterval returns the value that was added to the "refresh_token_reuse_interval" field in this mutation.
+func (m *ClientAppMutation) AddedRefreshTokenReuseInterval() (r int, exists bool) {
+	v := m.addrefresh_token_reuse_interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRefreshTokenReuseInterval resets all changes to the "refresh_token_reuse_interval" field.
+func (m *ClientAppMutation) ResetRefreshTokenReuseInterval() {
+	m.refresh_token_reuse_interval = nil
+	m.addrefresh_token_reuse_interval = nil
 }
 
 // SetIDTokenTTL sets the "id_token_ttl" field.
@@ -6263,7 +6321,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 41)
+	fields := make([]string, 0, 42)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6329,6 +6387,9 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.refresh_token_ttl != nil {
 		fields = append(fields, clientapp.FieldRefreshTokenTTL)
+	}
+	if m.refresh_token_reuse_interval != nil {
+		fields = append(fields, clientapp.FieldRefreshTokenReuseInterval)
 	}
 	if m.id_token_ttl != nil {
 		fields = append(fields, clientapp.FieldIDTokenTTL)
@@ -6439,6 +6500,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.AccessTokenTTL()
 	case clientapp.FieldRefreshTokenTTL:
 		return m.RefreshTokenTTL()
+	case clientapp.FieldRefreshTokenReuseInterval:
+		return m.RefreshTokenReuseInterval()
 	case clientapp.FieldIDTokenTTL:
 		return m.IDTokenTTL()
 	case clientapp.FieldRequirePkce:
@@ -6530,6 +6593,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAccessTokenTTL(ctx)
 	case clientapp.FieldRefreshTokenTTL:
 		return m.OldRefreshTokenTTL(ctx)
+	case clientapp.FieldRefreshTokenReuseInterval:
+		return m.OldRefreshTokenReuseInterval(ctx)
 	case clientapp.FieldIDTokenTTL:
 		return m.OldIDTokenTTL(ctx)
 	case clientapp.FieldRequirePkce:
@@ -6731,6 +6796,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRefreshTokenTTL(v)
 		return nil
+	case clientapp.FieldRefreshTokenReuseInterval:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefreshTokenReuseInterval(v)
+		return nil
 	case clientapp.FieldIDTokenTTL:
 		v, ok := value.(int)
 		if !ok {
@@ -6878,6 +6950,9 @@ func (m *ClientAppMutation) AddedFields() []string {
 	if m.addrefresh_token_ttl != nil {
 		fields = append(fields, clientapp.FieldRefreshTokenTTL)
 	}
+	if m.addrefresh_token_reuse_interval != nil {
+		fields = append(fields, clientapp.FieldRefreshTokenReuseInterval)
+	}
 	if m.addid_token_ttl != nil {
 		fields = append(fields, clientapp.FieldIDTokenTTL)
 	}
@@ -6899,6 +6974,8 @@ func (m *ClientAppMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedAccessTokenTTL()
 	case clientapp.FieldRefreshTokenTTL:
 		return m.AddedRefreshTokenTTL()
+	case clientapp.FieldRefreshTokenReuseInterval:
+		return m.AddedRefreshTokenReuseInterval()
 	case clientapp.FieldIDTokenTTL:
 		return m.AddedIDTokenTTL()
 	case clientapp.FieldSessionIdleMinutes:
@@ -6927,6 +7004,13 @@ func (m *ClientAppMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRefreshTokenTTL(v)
+		return nil
+	case clientapp.FieldRefreshTokenReuseInterval:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRefreshTokenReuseInterval(v)
 		return nil
 	case clientapp.FieldIDTokenTTL:
 		v, ok := value.(int)
@@ -7194,6 +7278,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldRefreshTokenTTL:
 		m.ResetRefreshTokenTTL()
+		return nil
+	case clientapp.FieldRefreshTokenReuseInterval:
+		m.ResetRefreshTokenReuseInterval()
 		return nil
 	case clientapp.FieldIDTokenTTL:
 		m.ResetIDTokenTTL()
