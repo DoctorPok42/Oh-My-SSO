@@ -169,7 +169,7 @@ export function ApiResourceDrawer({
             value={draft.identifier}
             readOnly={mode !== "create"}
             onChange={(e) => set("identifier", e.target.value)}
-            placeholder="https://api.example.com"
+            placeholder={t("common.example", "e.g. {value}", { value: "https://api.example.com" })}
           />
         </Field>
         <Field

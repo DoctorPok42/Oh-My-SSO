@@ -14,7 +14,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { OpenRow } from "@/components/console/drawer";
-import { Table, TableBody, TableCell, TableContainer, TableEmpty, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  MOBILE_HIDDEN,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableEmpty,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { apiPath, getMe, load, loadCached } from "@/lib/api";
 import type { ApiResult } from "@/lib/api-error";
 import { BULK_ROW } from "@/lib/bulk";
@@ -22,7 +31,17 @@ import { formatRelative } from "@/lib/format";
 import { firstReadablePage, pageHref } from "@/lib/nav";
 import { COLUMNS, PAGES } from "@/lib/pages";
 import { can, canWrite, type Resource } from "@/lib/permissions";
-import type { Access, ClientScope, List, Me, Permission, Settings, UserDetail, UserSummary } from "@/lib/types";
+import type {
+  Access,
+  AttributeKey,
+  ClientScope,
+  List,
+  Me,
+  Permission,
+  Settings,
+  UserDetail,
+  UserSummary,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccessDrawer, AccessRowActions, NewAccessButton } from "./access-drawer";
 import { AccessBulk } from "./access-bulk";
@@ -161,11 +180,12 @@ async function UserDrawerSlot({ realm, sp, me }: { realm: string; sp: Search; me
   const path = (...s: string[]) => apiPath(["realms", realm, ...s]);
   const open = !!sp.new || !!sp.edit;
   const may = (r: Resource) => open && me.ok && can(me.data, r);
-  const [detail, roles, groups, settings] = await Promise.all([
+  const [detail, roles, groups, settings, keys] = await Promise.all([
     sp.edit ? load<UserDetail>(path("users", sp.edit)) : null,
     may("access") ? loadCached<List<Access>>(path("roles")) : null,
     may("access") ? loadCached<List<Access>>(path("groups")) : null,
     may("settings") ? load<Settings>(path("settings")) : null,
+    may("user") ? load<List<AttributeKey>>(path("users", "attribute-keys")) : null,
   ]);
   return (
     <>
@@ -181,6 +201,7 @@ async function UserDrawerSlot({ realm, sp, me }: { realm: string; sp: Search; me
         writable={me.ok && canWrite(me.data, "user")}
         roles={roles?.ok ? roles.data.items : []}
         groups={groups?.ok ? groups.data.items : []}
+        attributeKeys={keys?.ok ? keys.data.items : []}
         readAccess={me.ok && can(me.data, "access")}
         emailEnabled={!!settings?.ok && settings.data.email_enabled}
         // Not on yourself: the Admin API refuses it (you would lose the console).
@@ -272,7 +293,7 @@ async function UsersTable({
         <TableHeader>
           <TableRow>
             {bulk && <BulkHead />}
-            <ColumnHeads columns={COLUMNS.users} />
+            <ColumnHeads columns={COLUMNS.users} mobileHidden={[2, 3, 5]} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -299,7 +320,7 @@ async function UsersTable({
                 <p className="font-mono text-[12px] text-text-muted">{u.username}</p>
               </TableCell>
               <TableCell className="text-text-secondary">{u.email}</TableCell>
-              <TableCell>
+              <TableCell className={MOBILE_HIDDEN}>
                 <div className="flex max-w-[220px] flex-wrap gap-1">
                   {u.groups.length === 0 && <span className="text-text-muted">—</span>}
                   {u.groups.map((g) => (
@@ -309,7 +330,7 @@ async function UsersTable({
                   ))}
                 </div>
               </TableCell>
-              <TableCell>
+              <TableCell className={MOBILE_HIDDEN}>
                 <Badge tone={u.mfa_enrolled ? "success" : "neutral"}>
                   {u.mfa_enrolled ? t("status.enrolled", "Enrolled") : t("chips.none", "None")}
                 </Badge>
@@ -317,7 +338,7 @@ async function UsersTable({
               <TableCell>
                 <UserStatus user={u} />
               </TableCell>
-              <TableCell className="whitespace-nowrap text-text-secondary">
+              <TableCell className={cn(MOBILE_HIDDEN, "whitespace-nowrap text-text-secondary")}>
                 {formatRelative(u.last_login_at, undefined, tr)}
               </TableCell>
               <TableCell className="text-right">

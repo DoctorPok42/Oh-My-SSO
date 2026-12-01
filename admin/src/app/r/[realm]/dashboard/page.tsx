@@ -13,7 +13,7 @@ import { actionLabel, actorName, isNotification } from "@/lib/labels";
 import { firstReadablePage, pageHref } from "@/lib/nav";
 import { PAGES } from "@/lib/pages";
 import { can } from "@/lib/permissions";
-import type { Dashboard } from "@/lib/types";
+import type { AuditAction, Dashboard } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata() {
@@ -32,8 +32,14 @@ export default async function DashboardPage({ params }: Readonly<{ params: Promi
   }
   const tr = await getI18n();
   const { t, tm } = tr;
-  const res = await loadCached<Dashboard>(apiPath(["realms", realm, "dashboard"]));
+  const [res, catalog] = await Promise.all([
+    loadCached<Dashboard>(apiPath(["realms", realm, "dashboard"])),
+    // The actions' labels, as the audit log shows them; without them (no
+    // audit_log:read), labels are made from the codes.
+    loadCached<{ items: AuditAction[] }>(apiPath(["realms", realm, "audit-logs", "actions"])),
+  ]);
   if (!res.ok) return <ErrorState error={res} />;
+  const labels = catalog.ok ? new Map(catalog.data.items.map((a) => [a.name, a.label])) : undefined;
   const d = res.data;
   const attempts = d.logins_24h.success + d.logins_24h.failure;
   const jwtKey = d.signing_keys.find((k) => k.purpose === "jwt_signing" && k.status === "active");
@@ -126,7 +132,7 @@ export default async function DashboardPage({ params }: Readonly<{ params: Promi
                       {isNotification(a.action) && (
                         <Mail className="size-3.5 text-text-muted" aria-label={t("dashboard.email", "e-mail")} />
                       )}
-                      {actionLabel(a.action, undefined, tr)}
+                      {actionLabel(a.action, labels, tr)}
                     </p>
                     <p className="text-[12px] text-text-muted">
                       {actorName(a, tr)} · {formatRelative(a.timestamp, undefined, tr)}

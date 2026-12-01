@@ -68,4 +68,7 @@ function TableEmpty({ colSpan, children }: { colSpan: number; children: React.Re
   );
 }
 
-export { Table, TableBody, TableCell, TableContainer, TableEmpty, TableHead, TableHeader, TableRow };
+/** A column a phone does without: on its head (ColumnHeads mobileHidden) and on each of its cells. */
+const MOBILE_HIDDEN = "hidden sm:table-cell";
+
+export { MOBILE_HIDDEN, Table, TableBody, TableCell, TableContainer, TableEmpty, TableHead, TableHeader, TableRow };

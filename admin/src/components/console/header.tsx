@@ -39,12 +39,12 @@ export async function Header({
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex h-[60px] max-w-[1360px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
-        <NavLink
-          href={`/r/${encodeURIComponent(realm)}/dashboard`}
-          className="shrink-0 sm:mr-2"
-          aria-label={t("pages.dashboard.title", "Dashboard")}
-        >
+        <NavLink href={`/r/${encodeURIComponent(realm)}/dashboard`} className="shrink-0 sm:mr-2">
+          {/* Named by its content ("OMSSO Dashboard"), not an aria-label: the
+              visible word stays in the name, so "click OMSSO" works with voice
+              control (WCAG 2.5.3). */}
           <Logo wordmarkClassName="hidden sm:inline" />
+          <span className="sr-only"> {t("pages.dashboard.title", "Dashboard")}</span>
         </NavLink>
         <span className="hidden h-6 w-px bg-border sm:block" aria-hidden />
         {realms.length > 0 ? (

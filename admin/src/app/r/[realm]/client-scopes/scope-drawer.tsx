@@ -175,7 +175,7 @@ export function ScopeDrawer({
             className="font-mono"
             value={draft.name}
             onChange={(e) => set("name", e.target.value)}
-            placeholder="my_custom_scope"
+            placeholder={t("common.example", "e.g. {value}", { value: "my_custom_scope" })}
           />
         </Field>
         <Field

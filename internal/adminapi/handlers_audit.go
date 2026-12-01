@@ -20,7 +20,7 @@ import (
 //
 //	action=user.locked   one action; "auth.*" every action of a domain
 //	actor=admin,cli      kinds of actor (user, admin, cli, system, anonymous, client)
-//	user=<id>            done by or about this user
+//	user=<ref>           done by or about this user: ID, username or e-mail (the realm's, else master's)
 //	client=<id>          about this client
 //	status=failure       success or failure
 //	level=warning,error  any of these levels

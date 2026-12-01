@@ -5,6 +5,10 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Added
+- User drawer: a new attribute is picked from the keys already in use in the realm (most used first, searchable in
+  the input itself), or typed as a new key; `GET /users/attribute-keys` lists them.
+
 ## [1.1.0-rc.2] - 2026-11-30
 
 ### Manual steps

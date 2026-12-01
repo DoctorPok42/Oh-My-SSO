@@ -169,14 +169,14 @@ export function ClientDrawer({
           mode === "create"
             ? t("clients.new_description", "An application that signs its users in with this realm.")
             : client && (
-                <span className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={client.status} />
-                  {managed && <Badge tone="neutral">{t("status.managed_by_config", "Managed by config")}</Badge>}
-                  <span>
-                    {t("common.created_on", "Created {date}", { date: formatDate(client.created_at, locale) })}
-                  </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={client.status} />
+                {managed && <Badge tone="neutral">{t("status.managed_by_config", "Managed by config")}</Badge>}
+                <span>
+                  {t("common.created_on", "Created {date}", { date: formatDate(client.created_at, locale) })}
                 </span>
-              )
+              </span>
+            )
         }
         footer={
           <>
@@ -203,26 +203,36 @@ export function ClientDrawer({
           <Field label={t("clients.field.name", "Name")} htmlFor="c-name" error={err("name")}>
             <Input
               id="c-name"
-              autoFocus
+              autoFocus={mode === "create"}
               value={draft.name}
               onChange={(e) => set("name", e.target.value)}
-              placeholder="Payroll"
+              placeholder={t("common.example", "e.g. {value}", { value: "Payroll" })}
             />
           </Field>
 
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <Field label={t("clients.field.protocol", "Protocol")}>
-              <Segmented
+            {mode === "create" ? (
+              <Field label={t("clients.field.protocol", "Protocol")}>
+                <Segmented
+                  label={t("clients.field.protocol", "Protocol")}
+                  value={draft.protocol}
+                  disabled={locked}
+                  onChange={(p) => setDraft((d) => ({ ...d, protocol: p, scopes: [] }))}
+                  options={[
+                    { value: "oidc", label: "OIDC" },
+                    { value: "saml2", label: "SAML 2.0" },
+                  ]}
+                />
+              </Field>
+            ) : (
+              // Fixed at creation: plain text, not a control that looks broken.
+              <Field
                 label={t("clients.field.protocol", "Protocol")}
-                value={draft.protocol}
-                disabled={mode !== "create" || locked}
-                onChange={(p) => setDraft((d) => ({ ...d, protocol: p, scopes: [] }))}
-                options={[
-                  { value: "oidc", label: "OIDC" },
-                  { value: "saml2", label: "SAML 2.0" },
-                ]}
-              />
-            </Field>
+                hint={t("clients.field.set_at_creation", "Set at creation.")}
+              >
+                <p className="text-[14px] font-medium">{draft.protocol === "oidc" ? "OIDC" : "SAML 2.0"}</p>
+              </Field>
+            )}
             <Field label={t("clients.field.status", "Status")}>
               <TogglePill
                 checked={draft.active}
@@ -280,10 +290,10 @@ export function ClientDrawer({
                             locked
                               ? undefined
                               : (v) =>
-                                  set(
-                                    "scopes",
-                                    draft.scopes.map((c) => (c.id === s.id ? { ...c, required: v } : c)),
-                                  )
+                                set(
+                                  "scopes",
+                                  draft.scopes.map((c) => (c.id === s.id ? { ...c, required: v } : c)),
+                                )
                           }
                         />
                       )}
@@ -303,7 +313,10 @@ export function ClientDrawer({
             )}
             <Field
               label={t("clients.access.roles", "Allowed roles")}
-              hint={t("clients.access.roles_hint", "None selected: every role may sign in.")}
+              hint={t(
+                "clients.access.roles_hint",
+                "Users with one of these roles or groups may sign in. No role and no group: nobody may.",
+              )}
             >
               <ChipSelect
                 label={t("clients.access.roles", "Allowed roles")}
@@ -316,7 +329,7 @@ export function ClientDrawer({
             </Field>
             <Field
               label={t("clients.access.groups", "Allowed groups")}
-              hint={t("clients.access.groups_hint", "None selected: every group may sign in.")}
+              hint={t("clients.access.groups_hint", "Members of one of these groups may sign in too.")}
             >
               <ChipSelect
                 label={t("clients.access.groups", "Allowed groups")}
@@ -343,9 +356,11 @@ export function ClientDrawer({
             <p className="text-[13px] font-semibold">{t("clients.mfa.title", "Multi-factor authentication")}</p>
             <Field
               label={t("clients.mfa.policy", "Policy")}
+              htmlFor="c-mfa-policy"
               hint={t("clients.mfa.policy_hint", "The strictest of the realm, client and role policies applies.")}
             >
               <NativeSelect
+                id="c-mfa-policy"
                 value={draft.mfaPolicy}
                 onChange={(e) => set("mfaPolicy", e.target.value as ClientDraft["mfaPolicy"])}
               >
@@ -464,11 +479,11 @@ function OidcFields({
     ...(draft.isPublic
       ? []
       : [
-          {
-            id: "client_credentials",
-            label: t("clients.grant.client_credentials", "Client credentials (service account)"),
-          },
-        ]),
+        {
+          id: "client_credentials",
+          label: t("clients.grant.client_credentials", "Client credentials (service account)"),
+        },
+      ]),
   ];
   return (
     <>
@@ -487,7 +502,7 @@ function OidcFields({
             className="font-mono"
             value={draft.clientId}
             onChange={(e) => set("clientId", e.target.value)}
-            placeholder="payroll"
+            placeholder={t("common.example", "e.g. {value}", { value: "payroll" })}
           />
         ) : (
           <CopyField value={client?.client_id ?? ""} />
@@ -495,20 +510,29 @@ function OidcFields({
       </Field>
 
       <Field label={t("clients.field.type", "Client type")}>
-        <Segmented
-          label={t("clients.field.type", "Client type")}
-          value={draft.isPublic ? "public" : "confidential"}
-          disabled={mode !== "create"}
-          onChange={(v) => set("isPublic", v === "public")}
-          options={[
-            { value: "confidential", label: t("clients.type.confidential", "Confidential (server)") },
-            { value: "public", label: t("clients.type.public", "Public (SPA, mobile)") },
-          ]}
-        />
+        {mode === "create" ? (
+          <Segmented
+            label={t("clients.field.type", "Client type")}
+            value={draft.isPublic ? "public" : "confidential"}
+            onChange={(v) => set("isPublic", v === "public")}
+            options={[
+              { value: "confidential", label: t("clients.type.confidential", "Confidential (server)") },
+              { value: "public", label: t("clients.type.public", "Public (SPA, mobile)") },
+            ]}
+          />
+        ) : (
+          // Fixed at creation (a secret cannot be added to, nor taken from, an app already out there).
+          <p className="text-[14px] font-medium">
+            {draft.isPublic
+              ? t("clients.type.public", "Public (SPA, mobile)")
+              : t("clients.type.confidential", "Confidential (server)")}
+          </p>
+        )}
         <p className="mt-1.5 text-[12px] text-text-muted">
           {draft.isPublic
             ? t("clients.type.public_hint", "No secret: a browser or phone app cannot keep one. PKCE is mandatory.")
             : t("clients.type.confidential_hint", "Has a secret, kept on the application's server.")}
+          {mode !== "create" && ` ${t("clients.field.set_at_creation", "Set at creation.")}`}
         </p>
       </Field>
 
@@ -560,7 +584,7 @@ function OidcFields({
               id="c-redirect"
               value={draft.redirectUris}
               onChange={(v) => set("redirectUris", v)}
-              placeholder="https://payroll.example.com/auth/callback"
+              placeholder={t("common.example", "e.g. {value}", { value: "https://payroll.example.com/auth/callback" })}
             />
           </Field>
           <Field
@@ -642,7 +666,9 @@ function OidcFields({
               className="font-mono"
               value={draft.jwksUri}
               onChange={(e) => set("jwksUri", e.target.value)}
-              placeholder="https://app.example.com/.well-known/jwks.json"
+              placeholder={t("common.example", "e.g. {value}", {
+                value: "https://app.example.com/.well-known/jwks.json",
+              })}
             />
           </Field>
         </>
@@ -652,7 +678,7 @@ function OidcFields({
         <Field
           label={t("clients.field.access_ttl", "Access token (min)")}
           htmlFor="c-at"
-          hint={t("clients.field.ttl_hint", "Empty: default")}
+          hint={t("clients.field.access_ttl_hint", "Empty: 5 min by default.")}
           error={err("access_token_ttl")}
         >
           <Input
@@ -665,7 +691,7 @@ function OidcFields({
         <Field
           label={t("clients.field.id_ttl", "ID token (min)")}
           htmlFor="c-it"
-          hint={t("clients.field.ttl_hint", "Empty: default")}
+          hint={t("clients.field.id_ttl_hint", "Empty: 1 h by default.")}
           error={err("id_token_ttl")}
         >
           <Input
@@ -678,7 +704,7 @@ function OidcFields({
         <Field
           label={t("clients.field.refresh_ttl", "Refresh token (days)")}
           htmlFor="c-rt"
-          hint={t("clients.field.ttl_hint", "Empty: default")}
+          hint={t("clients.field.refresh_ttl_hint", "Empty: 30 days by default.")}
           error={err("refresh_token_ttl")}
         >
           <Input
@@ -735,7 +761,7 @@ function SamlFields({
           className="font-mono text-[13px]"
           value={draft.entityId}
           onChange={(e) => set("entityId", e.target.value)}
-          placeholder="https://sp.example.com/saml/metadata"
+          placeholder={t("common.example", "e.g. {value}", { value: "https://sp.example.com/saml/metadata" })}
         />
       </Field>
       <Field
@@ -749,7 +775,7 @@ function SamlFields({
           className="font-mono text-[13px]"
           value={draft.acsUrl}
           onChange={(e) => set("acsUrl", e.target.value)}
-          placeholder="https://sp.example.com/saml/acs"
+          placeholder={t("common.example", "e.g. {value}", { value: "https://sp.example.com/saml/acs" })}
         />
       </Field>
       <Field
@@ -759,9 +785,9 @@ function SamlFields({
         hint={
           draft.nameIdFormat === EMAIL_NAME_ID
             ? t(
-                "clients.field.nameid_email_hint",
-                "The service provider gets the user's e-mail address: if the address changes, it sees a new user. Prefer Persistent.",
-              )
+              "clients.field.nameid_email_hint",
+              "The service provider gets the user's e-mail address: if the address changes, it sees a new user. Prefer Persistent.",
+            )
             : undefined
         }
       >

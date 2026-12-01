@@ -384,6 +384,15 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, list[service.UserSummary]{Items: items(v), Total: total, Offset: p.Offset, Limit: p.Limit})
 }
 
+func (s *Server) handleUserAttributeKeys(w http.ResponseWriter, r *http.Request) {
+	v, err := s.d.Admin.UserAttributeKeys(r.Context(), realmFrom(r))
+	if err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list[service.AttributeKey]{Items: items(v), Total: len(v), Limit: len(v)})
+}
+
 func (s *Server) handleInviteUser(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Username  string                 `json:"username"`

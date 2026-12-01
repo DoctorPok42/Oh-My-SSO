@@ -196,6 +196,7 @@ func New(cfg Config, d Deps) *Server {
 			r.With(read("user")).Get("/users", s.handleListUsers)
 			r.With(write("user", "write")...).Post("/users", s.handleInviteUser)
 			r.With(write("user", "write")...).Post("/users/bulk", s.bulk(s.d.Admin.BulkUsers))
+			r.With(read("user")).Get("/users/attribute-keys", s.handleUserAttributeKeys)
 			r.With(read("user")).Get("/users/imports", s.handleListUserImports)
 			r.With(write("user", "write")...).With(longRequest).Post("/users/imports", s.handleStartUserImport)
 			r.With(write("user", "write")...).With(longRequest).Post("/users/imports/preview", s.handlePreviewUserImport)

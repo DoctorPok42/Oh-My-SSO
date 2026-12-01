@@ -654,6 +654,22 @@ func TestAdminService_Integration(t *testing.T) {
 		require.Equal(t, "robert", up.Username)
 		require.Equal(t, "Smith", up.Profile["family_name"])
 		require.NotContains(t, up.Profile, "vip")
+		// The keys in use, most used first then by name; "name" has its own field.
+		keys, err := svc.UserAttributeKeys(ctx, demo)
+		require.NoError(t, err)
+		names := make([]string, 0, len(keys))
+		for i, k := range keys {
+			names = append(names, k.Key)
+			if i > 0 {
+				p := keys[i-1]
+				require.True(t, p.Count > k.Count || (p.Count == k.Count && p.Key < k.Key), "%v before %v", p, k)
+			}
+		}
+		require.Contains(t, names, "age")
+		for _, own := range []string{"name", "given_name", "family_name"} {
+			require.NotContains(t, names, own, "has a field of its own in the drawer")
+		}
+		require.NotContains(t, names, "vip", "removed from the profile")
 		// The previous address is told: one e-mail, and none for a change that leaves the address alone.
 		moved := func() int { return len(e.notifier.kinds(domain.NotificationEmailChanged)) }
 		require.Equal(t, 1, moved())
@@ -815,6 +831,16 @@ func TestAdminService_Integration(t *testing.T) {
 		require.NotEmpty(t, created)
 		require.Equal(t, "root", created[0].Actor.Username)
 		require.True(t, created[0].Actor.Admin)
+		// The user filter takes a username as well as an ID: here an administrator of master, in demo's log.
+		_, byID, err := svc.SearchAudit(ctx, demo, repository.AuditSearch{UserID: created[0].Actor.ID})
+		require.NoError(t, err)
+		require.NotZero(t, byID)
+		_, byName, err := svc.SearchAudit(ctx, demo, repository.AuditSearch{UserID: " root "})
+		require.NoError(t, err)
+		require.Equal(t, byID, byName)
+		_, nobody, err := svc.SearchAudit(ctx, demo, repository.AuditSearch{UserID: "no-such-user"})
+		require.NoError(t, err)
+		require.Zero(t, nobody, "an unknown name matches nothing")
 		deleted, _, err := svc.SearchAudit(ctx, demo, repository.AuditSearch{Action: audit.UserDeleted, Page: repository.Page{Limit: 10}})
 		require.NoError(t, err)
 		require.NotEmpty(t, deleted[0].Target.ID, "the deleted account keeps its id in the log")

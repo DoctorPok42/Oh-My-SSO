@@ -10,19 +10,43 @@ import {
   shortensAuditRetention,
 } from "@/lib/settings-form";
 import type { MfaPolicies, Settings } from "@/lib/types";
-import { profilePatch, sameSet } from "@/lib/user-form";
+import { profileOf, profilePatch, sameSet, suggestKeys } from "@/lib/user-form";
 
 describe("user form", () => {
   it("sends only profile changes, removed keys as null", () => {
+    const none = { name: "", given_name: "", family_name: "" };
     const before = { name: "Alice", department: "R&D", phone: "1" };
     expect(
-      profilePatch(before, "Alice M.", [
+      profilePatch(before, { ...none, name: "Alice M." }, [
         { key: "department", value: "R&D" },
         { key: "site", value: "Lyon" },
         { key: " ", value: "ignored" },
       ]),
     ).toEqual({ name: "Alice M.", site: "Lyon", phone: null });
-    expect(profilePatch({}, "", [])).toEqual({});
+    expect(profilePatch({}, none, [])).toEqual({});
+  });
+
+  it("sends first and last name from their own fields, trimmed; emptied means removed", () => {
+    const before = { given_name: "Al", family_name: "Moreau" };
+    expect(profilePatch(before, { name: "", given_name: " Alice ", family_name: "" }, [])).toEqual({
+      given_name: "Alice",
+      family_name: null,
+    });
+    expect(
+      profileOf({ name: "", given_name: "Alice", family_name: "Moreau" }, [{ key: "site", value: "Lyon" }]),
+    ).toEqual({ given_name: "Alice", family_name: "Moreau", site: "Lyon" });
+  });
+
+  it("offers the keys in use that match, in the order given, minus those already on the user", () => {
+    const all = [
+      { key: "department", count: 12 },
+      { key: "phone", count: 7 },
+      { key: "Phone_ext", count: 1 },
+    ];
+    expect(suggestKeys(all, "", []).map((k) => k.key)).toEqual(["department", "phone", "Phone_ext"]);
+    expect(suggestKeys(all, " PHO", []).map((k) => k.key)).toEqual(["phone", "Phone_ext"]);
+    expect(suggestKeys(all, "", ["department"]).map((k) => k.key)).toEqual(["phone", "Phone_ext"]);
+    expect(suggestKeys(all, "zzz", [])).toEqual([]); // nothing: the typed key is a new one
   });
 
   it("compares memberships in any order", () => {

@@ -71,7 +71,7 @@ export function NewPermissionButton({ realm }: { realm: string }) {
                   className="font-mono"
                   value={resource}
                   onChange={(e) => setResource(e.target.value)}
-                  placeholder="invoice"
+                  placeholder={t("common.example", "e.g. {value}", { value: "invoice" })}
                 />
               </Field>
               <Field
@@ -84,7 +84,7 @@ export function NewPermissionButton({ realm }: { realm: string }) {
                   className="font-mono"
                   value={action}
                   onChange={(e) => setAction(e.target.value)}
-                  placeholder="approve"
+                  placeholder={t("common.example", "e.g. {value}", { value: "approve" })}
                 />
               </Field>
             </div>

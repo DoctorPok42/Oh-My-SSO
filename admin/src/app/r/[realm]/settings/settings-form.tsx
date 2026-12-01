@@ -134,7 +134,8 @@ export function SettingsForm({
   const auditShortened = shortensAuditRetention(settings.audit_log_retention_days, auditDays);
 
   return (
-    <div className="space-y-4">
+    // Room under the last field while the save bar floats there, or it hides it.
+    <div className={barMounted ? "space-y-4 pb-24" : "space-y-4"}>
       {banner}
       {error && !errorOnField && <Banner tone="danger">{error.message}</Banner>}
       <fieldset disabled={locked} className="grid gap-4 lg:grid-cols-2">
@@ -211,6 +212,15 @@ export function SettingsForm({
                     RETENTION_DAYS,
                   ),
                 )}
+              </div>
+            </Card>
+            {/* What users may do by themselves: not data retention, a card of its own. */}
+            <Card className="lg:col-span-2">
+              <CardTitle>{t("settings.self_service.title", "Self-service")}</CardTitle>
+              <CardDescription>
+                {t("settings.self_service.description", "What users may do themselves from their account console.")}
+              </CardDescription>
+              <div className="mt-4 space-y-4">
                 {realm !== "master" && (
                   <Toggle
                     label={t("settings.retention.account_deletion", "Let users delete their account")}
@@ -335,7 +345,7 @@ export function SettingsForm({
                       className="font-mono text-[13px]"
                       value={allowlist}
                       onChange={(e) => setAllowlist(e.target.value)}
-                      placeholder="10.42.0.0/16"
+                      placeholder={t("common.example", "e.g. {value}", { value: "10.42.0.0/16" })}
                     />
                   </Field>
                 </div>
@@ -487,7 +497,7 @@ export function SettingsForm({
                   "mail_from_name",
                   t("settings.mail.from_name", "Sender name"),
                   t("settings.mail.from_name_hint", 'Shown as the sender, for example "Acme Support".'),
-                  { placeholder: "Acme Support" },
+                  { placeholder: t("common.example", "e.g. {value}", { value: "Acme Support" }) },
                 )}
                 {mailField(
                   "mail_from_address",
@@ -496,13 +506,19 @@ export function SettingsForm({
                     "settings.mail.from_address_hint",
                     "The mail server must allow it (SPF/DKIM of its domain), or e-mails are rejected or land in spam.",
                   ),
-                  { type: "email", placeholder: "no-reply@acme.example" },
+                  {
+                    type: "email",
+                    placeholder: t("common.example", "e.g. {value}", { value: "no-reply@acme.example" }),
+                  },
                 )}
                 {mailField(
                   "mail_reply_to",
                   t("settings.mail.reply_to", "Reply-to address"),
                   t("settings.mail.reply_to_hint", "Where replies go. Without it, replies go to the sender address."),
-                  { type: "email", placeholder: "support@acme.example" },
+                  {
+                    type: "email",
+                    placeholder: t("common.example", "e.g. {value}", { value: "support@acme.example" }),
+                  },
                 )}
                 {mailField(
                   "mail_logo_url",
@@ -511,7 +527,10 @@ export function SettingsForm({
                     "settings.mail.logo_hint",
                     "An https:// address of a square image (shown at 28 px), in place of the product initial.",
                   ),
-                  { type: "url", placeholder: "https://acme.example/logo.png" },
+                  {
+                    type: "url",
+                    placeholder: t("common.example", "e.g. {value}", { value: "https://acme.example/logo.png" }),
+                  },
                 )}
                 {logoOk && (
                   // eslint-disable-next-line @next/next/no-img-element -- an arbitrary external address typed by the admin
@@ -639,16 +658,21 @@ export function SettingsForm({
           </Button>
         </div>
       )}
-      <div className="flex items-center">
-        <span className="ml-auto text-[12px] text-text-muted">
-          {settings.updated_by
-            ? t("settings.last_change_by", "Last change {when} by {who}", {
-                when: formatDateTime(settings.updated_at, uiLocale),
-                who: settings.updated_by,
-              })
-            : t("settings.last_change", "Last change {when}", { when: formatDateTime(settings.updated_at, uiLocale) })}
-        </span>
-      </div>
+      {/* Never changed (no date): no "Last change —" line. */}
+      {formatDateTime(settings.updated_at, uiLocale) !== "—" && (
+        <div className="flex items-center">
+          <span className="ml-auto text-[12px] text-text-muted">
+            {settings.updated_by
+              ? t("settings.last_change_by", "Last change {when} by {who}", {
+                  when: formatDateTime(settings.updated_at, uiLocale),
+                  who: settings.updated_by,
+                })
+              : t("settings.last_change", "Last change {when}", {
+                  when: formatDateTime(settings.updated_at, uiLocale),
+                })}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,14 @@
 import type * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, useTransition } from "react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Lock } from "lucide-react";
 import { usePendingReport } from "@/components/console/navigation-progress";
 import { useStepUp } from "@/components/console/step-up";
@@ -86,7 +94,7 @@ export function useDrawerUrl() {
 
 /**
  * A table row that opens its drawer when clicked anywhere (a phone has no room
- * to scroll to the "Open" button). Clicks on buttons, links and fields keep
+ * to scroll to the "Edit" button). Clicks on buttons, links and fields keep
  * their own behavior.
  */
 export function OpenRow({ id, className, ...props }: { id: string } & React.ComponentProps<"tr">) {
@@ -123,13 +131,64 @@ export function Drawer({
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { t } = useT();
   const intent = useContext(DrawerNav)?.intent ?? null;
   // Asked to open, the item is not here yet: skeleton.
   const waiting = intent === "open" && !open;
   const shown = intent === "close" ? false : open || intent === "open";
+
+  // Escape, a click outside or the cross would drop what was typed: ask first.
+  // The form is not known here, so "touched" is read from its events: typing
+  // or choosing in a field, a checkbox, a switch, a chip. It starts again when
+  // the drawer closes or its title changes (a created item opens as an edit).
+  // shortcut: removing a row (a button) is not seen; add dirty tracking to the form if that matters.
+  const [touched, setTouched] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [form, setForm] = useState(`${open}|${title}`);
+  if (form !== `${open}|${title}`) {
+    // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+    setForm(`${open}|${title}`);
+    setTouched(false);
+  }
+  const touch = () => setTouched(true);
   return (
-    <Dialog open={shown} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent width={width}>
+    <Dialog
+      open={shown}
+      onOpenChange={(o) => {
+        if (o) return;
+        if (touched) setAsking(true);
+        else onClose();
+      }}
+    >
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("drawer.discard.title", "Discard your changes?")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("drawer.discard.description", "What you entered in this panel has not been saved and will be lost.")}
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("drawer.discard.keep", "Keep editing")}</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setAsking(false);
+                setTouched(false);
+                onClose();
+              }}
+            >
+              {t("drawer.discard.confirm", "Discard")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <SheetContent
+        width={width}
+        onInputCapture={touch}
+        onClickCapture={(e) => {
+          const control = "[role=checkbox], [role=switch], [aria-pressed], [role=option]";
+          if ((e.target as HTMLElement).closest(control)) touch();
+        }}
+      >
         {waiting ? (
           <DrawerSkeleton />
         ) : (

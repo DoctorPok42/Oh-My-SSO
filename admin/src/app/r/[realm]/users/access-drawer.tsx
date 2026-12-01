@@ -227,7 +227,7 @@ export function AccessDrawer({
             autoFocus={mode === "create"}
             value={draft.name}
             onChange={(e) => set("name", e.target.value)}
-            placeholder={roles ? "payroll-manager" : "finance"}
+            placeholder={t("common.example", "e.g. {value}", { value: roles ? "payroll-manager" : "finance" })}
           />
         </Field>
         <Field label={t("scopes.field.description", "Description")} htmlFor="a-desc" optional>

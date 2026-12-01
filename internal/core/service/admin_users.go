@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -118,6 +119,36 @@ func displayName(u *domain.User) string {
 		return n
 	}
 	return u.Username
+}
+
+// AttributeKey: a profile key used in a realm, and how many users have it.
+type AttributeKey struct {
+	Key   string `json:"key"`
+	Count int    `json:"count"`
+}
+
+// drawerNamedKeys: the profile keys the console's user drawer edits in fields of
+// their own (admin/src/lib/user-form.ts NAMED_KEYS), never as other attributes.
+var drawerNamedKeys = []string{"name", "given_name", "family_name"}
+
+// UserAttributeKeys lists the profile keys of the realm, most used first, so
+// that the user drawer offers them and keys do not drift ("phone", "Phone",
+// "tel"). The names have fields of their own (drawerNamedKeys).
+func (s *AdminService) UserAttributeKeys(ctx context.Context, realm *domain.Realm) ([]AttributeKey, error) {
+	counts, err := s.d.Admin.ProfileKeyCounts(ctx, realm.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]AttributeKey, 0, len(counts))
+	for k, n := range counts {
+		if !slices.Contains(drawerNamedKeys, k) {
+			out = append(out, AttributeKey{Key: k, Count: n})
+		}
+	}
+	slices.SortFunc(out, func(a, b AttributeKey) int {
+		return cmp.Or(cmp.Compare(b.Count, a.Count), strings.Compare(a.Key, b.Key))
+	})
+	return out, nil
 }
 
 // ListUsers returns one page of the realm's users.

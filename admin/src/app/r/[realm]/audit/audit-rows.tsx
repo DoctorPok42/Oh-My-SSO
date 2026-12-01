@@ -106,7 +106,11 @@ export function AuditRows({
                   )}
                   <span className="font-mono text-[12px]">{a.action}</span>
                 </button>
-                <p className="ml-5 text-[12px] text-text-muted">{actionLabel(a.action, labels, tr)}</p>
+                {/* The level is about the action (how sensitive), not its outcome: next to it, not in Status. */}
+                <p className="ml-5 flex flex-wrap items-center gap-1.5 text-[12px] text-text-muted">
+                  {actionLabel(a.action, labels, tr)}
+                  {a.level !== "info" && a.level !== "debug" && <StatusBadge status={a.level} />}
+                </p>
               </TableCell>
               <TableCell className="text-[12px] text-text-secondary">
                 {target || a.resource_type ? (
@@ -128,10 +132,7 @@ export function AuditRows({
               </TableCell>
               <TableCell className="font-mono text-[12px] text-text-secondary">{a.ip_address || "—"}</TableCell>
               <TableCell>
-                <div className="flex flex-wrap gap-1">
-                  <StatusBadge status={a.status} />
-                  {a.level !== "info" && a.level !== "debug" && <StatusBadge status={a.level} />}
-                </div>
+                <StatusBadge status={a.status} />
               </TableCell>
             </TableRow>
             {expanded && (

@@ -155,6 +155,25 @@ func (r *entAdminRepository) SetUserProfile(ctx context.Context, userID string, 
 	return mapNotFound(r.client.User.UpdateOneID(userID).SetProfile(profile).Exec(ctx))
 }
 
+// ProfileKeyCounts reads the profile column of the realm's users and counts in Go.
+// shortcut: the repositories only have the ent builder (no raw SQL, so no
+// jsonb_object_keys); fine for tens of thousands of users, move to SQL past that.
+func (r *entAdminRepository) ProfileKeyCounts(ctx context.Context, realmID string) (map[string]int, error) {
+	rows, err := r.client.User.Query().
+		Where(user.RealmID(realmID), user.DeletedAtIsNil(), user.ProfileNotNil()).
+		Select(user.FieldProfile).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]int{}
+	for _, u := range rows {
+		for k := range u.Profile {
+			out[k]++
+		}
+	}
+	return out, nil
+}
+
 func (r *entAdminRepository) CountUsersWithPassword(ctx context.Context, realmID string) (int, error) {
 	return r.client.User.Query().
 		Where(user.RealmID(realmID), user.PasswordHashNotNil(), user.PasswordHashNEQ("")).

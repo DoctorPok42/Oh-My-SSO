@@ -65,6 +65,34 @@ function useHeaderGone() {
   return { sentinel, gone };
 }
 
+// The edge fade of a row of tabs that scrolls sideways.
+const MORE_RIGHT = "[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)]";
+
+/**
+ * A row of tabs wider than the window (a phone) scrolls sideways with no
+ * scrollbar: its right edge fades while more tabs hide there, and the active
+ * tab is brought into view.
+ */
+function useTabRow(active: string | undefined) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const update = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const frame = requestAnimationFrame(update);
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [active]);
+  return [ref, more] as const;
+}
+
 // The console's two menus. Primary tabs: 14px, 2px bottom border, accent when
 // active. Under them, the pages of the active section: 13px with an icon, the
 // active one in text-primary so that the two levels read apart. The second
@@ -91,6 +119,8 @@ export function NavTabs({
     ? activeNav(sections, next.slug, next.tab)
     : activeNav(sections, pathSlug, pathTab);
   const subPages = section?.pages.filter((p) => p.icon) ?? [];
+  const [mainRef, mainMore] = useTabRow(section?.id);
+  const [subRef, subMore] = useTabRow(page ? `${page.slug}|${page.tab ?? ""}` : undefined);
   return (
     <>
       <div ref={sentinel} className="-mb-px h-px" aria-hidden />
@@ -99,7 +129,10 @@ export function NavTabs({
       <div className="sticky top-0 z-30 bg-surface">
         <nav aria-label={t("tabs.label", "Sections")} className="border-b border-border bg-surface">
           <div className="mx-auto flex max-w-[1360px] items-center gap-4 px-4 sm:px-6">
-            <div className="flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none]">
+            <div
+              ref={mainRef}
+              className={cn("flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none]", mainMore && MORE_RIGHT)}
+            >
               {sections.map((s) => {
                 const active = s.id === section?.id;
                 return (
@@ -128,7 +161,13 @@ export function NavTabs({
         </nav>
         {subPages.length > 0 && (
           <nav aria-label={t("tabs.sub_label", "Sub-sections")} className="border-b border-border bg-surface">
-            <div className="mx-auto flex max-w-[1360px] gap-7 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6">
+            <div
+              ref={subRef}
+              className={cn(
+                "mx-auto flex max-w-[1360px] gap-7 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6",
+                subMore && MORE_RIGHT,
+              )}
+            >
               {subPages.map((p) => {
                 const active = p === page;
                 const Icon = ICONS[p.icon!];

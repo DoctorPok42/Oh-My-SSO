@@ -53,7 +53,8 @@ export const NAV: readonly NavSection[] = [
   },
   {
     id: "access",
-    label: m("nav.access", "Access"),
+    // Not "Access": the clients' "Access" is who may sign in to them.
+    label: m("nav.access", "Sessions & Timeouts"),
     pages: [
       { slug: "sessions", label: PAGES.sessions.title, resource: "session", icon: "sessions" },
       { slug: "timeouts", label: PAGES.timeouts.title, resource: "timeout", icon: "timeouts" },
