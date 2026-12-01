@@ -293,7 +293,7 @@ async function UsersTable({
         <TableHeader>
           <TableRow>
             {bulk && <BulkHead />}
-            <ColumnHeads columns={COLUMNS.users} mobileHidden={[2, 3, 5]} />
+            <ColumnHeads columns={COLUMNS.users} mobileHidden={[1, 2, 3, 5]} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -319,7 +319,7 @@ async function UsersTable({
                 <p className="font-medium">{u.name || u.username}</p>
                 <p className="font-mono text-[12px] text-text-muted">{u.username}</p>
               </TableCell>
-              <TableCell className="text-text-secondary">{u.email}</TableCell>
+              <TableCell className={cn(MOBILE_HIDDEN, "text-text-secondary")}>{u.email}</TableCell>
               <TableCell className={MOBILE_HIDDEN}>
                 <div className="flex max-w-[220px] flex-wrap gap-1">
                   {u.groups.length === 0 && <span className="text-text-muted">—</span>}
