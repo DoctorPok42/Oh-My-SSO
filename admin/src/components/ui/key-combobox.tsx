@@ -22,15 +22,15 @@ export function KeyCombobox({
   className,
   autoFocus,
 }: {
-  value: string;
-  onChange: (next: string) => void;
-  options: AttributeKey[];
+  readonly value: string;
+  readonly onChange: (next: string) => void;
+  readonly options: AttributeKey[];
   /** Keys already on this user: not offered again. */
-  taken: string[];
-  label: string;
-  placeholder?: string;
-  className?: string;
-  autoFocus?: boolean;
+  readonly taken: string[];
+  readonly label: string;
+  readonly placeholder?: string;
+  readonly className?: string;
+  readonly autoFocus?: boolean;
 }) {
   const { t } = useT();
   const listId = useId();
@@ -98,9 +98,10 @@ export function KeyCombobox({
             if (shown.length === 0) return;
             e.preventDefault();
             setOpen(true);
-            const step = e.key === "ArrowDown" ? 1 : -1;
+            const down = e.key === "ArrowDown";
             // Nothing chosen yet: down goes to the first option, up to the last.
-            setActive((a) => (a < 0 ? (step > 0 ? 0 : shown.length - 1) : (a + step + shown.length) % shown.length));
+            if (active < 0) setActive(down ? 0 : shown.length - 1);
+            else setActive((active + (down ? 1 : -1) + shown.length) % shown.length);
           } else if (e.key === "Enter" && visible && shown[active]) {
             e.preventDefault();
             pick(shown[active].key);
@@ -137,7 +138,7 @@ export function KeyCombobox({
             </li>
           ))}
           {isNew && (
-            <li role="presentation" className="px-3 py-1.5 text-[12px] text-text-muted">
+            <li aria-hidden="true" className="px-3 py-1.5 text-[12px] text-text-muted">
               {t("users.field.new_attribute", "New attribute: {key}", { key: value.trim() })}
             </li>
           )}

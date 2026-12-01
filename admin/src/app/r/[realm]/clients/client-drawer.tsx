@@ -169,14 +169,14 @@ export function ClientDrawer({
           mode === "create"
             ? t("clients.new_description", "An application that signs its users in with this realm.")
             : client && (
-              <span className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={client.status} />
-                {managed && <Badge tone="neutral">{t("status.managed_by_config", "Managed by config")}</Badge>}
-                <span>
-                  {t("common.created_on", "Created {date}", { date: formatDate(client.created_at, locale) })}
+                <span className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={client.status} />
+                  {managed && <Badge tone="neutral">{t("status.managed_by_config", "Managed by config")}</Badge>}
+                  <span>
+                    {t("common.created_on", "Created {date}", { date: formatDate(client.created_at, locale) })}
+                  </span>
                 </span>
-              </span>
-            )
+              )
         }
         footer={
           <>
@@ -290,10 +290,10 @@ export function ClientDrawer({
                             locked
                               ? undefined
                               : (v) =>
-                                set(
-                                  "scopes",
-                                  draft.scopes.map((c) => (c.id === s.id ? { ...c, required: v } : c)),
-                                )
+                                  set(
+                                    "scopes",
+                                    draft.scopes.map((c) => (c.id === s.id ? { ...c, required: v } : c)),
+                                  )
                           }
                         />
                       )}
@@ -479,11 +479,11 @@ function OidcFields({
     ...(draft.isPublic
       ? []
       : [
-        {
-          id: "client_credentials",
-          label: t("clients.grant.client_credentials", "Client credentials (service account)"),
-        },
-      ]),
+          {
+            id: "client_credentials",
+            label: t("clients.grant.client_credentials", "Client credentials (service account)"),
+          },
+        ]),
   ];
   return (
     <>
@@ -785,9 +785,9 @@ function SamlFields({
         hint={
           draft.nameIdFormat === EMAIL_NAME_ID
             ? t(
-              "clients.field.nameid_email_hint",
-              "The service provider gets the user's e-mail address: if the address changes, it sees a new user. Prefer Persistent.",
-            )
+                "clients.field.nameid_email_hint",
+                "The service provider gets the user's e-mail address: if the address changes, it sees a new user. Prefer Persistent.",
+              )
             : undefined
         }
       >

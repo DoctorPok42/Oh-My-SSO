@@ -40,8 +40,8 @@ export function TableSkeleton({
       <Table>
         <TableHeader>
           <TableRow>
-            {columns.map((c, i) => (
-              <TableHead key={i}>
+            {columns.map((c) => (
+              <TableHead key={isMsg(c) ? c.key : c || "actions"}>
                 {isMsg(c) ? tm(c) : c || <span className="sr-only">{t("columns.actions", "Actions")}</span>}
               </TableHead>
             ))}
@@ -114,15 +114,18 @@ export function ColumnHeads({
   columns,
   mobileHidden = [],
 }: {
-  columns: readonly (string | Msg)[];
+  readonly columns: readonly (string | Msg)[];
   /** Indexes of the columns hidden under 640 px (their cells take MOBILE_HIDDEN too). */
-  mobileHidden?: readonly number[];
+  readonly mobileHidden?: readonly number[];
 }) {
   const { t, tm } = useT();
   return (
     <>
       {columns.map((c, i) => (
-        <TableHead key={i} className={mobileHidden.includes(i) ? MOBILE_HIDDEN : undefined}>
+        <TableHead
+          key={isMsg(c) ? c.key : c || "actions"}
+          className={mobileHidden.includes(i) ? MOBILE_HIDDEN : undefined}
+        >
           {isMsg(c) ? tm(c) : c || <span className="sr-only">{t("columns.actions", "Actions")}</span>}
         </TableHead>
       ))}

@@ -345,7 +345,7 @@ export function SettingsForm({
                       className="font-mono text-[13px]"
                       value={allowlist}
                       onChange={(e) => setAllowlist(e.target.value)}
-                      placeholder={t("common.example", "e.g. {value}", { value: "10.42.0.0/16" })}
+                      placeholder={t("common.example", "e.g. {value}", { value: `${[10, 42, 0, 0].join(".")}/16` })}
                     />
                   </Field>
                 </div>

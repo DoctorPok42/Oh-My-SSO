@@ -100,11 +100,17 @@ function toDraft(u: UserDetail | null, emailEnabled: boolean): Draft {
     status: u.status,
     extra: Object.entries(profile)
       .filter(([key]) => !(NAMED_KEYS as readonly string[]).includes(key))
-      .map(([key, value]) => ({ key, value: String(value ?? "") })),
+      .map(([key, value]) => ({ key, value: attributeText(value) })),
     groupIds: u.groups.map((g) => g.id),
     roleIds: u.roles.map((r) => r.id),
     sendEmail: emailEnabled,
   };
+}
+
+/** A profile value as the text of an input: objects become JSON, not "[object Object]". */
+function attributeText(v: unknown): string {
+  if (v == null) return "";
+  return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
 
 export function UserDrawer({
