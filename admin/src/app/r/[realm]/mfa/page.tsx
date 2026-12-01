@@ -6,7 +6,6 @@ import { ManagedBadge } from "@/components/console/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Chips } from "@/components/ui/chip-select";
 import { Table, TableBody, TableCell, TableContainer, TableEmpty, TableHeader, TableRow } from "@/components/ui/table";
-import { TogglePill } from "@/components/ui/toggle-pill";
 import { apiPath, getMe, loadCached } from "@/lib/api";
 import { BULK_ROW } from "@/lib/bulk";
 import { MFA_METHOD_LABELS } from "@/lib/labels";
@@ -80,18 +79,17 @@ export default async function MfaPage({ params }: { params: Promise<{ realm: str
                 </Badge>
               </TableCell>
               <TableCell>
-                <TogglePill
-                  checked={r.required || p.required_globally}
-                  onLabel={t("clients.scope.required", "Required")}
-                  offLabel={t("clients.scope.optional", "Optional")}
-                  label={t("columns.mfa_required", "MFA required")}
-                />
+                {/* Read-only values: badges, not switches (they are changed in the role's drawer). */}
+                <Badge tone={r.required || p.required_globally ? "accent" : "neutral"}>
+                  {r.required || p.required_globally
+                    ? t("clients.scope.required", "Required")
+                    : t("clients.scope.optional", "Optional")}
+                </Badge>
               </TableCell>
               <TableCell>
-                <TogglePill
-                  checked={r.step_up_for_sensitive_actions}
-                  label={t("columns.step_up", "Step-up for sensitive actions")}
-                />
+                <Badge tone={r.step_up_for_sensitive_actions ? "accent" : "neutral"}>
+                  {r.step_up_for_sensitive_actions ? t("toggle.on", "On") : t("toggle.off", "Off")}
+                </Badge>
               </TableCell>
               <TableCell className="text-text-secondary">
                 {r.configured ? tr.tn("mfa.grace_days", r.enrollment_grace_days, "{count} day", "{count} days") : "—"}
@@ -126,7 +124,7 @@ export default async function MfaPage({ params }: { params: Promise<{ realm: str
       <h2 className="mt-8 mb-1 text-[15px] font-semibold">{t("mfa.per_client", "Per client")}</h2>
       <p className="mb-3 text-[13px] text-text-secondary">
         {t("mfa.per_client_hint", "Read-only here: change a client's policy in its drawer:")}{" "}
-        <NavLink href={`${base}/clients`} className="text-accent hover:underline">
+        <NavLink href={`${base}/clients`} className="text-accent underline">
           {t("pages.clients.title", "Clients")}
         </NavLink>
       </p>

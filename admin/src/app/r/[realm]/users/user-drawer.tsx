@@ -19,12 +19,13 @@ import { Chips, ChipSelect } from "@/components/ui/chip-select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
+import { KeyCombobox } from "@/components/ui/key-combobox";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useT } from "@/i18n/client";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/format";
 import { EMAIL_KIND_LABELS, MFA_METHOD_LABELS } from "@/lib/labels";
-import type { Access, OutboxEmail, UserDetail } from "@/lib/types";
-import { profilePatch, sameSet } from "@/lib/user-form";
+import type { Access, AttributeKey, OutboxEmail, UserDetail } from "@/lib/types";
+import { NAMED_KEYS, type NamedKey, profileOf, profilePatch, sameSet } from "@/lib/user-form";
 import {
   deleteUser,
   inviteUser,
@@ -61,7 +62,7 @@ export function UserRowActions({ id }: { id: string }) {
   const { t } = useT();
   return (
     <Button variant="secondary" size="xs" onClick={() => openEdit(id)}>
-      {t("common.open", "Open")}
+      {t("common.edit", "Edit")}
     </Button>
   );
 }
@@ -69,7 +70,8 @@ export function UserRowActions({ id }: { id: string }) {
 type Draft = {
   username: string;
   email: string;
-  name: string;
+  /** name, given_name, family_name: fields of their own, not "other attributes". */
+  named: Record<NamedKey, string>;
   status: string;
   extra: { key: string; value: string }[];
   groupIds: string[];
@@ -82,24 +84,33 @@ function toDraft(u: UserDetail | null, emailEnabled: boolean): Draft {
     return {
       username: "",
       email: "",
-      name: "",
+      named: { name: "", given_name: "", family_name: "" },
       status: "active",
       extra: [],
       groupIds: [],
       roleIds: [],
       sendEmail: emailEnabled,
     };
-  const { name, ...rest } = u.profile ?? {};
+  const profile = u.profile ?? {};
+  const text = (k: NamedKey) => (typeof profile[k] === "string" ? (profile[k] as string) : "");
   return {
     username: u.username,
     email: u.email,
-    name: typeof name === "string" ? name : "",
+    named: { name: text("name"), given_name: text("given_name"), family_name: text("family_name") },
     status: u.status,
-    extra: Object.entries(rest).map(([key, value]) => ({ key, value: String(value ?? "") })),
+    extra: Object.entries(profile)
+      .filter(([key]) => !(NAMED_KEYS as readonly string[]).includes(key))
+      .map(([key, value]) => ({ key, value: attributeText(value) })),
     groupIds: u.groups.map((g) => g.id),
     roleIds: u.roles.map((r) => r.id),
     sendEmail: emailEnabled,
   };
+}
+
+/** A profile value as the text of an input: objects become JSON, not "[object Object]". */
+function attributeText(v: unknown): string {
+  if (v == null) return "";
+  return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
 
 export function UserDrawer({
@@ -109,6 +120,7 @@ export function UserDrawer({
   writable,
   roles,
   groups,
+  attributeKeys,
   readAccess,
   emailEnabled,
   canSuspend = false,
@@ -119,6 +131,8 @@ export function UserDrawer({
   writable: boolean;
   roles: Access[];
   groups: Access[];
+  /** The profile keys in use in the realm, most used first. */
+  attributeKeys: AttributeKey[];
   readAccess: boolean;
   emailEnabled: boolean;
   /** timeout:write: the footer offers "Suspend…" (Timeouts page). */
@@ -150,9 +164,7 @@ export function UserDrawer({
   async function save() {
     setError(null);
     if (mode === "create") {
-      const profile: Record<string, string> = {};
-      if (draft.name.trim()) profile.name = draft.name.trim();
-      for (const { key, value } of draft.extra) if (key.trim()) profile[key.trim()] = value;
+      const profile = profileOf(draft.named, draft.extra);
       const r = await run(
         () =>
           inviteUser(realm, {
@@ -188,7 +200,7 @@ export function UserDrawer({
     if (draft.username.trim() !== user.username) patch.username = draft.username.trim();
     if (draft.email.trim() !== user.email) patch.email = draft.email.trim();
     if (draft.status !== user.status) patch.status = draft.status;
-    const profile = profilePatch(user.profile ?? {}, draft.name, draft.extra);
+    const profile = profilePatch(user.profile ?? {}, draft.named, draft.extra);
     if (Object.keys(profile).length) patch.profile = profile;
     const steps: (() => ReturnType<typeof updateUser>)[] = [];
     if (Object.keys(patch).length) steps.push(() => updateUser(realm, user.id, patch));
@@ -278,18 +290,38 @@ export function UserDrawer({
               onChange={(e) => set("email", e.target.value)}
             />
           </Field>
+          {/* given_name and family_name (OIDC standard claims): fields, not "other attributes". */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("users.field.given_name", "First name")} htmlFor="u-given" optional>
+              <Input
+                id="u-given"
+                value={draft.named.given_name}
+                onChange={(e) => set("named", { ...draft.named, given_name: e.target.value })}
+                placeholder={t("common.example", "e.g. {value}", { value: "Alice" })}
+              />
+            </Field>
+            <Field label={t("users.field.family_name", "Last name")} htmlFor="u-family" optional>
+              <Input
+                id="u-family"
+                value={draft.named.family_name}
+                onChange={(e) => set("named", { ...draft.named, family_name: e.target.value })}
+                placeholder={t("common.example", "e.g. {value}", { value: "Moreau" })}
+              />
+            </Field>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label={t("users.field.display_name", "Display name")}
               htmlFor="u-name"
               optional
+              hint={t("users.field.display_name_hint", "Empty: first and last name.")}
               error={err("profile")}
             >
               <Input
                 id="u-name"
-                value={draft.name}
-                onChange={(e) => set("name", e.target.value)}
-                placeholder="Alice Moreau"
+                value={draft.named.name}
+                onChange={(e) => set("named", { ...draft.named, name: e.target.value })}
+                placeholder={t("common.example", "e.g. {value}", { value: "Alice Moreau" })}
               />
             </Field>
             <Field
@@ -336,17 +368,20 @@ export function UserDrawer({
             <div className="space-y-2">
               {draft.extra.map((row, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <Input
-                    aria-label={t("users.field.attribute", "Attribute")}
-                    className="h-9 w-40 font-mono text-[13px]"
+                  <KeyCombobox
+                    label={t("users.field.attribute", "Attribute")}
+                    className="w-40 shrink-0"
                     value={row.key}
-                    onChange={(e) =>
+                    options={attributeKeys}
+                    taken={draft.extra.filter((_, j) => j !== i).map((x) => x.key.trim())}
+                    autoFocus={row.key === ""}
+                    onChange={(key) =>
                       set(
                         "extra",
-                        draft.extra.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)),
+                        draft.extra.map((x, j) => (j === i ? { ...x, key } : x)),
                       )
                     }
-                    placeholder="department"
+                    placeholder={t("common.example", "e.g. {value}", { value: "department" })}
                   />
                   <Input
                     aria-label={t("users.field.value", "Value")}
@@ -811,7 +846,7 @@ function UserDetails({
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder={t("users.mfa_reset_placeholder", "Lost phone, identity checked by video call")}
+              placeholder={t("users.mfa_reset_placeholder", "e.g. Lost phone, identity checked by video call")}
             />
           </Field>
           <div className="mt-5 flex justify-end gap-2">

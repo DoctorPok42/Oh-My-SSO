@@ -2,7 +2,16 @@
 
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  MOBILE_HIDDEN,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { isMsg, type Msg } from "@/i18n";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
@@ -31,8 +40,8 @@ export function TableSkeleton({
       <Table>
         <TableHeader>
           <TableRow>
-            {columns.map((c, i) => (
-              <TableHead key={i}>
+            {columns.map((c) => (
+              <TableHead key={isMsg(c) ? c.key : c || "actions"}>
                 {isMsg(c) ? tm(c) : c || <span className="sr-only">{t("columns.actions", "Actions")}</span>}
               </TableHead>
             ))}
@@ -101,12 +110,22 @@ export function FormCardSkeleton({ fields = 3, className }: { fields?: number; c
 }
 
 /** The headers of a table, from COLUMNS (lib/pages.ts): "" is an actions column. */
-export function ColumnHeads({ columns }: { columns: readonly (string | Msg)[] }) {
+export function ColumnHeads({
+  columns,
+  mobileHidden = [],
+}: {
+  readonly columns: readonly (string | Msg)[];
+  /** Indexes of the columns hidden under 640 px (their cells take MOBILE_HIDDEN too). */
+  readonly mobileHidden?: readonly number[];
+}) {
   const { t, tm } = useT();
   return (
     <>
       {columns.map((c, i) => (
-        <TableHead key={i}>
+        <TableHead
+          key={isMsg(c) ? c.key : c || "actions"}
+          className={mobileHidden.includes(i) ? MOBILE_HIDDEN : undefined}
+        >
           {isMsg(c) ? tm(c) : c || <span className="sr-only">{t("columns.actions", "Actions")}</span>}
         </TableHead>
       ))}

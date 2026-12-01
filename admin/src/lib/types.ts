@@ -298,6 +298,9 @@ export type OutboxEmail = {
   can_resend: boolean;
 };
 
+/** A profile key used in the realm, and how many users have it (GET /users/attribute-keys). */
+export type AttributeKey = { key: string; count: number };
+
 export type UserDetail = UserSummary & {
   profile: Record<string, unknown>;
   failed_logins: number;

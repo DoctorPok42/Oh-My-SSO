@@ -353,7 +353,7 @@ export function TimeoutDrawer({
                 onChange={(e) => set("reason", e.target.value)}
                 placeholder={t(
                   "timeouts.field.reason_placeholder",
-                  "Suspicious sign-ins under investigation (ticket SEC-142)",
+                  "e.g. Suspicious sign-ins under investigation (ticket SEC-142)",
                 )}
               />
             </Field>

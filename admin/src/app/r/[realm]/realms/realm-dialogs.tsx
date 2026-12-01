@@ -75,7 +75,7 @@ export function NewRealmButton() {
                 id="r-display"
                 value={display}
                 onChange={(e) => setDisplay(e.target.value)}
-                placeholder="Nova Industries"
+                placeholder={t("common.example", "e.g. {value}", { value: "Nova Industries" })}
               />
             </Field>
             <Field
@@ -96,7 +96,7 @@ export function NewRealmButton() {
                   setTouched(true);
                   setName(e.target.value.toLowerCase());
                 }}
-                placeholder="nova"
+                placeholder={t("common.example", "e.g. {value}", { value: "nova" })}
               />
             </Field>
             {error && !error.field && <Banner tone="danger">{error.message}</Banner>}

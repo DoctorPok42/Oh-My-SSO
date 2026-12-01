@@ -8,7 +8,16 @@ import { ColumnHeads } from "@/components/console/skeletons";
 import { ManagedBadge, ProtocolBadge, StatusBadge } from "@/components/console/status-badge";
 import { SegmentedLinks } from "@/components/ui/segmented";
 import { OpenRow } from "@/components/console/drawer";
-import { Table, TableBody, TableCell, TableContainer, TableEmpty, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  MOBILE_HIDDEN,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableEmpty,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { getI18n } from "@/i18n/server";
 import { apiPath, getMe, load, loadCached } from "@/lib/api";
 import { BULK_ROW } from "@/lib/bulk";
@@ -18,6 +27,7 @@ import type { ApiResult } from "@/lib/api-error";
 import { COLUMNS, PAGES } from "@/lib/pages";
 import { can, canWrite, type Resource } from "@/lib/permissions";
 import type { Access, Client, ClientScope, ClientSummary, List, Me } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { ClientsBulk } from "./bulk";
 import { ClientDrawer, ClientRowActions, NewClientButton } from "./client-drawer";
 
@@ -95,7 +105,7 @@ async function ClientsTable({
         <TableHeader>
           <TableRow>
             <BulkHead />
-            <ColumnHeads columns={COLUMNS.clients} />
+            <ColumnHeads columns={COLUMNS.clients} mobileHidden={[2, 4]} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -126,13 +136,15 @@ async function ClientsTable({
               <TableCell>
                 <ProtocolBadge protocol={c.protocol} />
               </TableCell>
-              <TableCell className="max-w-[320px] truncate font-mono text-[12px] text-text-secondary">
+              <TableCell
+                className={cn(MOBILE_HIDDEN, "max-w-[320px] truncate font-mono text-[12px] text-text-secondary")}
+              >
                 {c.client_id || c.entity_id}
               </TableCell>
               <TableCell>
                 <StatusBadge status={c.status} />
               </TableCell>
-              <TableCell className="whitespace-nowrap text-text-secondary">
+              <TableCell className={cn(MOBILE_HIDDEN, "whitespace-nowrap text-text-secondary")}>
                 {formatDate(c.created_at, locale)}
               </TableCell>
               <TableCell className="text-right">

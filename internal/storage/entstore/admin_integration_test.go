@@ -94,6 +94,17 @@ func TestAdminRepository_Integration(t *testing.T) {
 		require.Zero(t, n)
 	})
 
+	t.Run("profile keys are counted per user, deleted accounts left out", func(t *testing.T) {
+		gone := f.user()
+		require.NoError(t, admin.SetUserProfile(ctx, alice.ID, map[string]interface{}{"department": "ops", "phone": "1"}))
+		require.NoError(t, admin.SetUserProfile(ctx, bob.ID, map[string]interface{}{"department": "hr"}))
+		require.NoError(t, admin.SetUserProfile(ctx, gone.ID, map[string]interface{}{"badge": "7"}))
+		require.NoError(t, f.client.User.UpdateOneID(gone.ID).SetDeletedAt(time.Now()).Exec(ctx))
+		got, err := admin.ProfileKeyCounts(ctx, f.realm.ID)
+		require.NoError(t, err)
+		require.Equal(t, map[string]int{"department": 2, "phone": 1}, got)
+	})
+
 	t.Run("client grants, and required scopes reach the access policy", func(t *testing.T) {
 		require.NoError(t, admin.SetClientGroups(ctx, app.ID, []string{staff.ID, ops.ID}, "user:admin"))
 		require.NoError(t, admin.SetClientGroups(ctx, app.ID, []string{ops.ID}, "user:admin"))

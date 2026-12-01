@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"slices"
 	"sso.internal/sso/internal/i18n"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
@@ -182,12 +185,52 @@ type AuditUserRef struct {
 
 func (s *AdminService) SearchAudit(ctx context.Context, realm *domain.Realm, f repository.AuditSearch) ([]AuditView, int, error) {
 	f.RealmID = realm.ID
+	if err := s.resolveAuditUser(ctx, realm, &f); err != nil {
+		return nil, 0, err
+	}
 	rows, total, err := s.d.Admin.SearchAuditLogs(ctx, f)
 	if err != nil {
 		return nil, 0, err
 	}
 	out, err := s.auditViews(ctx, rows)
 	return out, total, err
+}
+
+// resolveAuditUser lets the "user" filter name someone by username or e-mail
+// as well as by ID (an admin knows the former): the realm's user first, then
+// an administrator of master (they act on every realm). Nobody by that name:
+// the filter is left as typed and matches nothing.
+func (s *AdminService) resolveAuditUser(ctx context.Context, realm *domain.Realm, f *repository.AuditSearch) error {
+	ref := strings.TrimSpace(f.UserID)
+	f.UserID = ref
+	if ref == "" || uuid.Validate(ref) == nil {
+		return nil
+	}
+	realmIDs := []string{realm.ID}
+	if realm.Name != MasterRealmName {
+		master, err := s.d.Realms.GetByName(ctx, MasterRealmName)
+		if err != nil && !errors.Is(err, repository.ErrNotFound) {
+			return err
+		}
+		if master != nil {
+			realmIDs = append(realmIDs, master.ID)
+		}
+	}
+	for _, id := range realmIDs {
+		for _, get := range []func(context.Context, string, string) (*domain.User, error){
+			s.d.Users.GetByRealmAndUsername, s.d.Users.GetByRealmAndEmail,
+		} {
+			u, err := get(ctx, id, ref)
+			if err == nil {
+				f.UserID = u.ID
+				return nil
+			}
+			if !errors.Is(err, repository.ErrNotFound) {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (s *AdminService) auditViews(ctx context.Context, rows []*domain.AuditLog) ([]AuditView, error) {
@@ -253,6 +296,9 @@ func (s *AdminService) ExportAudit(ctx context.Context, realm *domain.Realm, f r
 		limit = AuditExportLimit
 	}
 	f.RealmID = realm.ID
+	if err := s.resolveAuditUser(ctx, realm, &f); err != nil {
+		return 0, false, err
+	}
 	f.Page = repository.Page{Limit: auditExportPage, NoTotal: true}
 	f.Before = repository.AuditCursor{}
 	for {

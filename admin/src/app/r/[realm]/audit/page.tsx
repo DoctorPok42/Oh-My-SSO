@@ -157,12 +157,12 @@ export default async function AuditPage({
             </NativeSelect>
           </label>
           <label className="flex flex-col text-[12px] text-text-muted">
-            {t("audit.user_id", "User ID")}
+            {t("audit.user_id", "User")}
             <Input
               name="user"
               defaultValue={sp.user}
-              placeholder={t("audit.user_id_placeholder", "done by or about")}
-              className="mt-1 h-9 w-44 font-mono text-[12px]"
+              placeholder={t("audit.user_id_placeholder", "username, e-mail or ID")}
+              className="mt-1 h-9 w-52 text-[12px]"
             />
           </label>
           <label className="flex flex-col text-[12px] text-text-muted">

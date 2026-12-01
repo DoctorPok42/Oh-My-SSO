@@ -18,6 +18,9 @@ type AdminRepository interface {
 	// admins of the master realm).
 	UsersByIDs(ctx context.Context, ids []string) ([]*domain.User, error)
 	SetUserProfile(ctx context.Context, userID string, profile map[string]interface{}) error
+	// ProfileKeyCounts: every profile key used in the realm, with the number
+	// of users that have it (the user drawer offers them).
+	ProfileKeyCounts(ctx context.Context, realmID string) (map[string]int, error)
 	// CountUsersWithPassword: accounts of the realm that chose a password
 	// (activated). The bootstrap of the master realm runs while it is 0.
 	CountUsersWithPassword(ctx context.Context, realmID string) (int, error)
