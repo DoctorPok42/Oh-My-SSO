@@ -50,7 +50,7 @@ export function NewTimeoutButton() {
   const stepUp = useStepUp();
   const { t } = useT();
   return (
-    <Button onClick={() => stepUp.ensure(openNew, "new=1")}>
+    <Button variant="danger" onClick={() => stepUp.ensure(openNew, "new=1")}>
       <Ban />
       {t("suspend.label", "Suspend…")}
     </Button>

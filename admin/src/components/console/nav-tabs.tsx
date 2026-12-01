@@ -65,22 +65,34 @@ function useHeaderGone() {
   return { sentinel, gone };
 }
 
-// The edge fade of a row of tabs that scrolls sideways.
-const MORE_RIGHT = "[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)]";
+// The edge fades of a row of tabs that scrolls sideways.
+const FADE = {
+  right: "[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)]",
+  left: "[mask-image:linear-gradient(to_left,#000_calc(100%-40px),transparent)]",
+  both: "[mask-image:linear-gradient(to_right,transparent,#000_40px,#000_calc(100%-40px),transparent)]",
+};
 
 /**
  * A row of tabs wider than the window (a phone) scrolls sideways with no
- * scrollbar: its right edge fades while more tabs hide there, and the active
+ * scrollbar: an edge fades while more tabs hide behind it, and the active
  * tab is brought into view.
  */
 function useTabRow(active: string | undefined) {
   const ref = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
+  const [fade, setFade] = useState("");
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    const update = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const update = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      let next = "";
+      if (left && right) next = FADE.both;
+      else if (left) next = FADE.left;
+      else if (right) next = FADE.right;
+      setFade(next);
+    };
     const frame = requestAnimationFrame(update);
     el.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
@@ -90,7 +102,7 @@ function useTabRow(active: string | undefined) {
       window.removeEventListener("resize", update);
     };
   }, [active]);
-  return [ref, more] as const;
+  return [ref, fade] as const;
 }
 
 // The console's two menus. Primary tabs: 14px, 2px bottom border, accent when
@@ -119,8 +131,8 @@ export function NavTabs({
     ? activeNav(sections, next.slug, next.tab)
     : activeNav(sections, pathSlug, pathTab);
   const subPages = section?.pages.filter((p) => p.icon) ?? [];
-  const [mainRef, mainMore] = useTabRow(section?.id);
-  const [subRef, subMore] = useTabRow(page ? `${page.slug}|${page.tab ?? ""}` : undefined);
+  const [mainRef, mainFade] = useTabRow(section?.id);
+  const [subRef, subFade] = useTabRow(page ? `${page.slug}|${page.tab ?? ""}` : undefined);
   return (
     <>
       <div ref={sentinel} className="-mb-px h-px" aria-hidden />
@@ -131,7 +143,7 @@ export function NavTabs({
           <div className="mx-auto flex max-w-[1360px] items-center gap-4 px-4 sm:px-6">
             <div
               ref={mainRef}
-              className={cn("flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none]", mainMore && MORE_RIGHT)}
+              className={cn("flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none]", mainFade)}
             >
               {sections.map((s) => {
                 const active = s.id === section?.id;
@@ -165,7 +177,7 @@ export function NavTabs({
               ref={subRef}
               className={cn(
                 "mx-auto flex max-w-[1360px] gap-7 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6",
-                subMore && MORE_RIGHT,
+                subFade,
               )}
             >
               {subPages.map((p) => {
