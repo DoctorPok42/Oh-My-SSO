@@ -17,6 +17,8 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 ### Added
 - User drawer: a new attribute is picked from the keys already in use in the realm (most used first, searchable in
   the input itself), or typed as a new key; `GET /users/attribute-keys` lists them.
+- OIDC `acr_values` and `claims` parameter: an application can demand a second factor
+  (`acr_values=https://refeds.org/profile/mfa`) without any MFA policy; the ID token carries `acr` (REFEDS `sfa`/`mfa`).
 
 ## [1.1.0-rc.2] - 2026-11-30
 
