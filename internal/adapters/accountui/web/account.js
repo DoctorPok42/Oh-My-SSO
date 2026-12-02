@@ -33,6 +33,10 @@
   // Content swapped in by htmx.
   document.body.addEventListener("htmx:load", (ev) => localTimes(ev.detail.elt));
 
+  // htmx:load also fires for the field a wrong code swaps in.
+  document.body.addEventListener("htmx:load", (ev) => ev.detail.elt.querySelectorAll("input[data-otp]").forEach(window.omssoOtpBoxes));
+  document.querySelectorAll("input[data-otp]").forEach(window.omssoOtpBoxes);
+
   // --- menus (<details>): one open at a time, closed by a click elsewhere
   // or Escape.
   document.addEventListener("click", (ev) => {

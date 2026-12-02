@@ -213,7 +213,10 @@
       $("code-label").textContent = backup ? t("login.js.code.label_backup", "Backup code") : t("login.js.code.label", "Code");
       $("code").setAttribute("inputmode", backup ? "text" : "numeric");
       $("code").value = "";
-      $("code").focus();
+      $("code").hidden = !backup;
+      $("code").otp.hidden = backup;
+      for (const c of $("code").otp.children) c.value = "";
+      (backup ? $("code") : $("code").otp.firstChild).focus();
     }
     updateLinks(false);
   }
@@ -295,6 +298,8 @@
     done(); // "authenticated" or "mfa_enrollment_required"
   });
 
+  document.querySelectorAll("input[data-otp]").forEach(window.omssoOtpBoxes);
+
   $("code-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     clearError();
@@ -309,6 +314,8 @@
     if (status === 200) return done();
     if (data.error === "mfa_challenge_expired") return restart(data.error);
     $("code").value = "";
+    for (const c of $("code").otp.children) c.value = "";
+    if (!$("code").otp.hidden) $("code").otp.firstChild.focus();
     showError(data.error, data.attempts_remaining);
   });
 

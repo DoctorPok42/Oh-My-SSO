@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{.Assets}}/omsso.css">
 <link rel="stylesheet" href="{{.Assets}}/login.css">
 {{template "i18n-js" "login.js."}}
+<script src="{{.Assets}}/otp.js" defer></script>
 <script src="{{.Assets}}/login.js" defer></script>
 </head>
 <body>
@@ -82,7 +83,7 @@
     <p id="code-hint">{{t "login.code.hint_totp" "Enter the code from your authenticator app."}}</p>
     <div>
       <label class="label" for="code" id="code-label">{{t "login.code.label" "Code"}}</label>
-      <input class="input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+      <input class="input" id="code" name="code" data-otp inputmode="numeric" autocomplete="one-time-code" required>
     </div>
     <button type="submit" class="btn btn-md btn-block">{{t "login.code.verify" "Verify"}}</button>
   </form>

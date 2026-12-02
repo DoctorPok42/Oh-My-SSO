@@ -3,6 +3,7 @@
 // components of the admin console (admin/src/app/omsso-theme.css and
 // admin/src/components/ui), as one plain stylesheet, web/omsso.css, so that
 // a button, a field or a card looks the same on both sides.
+// The shared one-time-code input behavior lives here too.
 //
 // The fonts are embedded too (IBM Plex Sans and Mono, latin subset, from
 // the npm packages @fontsource/ibm-plex-*, SIL Open Font License, see
@@ -31,13 +32,13 @@ import (
 	"sync"
 )
 
-//go:embed web/omsso.css web/icon.svg web/*.woff2
+//go:embed web/omsso.css web/otp.js web/icon.svg web/*.woff2
 var webFS embed.FS
 
 // HasAsset reports whether name is one of the design system's files.
 func HasAsset(name string) bool {
 	switch path.Ext(name) {
-	case ".css", ".woff2", ".svg":
+	case ".css", ".js", ".woff2", ".svg":
 	default:
 		return false
 	}
@@ -45,13 +46,15 @@ func HasAsset(name string) bool {
 	return err == nil
 }
 
-// Asset serves omsso.css, icon.svg (the favicon of every page) and the fonts. name is the file name (the last
-// path segment of the request).
+// Asset serves omsso.css, otp.js, icon.svg (the favicon of every page) and
+// the fonts. name is the file name (the last path segment of the request).
 func Asset(w http.ResponseWriter, r *http.Request, name string) {
 	var ctype, cache string
 	switch path.Ext(name) {
 	case ".css":
 		ctype, cache = "text/css; charset=utf-8", StaticCache
+	case ".js":
+		ctype, cache = "text/javascript; charset=utf-8", StaticCache
 	case ".svg":
 		ctype, cache = "image/svg+xml", StaticCache
 	case ".woff2":
