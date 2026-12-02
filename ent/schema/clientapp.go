@@ -89,6 +89,10 @@ func (ClientApp) Fields() []ent.Field {
 		field.String("client_type").GoType(ClientAppType("")).Optional(),
 		field.JSON("redirect_uris", []string{}).Optional(),
 		field.JSON("post_logout_redirect_uris", []string{}).Optional(),
+		// Browser origins (scheme://host[:port]) allowed to read this
+		// client's responses cross-origin (CORS). Empty: the origins of
+		// its redirect URIs.
+		field.JSON("web_origins", []string{}).Optional(),
 		field.JSON("allowed_grant_types", []string{}).Optional(),
 		field.JSON("allowed_scopes", []string{}).Optional(),
 		field.String("token_endpoint_auth_method").Optional(),

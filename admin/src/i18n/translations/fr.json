@@ -443,6 +443,8 @@
   "clients.field.set_at_creation": "Fixé à la création.",
   "clients.field.status": "Statut",
   "clients.field.type": "Type de client",
+  "clients.field.web_origins": "Origines web",
+  "clients.field.web_origins_hint": "Origines de navigateur autorisées à appeler les endpoints de jetons (CORS), une par ligne, comme https://app.example.com. Vide : les origines des URI de redirection.",
   "clients.filter.protocol": "Protocole",
   "clients.managed_bulk": "Géré par la configuration : exclu des actions de masse",
   "clients.grant.client_credentials": "Client credentials (compte de service)",

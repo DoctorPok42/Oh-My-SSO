@@ -3542,6 +3542,8 @@ type ClientAppMutation struct {
 	appendredirect_uris             []string
 	post_logout_redirect_uris       *[]string
 	appendpost_logout_redirect_uris []string
+	web_origins                     *[]string
+	appendweb_origins               []string
 	allowed_grant_types             *[]string
 	appendallowed_grant_types       []string
 	allowed_scopes                  *[]string
@@ -4344,6 +4346,71 @@ func (m *ClientAppMutation) ResetPostLogoutRedirectUris() {
 	m.post_logout_redirect_uris = nil
 	m.appendpost_logout_redirect_uris = nil
 	delete(m.clearedFields, clientapp.FieldPostLogoutRedirectUris)
+}
+
+// SetWebOrigins sets the "web_origins" field.
+func (m *ClientAppMutation) SetWebOrigins(s []string) {
+	m.web_origins = &s
+	m.appendweb_origins = nil
+}
+
+// WebOrigins returns the value of the "web_origins" field in the mutation.
+func (m *ClientAppMutation) WebOrigins() (r []string, exists bool) {
+	v := m.web_origins
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWebOrigins returns the old "web_origins" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldWebOrigins(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWebOrigins is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWebOrigins requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWebOrigins: %w", err)
+	}
+	return oldValue.WebOrigins, nil
+}
+
+// AppendWebOrigins adds s to the "web_origins" field.
+func (m *ClientAppMutation) AppendWebOrigins(s []string) {
+	m.appendweb_origins = append(m.appendweb_origins, s...)
+}
+
+// AppendedWebOrigins returns the list of values that were appended to the "web_origins" field in this mutation.
+func (m *ClientAppMutation) AppendedWebOrigins() ([]string, bool) {
+	if len(m.appendweb_origins) == 0 {
+		return nil, false
+	}
+	return m.appendweb_origins, true
+}
+
+// ClearWebOrigins clears the value of the "web_origins" field.
+func (m *ClientAppMutation) ClearWebOrigins() {
+	m.web_origins = nil
+	m.appendweb_origins = nil
+	m.clearedFields[clientapp.FieldWebOrigins] = struct{}{}
+}
+
+// WebOriginsCleared returns if the "web_origins" field was cleared in this mutation.
+func (m *ClientAppMutation) WebOriginsCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldWebOrigins]
+	return ok
+}
+
+// ResetWebOrigins resets all changes to the "web_origins" field.
+func (m *ClientAppMutation) ResetWebOrigins() {
+	m.web_origins = nil
+	m.appendweb_origins = nil
+	delete(m.clearedFields, clientapp.FieldWebOrigins)
 }
 
 // SetAllowedGrantTypes sets the "allowed_grant_types" field.
@@ -6321,7 +6388,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 42)
+	fields := make([]string, 0, 43)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6363,6 +6430,9 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.post_logout_redirect_uris != nil {
 		fields = append(fields, clientapp.FieldPostLogoutRedirectUris)
+	}
+	if m.web_origins != nil {
+		fields = append(fields, clientapp.FieldWebOrigins)
 	}
 	if m.allowed_grant_types != nil {
 		fields = append(fields, clientapp.FieldAllowedGrantTypes)
@@ -6484,6 +6554,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.RedirectUris()
 	case clientapp.FieldPostLogoutRedirectUris:
 		return m.PostLogoutRedirectUris()
+	case clientapp.FieldWebOrigins:
+		return m.WebOrigins()
 	case clientapp.FieldAllowedGrantTypes:
 		return m.AllowedGrantTypes()
 	case clientapp.FieldAllowedScopes:
@@ -6577,6 +6649,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldRedirectUris(ctx)
 	case clientapp.FieldPostLogoutRedirectUris:
 		return m.OldPostLogoutRedirectUris(ctx)
+	case clientapp.FieldWebOrigins:
+		return m.OldWebOrigins(ctx)
 	case clientapp.FieldAllowedGrantTypes:
 		return m.OldAllowedGrantTypes(ctx)
 	case clientapp.FieldAllowedScopes:
@@ -6739,6 +6813,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPostLogoutRedirectUris(v)
+		return nil
+	case clientapp.FieldWebOrigins:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWebOrigins(v)
 		return nil
 	case clientapp.FieldAllowedGrantTypes:
 		v, ok := value.([]string)
@@ -7062,6 +7143,9 @@ func (m *ClientAppMutation) ClearedFields() []string {
 	if m.FieldCleared(clientapp.FieldPostLogoutRedirectUris) {
 		fields = append(fields, clientapp.FieldPostLogoutRedirectUris)
 	}
+	if m.FieldCleared(clientapp.FieldWebOrigins) {
+		fields = append(fields, clientapp.FieldWebOrigins)
+	}
 	if m.FieldCleared(clientapp.FieldAllowedGrantTypes) {
 		fields = append(fields, clientapp.FieldAllowedGrantTypes)
 	}
@@ -7150,6 +7234,9 @@ func (m *ClientAppMutation) ClearField(name string) error {
 		return nil
 	case clientapp.FieldPostLogoutRedirectUris:
 		m.ClearPostLogoutRedirectUris()
+		return nil
+	case clientapp.FieldWebOrigins:
+		m.ClearWebOrigins()
 		return nil
 	case clientapp.FieldAllowedGrantTypes:
 		m.ClearAllowedGrantTypes()
@@ -7254,6 +7341,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldPostLogoutRedirectUris:
 		m.ResetPostLogoutRedirectUris()
+		return nil
+	case clientapp.FieldWebOrigins:
+		m.ResetWebOrigins()
 		return nil
 	case clientapp.FieldAllowedGrantTypes:
 		m.ResetAllowedGrantTypes()

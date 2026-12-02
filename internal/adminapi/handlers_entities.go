@@ -47,6 +47,7 @@ type clientJSON struct {
 	Public                    *bool     `json:"public"`    // POST only
 	RedirectURIs              *[]string `json:"redirect_uris"`
 	PostLogoutRedirectURIs    *[]string `json:"post_logout_redirect_uris"`
+	WebOrigins                *[]string `json:"web_origins"` // CORS; empty: those of the redirect URIs
 	StandardScopes            *[]string `json:"standard_scopes"`
 	TokenEndpointAuthMethod   *string   `json:"token_endpoint_auth_method"`
 	JWKS                      *string   `json:"jwks"`     // private_key_jwt: a JWK set (JSON text), or
@@ -80,6 +81,7 @@ func (c clientJSON) input() service.ClientInput {
 	in := service.ClientInput{
 		Protocol: domain.ClientAppProtocol(c.Protocol), Name: c.Name, Active: c.Active,
 		ClientID: c.ClientID, Public: c.Public, RedirectURIs: c.RedirectURIs, PostLogoutRedirectURIs: c.PostLogoutRedirectURIs,
+		WebOrigins:     c.WebOrigins,
 		StandardScopes: c.StandardScopes, TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, RequirePKCE: c.RequirePKCE,
 		JWKS: c.JWKS, JWKSURI: c.JWKSURI,
 		GrantTypes: c.GrantTypes, ServiceRoleIDs: c.ServiceRoleIDs,

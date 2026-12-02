@@ -56,6 +56,20 @@ func (s *IdentityCoreService) LookupClient(ctx context.Context, realmID string, 
 	return &core.ProtocolClient{App: app, Scopes: scopes}, nil
 }
 
+func (s *IdentityCoreService) RealmWebOrigins(ctx context.Context, realmID string) ([]string, error) {
+	apps, err := s.clients.ListByRealm(ctx, realmID)
+	if err != nil {
+		return nil, fmt.Errorf("realm web origins: %w", err)
+	}
+	var out []string
+	for _, app := range apps {
+		if !app.IsDeleted() && app.Status == domain.ClientAppActive && app.Protocol == domain.ClientAppProtocolOIDC {
+			out = append(out, app.AllowedWebOrigins()...)
+		}
+	}
+	return out, nil
+}
+
 func (s *IdentityCoreService) ClientByRef(ctx context.Context, clientRef string) (*core.ProtocolClient, error) {
 	if clientRef == "" {
 		return nil, core.ErrClientNotFound

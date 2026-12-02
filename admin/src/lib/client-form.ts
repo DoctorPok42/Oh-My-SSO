@@ -13,6 +13,7 @@ export type ClientDraft = {
   isPublic: boolean;
   redirectUris: string;
   postLogoutUris: string;
+  webOrigins: string;
   standardScopes: string[];
   authMethod: string;
   /** private_key_jwt: the client's public keys (a JWK set), or the URL it publishes them at. */
@@ -53,6 +54,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     isPublic: false,
     redirectUris: "",
     postLogoutUris: "",
+    webOrigins: "",
     standardScopes: ["openid", "profile", "email"],
     authMethod: "client_secret_basic",
     jwks: "",
@@ -91,6 +93,7 @@ export function draftFromClient(c: Client): ClientDraft {
     isPublic: c.oidc?.client_type === "public",
     redirectUris: (c.oidc?.redirect_uris ?? []).join("\n"),
     postLogoutUris: (c.oidc?.post_logout_redirect_uris ?? []).join("\n"),
+    webOrigins: (c.oidc?.web_origins ?? []).join("\n"),
     standardScopes: c.oidc?.standard_scopes ?? d.standardScopes,
     authMethod: c.oidc?.token_endpoint_auth_method || d.authMethod,
     jwks: c.oidc?.jwks ?? "",
@@ -143,6 +146,7 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       service_role_ids: grants.includes("client_credentials") ? d.serviceRoleIds : [],
       redirect_uris: lines(d.redirectUris),
       post_logout_redirect_uris: lines(d.postLogoutUris),
+      web_origins: lines(d.webOrigins),
       standard_scopes: d.standardScopes,
       token_endpoint_auth_method: d.isPublic ? "none" : d.authMethod,
       // Keys only with private_key_jwt; "" clears them for another method.

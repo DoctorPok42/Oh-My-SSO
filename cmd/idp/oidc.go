@@ -158,9 +158,10 @@ func oidcClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	jwksURI := fs.String("jwks-uri", "", "private_key_jwt: https URL where the client publishes its public keys")
 	noPKCE := fs.Bool("no-pkce", false, "do not require PKCE (confidential clients only, not recommended)")
 	requireConsent := fs.Bool("require-consent", false, "users approve the client on a consent screen first")
-	var redirects, postLogout, scopes, grants, roles, groups, serviceRoles listFlag
+	var redirects, postLogout, webOrigins, scopes, grants, roles, groups, serviceRoles listFlag
 	fs.Var(&redirects, "redirect-uri", "allowed redirect URI, exact match (repeatable, required)")
 	fs.Var(&postLogout, "post-logout-uri", "allowed post-logout redirect URI (repeatable)")
+	fs.Var(&webOrigins, "web-origin", "browser origin allowed to call the token endpoints, scheme://host[:port] (repeatable; default: the origins of the redirect URIs)")
 	fs.Var(&scopes, "scope", "scopes the client may request, besides openid (repeatable or comma separated)")
 	fs.Var(&grants, "grant", "grant types (default: authorization_code,refresh_token)")
 	fs.Var(&roles, "allow-role", "role whose members may use the client (repeatable)")
@@ -194,6 +195,7 @@ func oidcClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 		Public:                  *public,
 		RedirectURIs:            redirects,
 		PostLogoutRedirectURIs:  postLogout,
+		WebOrigins:              webOrigins,
 		Scopes:                  scopes,
 		GrantTypes:              grants,
 		TokenEndpointAuthMethod: *authMethod,

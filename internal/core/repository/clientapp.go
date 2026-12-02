@@ -48,6 +48,7 @@ type UpdateClientAppParams struct {
 	ClientType                *domain.ClientAppType
 	RedirectURIs              []string
 	PostLogoutRedirectURIs    []string
+	WebOrigins                []string
 	AllowedGrantTypes         []string
 	AllowedScopes             []string
 	TokenEndpointAuthMethod   *string

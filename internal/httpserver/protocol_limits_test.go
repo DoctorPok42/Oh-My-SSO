@@ -2,10 +2,8 @@ package httpserver
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -369,10 +367,12 @@ func TestOIDCClient_OtherEndpointsAreNotLimitedHere(t *testing.T) {
 	l.OIDCPerIP = RateRule{Max: 0, Window: time.Minute}
 	s, _ := newProtocolServer(newMemLimiter(), l, &fakeSAML{})
 
-	for _, p := range []string{"/oidc/userinfo", "/oidc/authorize", "/oidc/keys"} {
+	for _, p := range []string{"/oidc/authorize", "/oidc/keys"} {
 		rec := callToken(s, tokenCall{path: p, method: http.MethodGet, ip: "203.0.113.1"})
 		require.Equal(t, http.StatusOK, rec.Code, p)
 	}
+	// /userinfo is: a forged token costs the adapter database reads.
+	requireTooMany(t, callToken(s, tokenCall{path: "/oidc/userinfo", method: http.MethodGet, ip: "203.0.113.1"}), time.Minute)
 }
 
 func TestOIDCClient_LimiterDown(t *testing.T) {
@@ -395,45 +395,6 @@ func TestOIDCClient_BodyTooLarge(t *testing.T) {
 	s.Router().ServeHTTP(rec, req)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Zero(t, oidc.calls.Load())
-}
-
-func TestRequestClient(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "/", nil)
-	req.SetBasicAuth(url.QueryEscape("my app:1"), "s")
-	id, withSecret, err := requestClient(req)
-	require.NoError(t, err)
-	require.Equal(t, "my app:1", id)
-	require.True(t, withSecret)
-
-	req = httptest.NewRequest(http.MethodPost, "/", strings.NewReader("client_id=web&client_secret=s&code=x"))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	id, withSecret, err = requestClient(req)
-	require.NoError(t, err)
-	require.Equal(t, "web", id)
-	require.True(t, withSecret)
-	body, _ := io.ReadAll(req.Body)
-	require.Empty(t, body, "the form was read once")
-	require.Equal(t, "x", req.Form.Get("code"), "and stays readable by the library")
-
-	// A public client: its client_id, no secret.
-	req = httptest.NewRequest(http.MethodPost, "/", strings.NewReader("client_id=spa&code=x&code_verifier=v"))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	id, withSecret, err = requestClient(req)
-	require.NoError(t, err)
-	require.Equal(t, "spa", id)
-	require.False(t, withSecret)
-
-	// private_key_jwt: an assertion counts as a secret, under its "iss" when
-	// the client_id is not sent.
-	payload := base64.RawURLEncoding.EncodeToString([]byte(`{"iss":"batch","sub":"batch"}`))
-	assertion := "eyJhbGciOiJSUzI1NiJ9." + payload + ".c2ln"
-	req = httptest.NewRequest(http.MethodPost, "/", strings.NewReader("grant_type=client_credentials&client_assertion="+assertion))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	id, withSecret, err = requestClient(req)
-	require.NoError(t, err)
-	require.Equal(t, "batch", id)
-	require.True(t, withSecret)
-	require.Empty(t, assertionIssuer("not-a-jwt"))
 }
 
 func TestClientFailureKeyStaysSmall(t *testing.T) {

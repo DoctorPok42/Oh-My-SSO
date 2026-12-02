@@ -107,6 +107,9 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	if p.PostLogoutRedirectURIs != nil {
 		builder = builder.SetPostLogoutRedirectUris(p.PostLogoutRedirectURIs)
 	}
+	if p.WebOrigins != nil {
+		builder = builder.SetWebOrigins(p.WebOrigins)
+	}
 	if p.AllowedGrantTypes != nil {
 		builder = builder.SetAllowedGrantTypes(p.AllowedGrantTypes)
 	}
@@ -252,6 +255,7 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		ClientType:                domain.ClientAppType(e.ClientType),
 		RedirectURIs:              e.RedirectUris,
 		PostLogoutRedirectURIs:    e.PostLogoutRedirectUris,
+		WebOrigins:                e.WebOrigins,
 		AllowedGrantTypes:         e.AllowedGrantTypes,
 		AllowedScopes:             e.AllowedScopes,
 		TokenEndpointAuthMethod:   e.TokenEndpointAuthMethod,

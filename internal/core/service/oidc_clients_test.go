@@ -28,6 +28,18 @@ func TestNormalizeOIDCClient(t *testing.T) {
 		require.Equal(t, []string{}, got.PostLogoutRedirectURIs)
 	})
 
+	t.Run("web origins", func(t *testing.T) {
+		got, err := service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
+			in.WebOrigins = []string{"https://SPA.example.com/", " https://spa.example.com:443", "http://localhost:5173", "https://[::1]:8443"}
+		}))
+		require.NoError(t, err)
+		require.Equal(t, []string{"https://spa.example.com", "http://localhost:5173", "https://[::1]:8443"}, got.WebOrigins,
+			"as a browser sends them: lower case, no default port, no duplicate")
+		got, err = service.NormalizeOIDCClient(base(nil))
+		require.NoError(t, err)
+		require.Equal(t, []string{}, got.WebOrigins)
+	})
+
 	t.Run("standard and custom scopes", func(t *testing.T) {
 		got, err := service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
 			in.Scopes = []string{"profile", "email", "groups", "profile", " "}
@@ -92,11 +104,21 @@ func TestNormalizeOIDCClient(t *testing.T) {
 			in.GrantTypes = []string{"authorization_code"}
 			in.Scopes = []string{"offline_access"}
 		},
-		"public without PKCE":   func(in *service.OIDCClientInput) { in.Public = true; in.DisablePKCE = true },
-		"public with a secret":  func(in *service.OIDCClientInput) { in.Public = true; in.Secret = strings.Repeat("x", 40) },
-		"short supplied secret": func(in *service.OIDCClientInput) { in.Secret = "too-short" },
-		"unknown auth method":   func(in *service.OIDCClientInput) { in.TokenEndpointAuthMethod = "tls_client_auth" },
-		"bad post-logout URI":   func(in *service.OIDCClientInput) { in.PostLogoutRedirectURIs = []string{"http://evil.example/"} },
+		"public without PKCE":      func(in *service.OIDCClientInput) { in.Public = true; in.DisablePKCE = true },
+		"public with a secret":     func(in *service.OIDCClientInput) { in.Public = true; in.Secret = strings.Repeat("x", 40) },
+		"short supplied secret":    func(in *service.OIDCClientInput) { in.Secret = "too-short" },
+		"unknown auth method":      func(in *service.OIDCClientInput) { in.TokenEndpointAuthMethod = "tls_client_auth" },
+		"bad post-logout URI":      func(in *service.OIDCClientInput) { in.PostLogoutRedirectURIs = []string{"http://evil.example/"} },
+		"web origin with a path":   func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://spa.example.com/app"} },
+		"web origin with a query":  func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://spa.example.com/?a=1"} },
+		"web origin with a user":   func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://u@spa.example.com"} },
+		"web origin wildcard":      func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://*.example.com"} },
+		"web origin star":          func(in *service.OIDCClientInput) { in.WebOrigins = []string{"*"} },
+		"web origin plain http":    func(in *service.OIDCClientInput) { in.WebOrigins = []string{"http://spa.example.com"} },
+		"web origin custom scheme": func(in *service.OIDCClientInput) { in.WebOrigins = []string{"com.example.app://cb"} },
+		"web origin null":          func(in *service.OIDCClientInput) { in.WebOrigins = []string{"null"} },
+		"web origin unicode host":  func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://bücher.example"} },
+		"web origin escaped host":  func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://b%C3%BCcher.example"} },
 	}
 	for name, mod := range refused {
 		t.Run("refused: "+name, func(t *testing.T) {

@@ -43,6 +43,8 @@ const (
 	FieldRedirectUris = "redirect_uris"
 	// FieldPostLogoutRedirectUris holds the string denoting the post_logout_redirect_uris field in the database.
 	FieldPostLogoutRedirectUris = "post_logout_redirect_uris"
+	// FieldWebOrigins holds the string denoting the web_origins field in the database.
+	FieldWebOrigins = "web_origins"
 	// FieldAllowedGrantTypes holds the string denoting the allowed_grant_types field in the database.
 	FieldAllowedGrantTypes = "allowed_grant_types"
 	// FieldAllowedScopes holds the string denoting the allowed_scopes field in the database.
@@ -202,6 +204,7 @@ var Columns = []string{
 	FieldClientType,
 	FieldRedirectUris,
 	FieldPostLogoutRedirectUris,
+	FieldWebOrigins,
 	FieldAllowedGrantTypes,
 	FieldAllowedScopes,
 	FieldTokenEndpointAuthMethod,
