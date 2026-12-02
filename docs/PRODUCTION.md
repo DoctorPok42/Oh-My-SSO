@@ -210,7 +210,7 @@ Then:
   address in another header.
 - **Rate limits** (per client address, so `TRUSTED_PROXIES` must be right): `/token`, `/introspect` and `/revoke`
   count the requests that authenticate no client (600/min per address) and the failed secrets of a client_id
-  (10/15 min per address); a client that proves its secret is never limited by them. A `client_assertion`
+  (10/15 min per address); a client that proves its secret is never limited by them. `/userinfo` counts the calls without a live access token under the same 600/min. A `client_assertion`
   (`private_key_jwt`) counts as a secret. A client's own service account
   gets 60 `client_credentials` tokens per minute, whatever the address (only requests with the right secret count).
   The SAML endpoints allow 300 requests per
@@ -462,6 +462,12 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   audited; the lost refresh token stays valid, a revoked one stays revoked. Cost: a theft used within N s of the app's
   own refresh goes undetected and keeps its own token chain until the session ends (about 6% of thefts at 10 s with
   5-minute access tokens). Set in the client drawer or `PATCH /clients/{id}`, audited in `client.updated`.
+- **Web origins** (`web_origins`, per OIDC client, CORS): a page reads the response of `/token`, `/userinfo`,
+  `/introspect` or `/revoke` only from one of the client's web origins (`https://host[:port]`, or `http` on localhost;
+  no path, no wildcard), by default those of its redirect URIs. The client is the one the request names; never cookies.
+  A preflight accepts the origins of every active client of the realm (cached 30 s). Other `/oidc/` endpoints answer
+  no cross-origin read; the JWKS and rate-limit errors stay open. Set in the drawer, `PATCH /clients/{id}` or
+  `--web-origin`, audited in `client.updated`.
 - **Open Graph image**: `GET /og-image.png` (`?theme=dark` for the dark one) serves the `docs/assets` banner, built into
   the binary. No page links it: use its absolute URL in an `og:image` tag. Cached a day.
 - **Break-glass** (lost admin access or console secret):

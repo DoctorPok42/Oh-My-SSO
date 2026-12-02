@@ -577,6 +577,73 @@ func TestOIDC_Integration_PublicClientPKCE(t *testing.T) {
 	})
 }
 
+// CORS: a page reads a token endpoint's response only from an origin of the
+// client the request names (its web origins, or else its redirect URIs').
+func TestOIDC_Integration_CORS(t *testing.T) {
+	e := setupOIDCTestEnv(t)
+	cfg := e.oauth(spaClientID, "", spaRedirectURI, "profile")
+	const spaOrigin, evil = "http://127.0.0.1:5173", "https://evil.example.test"
+	call := func(method, endpoint, origin string, form url.Values, bearer string) *http.Response {
+		t.Helper()
+		var body io.Reader
+		if form != nil {
+			body = strings.NewReader(form.Encode())
+		}
+		req, _ := http.NewRequest(method, endpoint, body)
+		if form != nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		req.Header.Set("Origin", origin)
+		if method == http.MethodOptions {
+			req.Header.Set("Access-Control-Request-Method", http.MethodGet)
+			req.Header.Set("Access-Control-Request-Headers", "authorization")
+		}
+		resp, err := e.ts.Client().Do(req)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = resp.Body.Close() })
+		return resp
+	}
+	exchange := func(origin string) (*http.Response, string) {
+		b := e.newBrowser(t)
+		verifier := oauth2.GenerateVerifier()
+		code := e.loginAndGetCode(t, b, cfg, "alice", oauth2.S256ChallengeOption(verifier))
+		resp := call(http.MethodPost, e.disc.TokenEndpoint, origin, url.Values{"grant_type": {"authorization_code"},
+			"code": {code}, "redirect_uri": {spaRedirectURI}, "client_id": {spaClientID}, "code_verifier": {verifier}}, "")
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		var tok struct {
+			AccessToken string `json:"access_token"`
+		}
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&tok))
+		return resp, tok.AccessToken
+	}
+	allowOrigin := func(resp *http.Response) string { return resp.Header.Get("Access-Control-Allow-Origin") }
+
+	resp, access := exchange(spaOrigin)
+	require.Equal(t, spaOrigin, allowOrigin(resp), "the origin of the client's redirect URI")
+	require.Empty(t, resp.Header.Get("Access-Control-Allow-Credentials"), "never cookies")
+	resp, _ = exchange(evil)
+	require.Empty(t, allowOrigin(resp), "a foreign page cannot read the tokens")
+
+	require.Equal(t, spaOrigin, allowOrigin(call(http.MethodGet, e.disc.UserinfoEndpoint, spaOrigin, nil, access)))
+	require.Empty(t, allowOrigin(call(http.MethodGet, e.disc.UserinfoEndpoint, "https://app.example.test", nil, access)),
+		"the origin of another client of the realm")
+
+	pre := call(http.MethodOptions, e.disc.UserinfoEndpoint, spaOrigin, nil, "")
+	require.Equal(t, http.StatusNoContent, pre.StatusCode)
+	require.Equal(t, spaOrigin, allowOrigin(pre))
+	require.Empty(t, allowOrigin(call(http.MethodOptions, e.disc.UserinfoEndpoint, evil, nil, "")))
+
+	// Explicit web origins replace those of the redirect URIs.
+	require.NoError(t, e.ent.ClientApp.Update().Where(clientapp.ClientID(spaClientID)).
+		SetWebOrigins([]string{"https://spa.example.test"}).Exec(e.ctx()))
+	require.Equal(t, "https://spa.example.test",
+		allowOrigin(call(http.MethodGet, e.disc.UserinfoEndpoint, "https://spa.example.test", nil, access)))
+	require.Empty(t, allowOrigin(call(http.MethodGet, e.disc.UserinfoEndpoint, spaOrigin, nil, access)))
+}
+
 func TestOIDC_Integration_CodeReplay(t *testing.T) {
 	e := setupOIDCTestEnv(t)
 	cfg := e.oauth(webClientID, e.webSecret, webRedirectURI, "offline_access")

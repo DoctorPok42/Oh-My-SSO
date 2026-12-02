@@ -596,6 +596,17 @@ function OidcFields({
           >
             <UriList id="c-logout" value={draft.postLogoutUris} onChange={(v) => set("postLogoutUris", v)} />
           </Field>
+          <Field
+            label={t("clients.field.web_origins", "Web origins")}
+            htmlFor="c-origins"
+            optional
+            hint={t(
+              "clients.field.web_origins_hint",
+              "Browser origins allowed to call the token endpoints (CORS), one per line, as https://app.example.com. Empty: the origins of the redirect URIs.",
+            )}
+          >
+            <UriList id="c-origins" value={draft.webOrigins} onChange={(v) => set("webOrigins", v)} />
+          </Field>
         </>
       )}
 

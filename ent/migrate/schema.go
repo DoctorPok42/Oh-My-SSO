@@ -164,6 +164,7 @@ var (
 		{Name: "client_type", Type: field.TypeString, Nullable: true},
 		{Name: "redirect_uris", Type: field.TypeJSON, Nullable: true},
 		{Name: "post_logout_redirect_uris", Type: field.TypeJSON, Nullable: true},
+		{Name: "web_origins", Type: field.TypeJSON, Nullable: true},
 		{Name: "allowed_grant_types", Type: field.TypeJSON, Nullable: true},
 		{Name: "allowed_scopes", Type: field.TypeJSON, Nullable: true},
 		{Name: "token_endpoint_auth_method", Type: field.TypeString, Nullable: true},
@@ -202,7 +203,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[42]},
+				Columns:    []*schema.Column{ClientAppsColumns[43]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -211,12 +212,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[42], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[43], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[42], ClientAppsColumns[25]},
+				Columns: []*schema.Column{ClientAppsColumns[43], ClientAppsColumns[26]},
 			},
 		},
 	}

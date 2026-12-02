@@ -513,6 +513,10 @@ type IdentityCore interface {
 
 	LookupClient(ctx context.Context, realmID string, protocol domain.ClientAppProtocol, protocolID string) (*ProtocolClient, error)
 	ClientByRef(ctx context.Context, clientRef string) (*ProtocolClient, error)
+	// RealmWebOrigins: the browser origins at least one active OIDC client
+	// of the realm allows (ClientApp.AllowedWebOrigins), for a CORS
+	// preflight, which names no client.
+	RealmWebOrigins(ctx context.Context, realmID string) ([]string, error)
 	// AuthenticateClient checks the secret of a confidential client, in
 	// constant time. Wrong secret, or a client without a secret (public, or
 	// authenticating with private_key_jwt): ErrInvalidClientSecret.

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/oauth2"
 
 	"sso.internal/sso/internal/httpserver"
 )
@@ -94,6 +95,31 @@ func TestOIDC_Integration_AuthenticatedClientsAreNotLimitedPerAddress(t *testing
 		require.Equal(t, http.StatusUnauthorized, clientPost(t, e, e.disc.IntrospectionEndpoint, "ghost", "x").StatusCode)
 	}
 	requireTooManyResp(t, clientPost(t, e, e.disc.IntrospectionEndpoint, partnerClientID, e.partnerSecret), time.Minute)
+}
+
+// /userinfo: a live access token gives its hit back; a forged one, which
+// still costs database reads, counts under its address.
+func TestOIDC_Integration_UserinfoForgedTokensAreLimited(t *testing.T) {
+	limits := httpserver.DefaultProtocolLimits
+	limits.OIDCPerIP = httpserver.RateRule{Max: 3, Window: time.Minute}
+	e := setupOIDCTestEnv(t, httpserver.WithProtocolLimits(limits))
+	cfg := e.oauth(spaClientID, "", spaRedirectURI, "profile")
+	verifier := oauth2.GenerateVerifier()
+	code := e.loginAndGetCode(t, e.newBrowser(t), cfg, "alice", oauth2.S256ChallengeOption(verifier))
+	tok, err := cfg.Exchange(e.ctx(), code, oauth2.VerifierOption(verifier)) // public client: counts (1)
+	require.NoError(t, err)
+
+	for i := 0; i < 10; i++ {
+		status, _ := e.userinfo(t, tok.AccessToken)
+		require.Equal(t, http.StatusOK, status, "userinfo %d", i+1)
+	}
+	forged := "eyJhbGciOiJSUzI1NiJ9.eyJjbGllbnRfaWQiOiJzcGEifQ.c2ln" // {"client_id":"spa"}, no valid signature
+	for i := 0; i < 2; i++ {
+		status, _ := e.userinfo(t, forged)
+		require.Equal(t, http.StatusUnauthorized, status)
+	}
+	status, _ := e.userinfo(t, tok.AccessToken)
+	require.Equal(t, http.StatusTooManyRequests, status, "the address used its budget on forged tokens")
 }
 
 // Valkey's check-and-count is atomic: of a burst of parallel guesses, no

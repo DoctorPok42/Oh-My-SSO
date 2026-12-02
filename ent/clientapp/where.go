@@ -1098,6 +1098,16 @@ func PostLogoutRedirectUrisNotNil() predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldNotNull(FieldPostLogoutRedirectUris))
 }
 
+// WebOriginsIsNil applies the IsNil predicate on the "web_origins" field.
+func WebOriginsIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldWebOrigins))
+}
+
+// WebOriginsNotNil applies the NotNil predicate on the "web_origins" field.
+func WebOriginsNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldWebOrigins))
+}
+
 // AllowedGrantTypesIsNil applies the IsNil predicate on the "allowed_grant_types" field.
 func AllowedGrantTypesIsNil() predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldIsNull(FieldAllowedGrantTypes))
