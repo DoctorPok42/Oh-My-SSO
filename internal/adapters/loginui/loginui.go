@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -186,7 +187,22 @@ type LogoutConfirm struct {
 	Action       string // form action
 	RequestID    string
 	Token        string // one-time anti-CSRF token
-	Assets       string
+	// NoHint: the application did not say which session (no id_token_hint).
+	NoHint bool
+	Assets string
+}
+
+// FrontChannelLogout is the "Signing you out" page (OIDC Front-Channel
+// Logout 1.0): it loads each application's frontchannel_logout_uri in a
+// hidden iframe, then goes to Next.
+type FrontChannelLogout struct {
+	RealmDisplay string
+	// Frames: absolute http(s) URLs (iss and sid already added).
+	Frames []string
+	// Next: where the browser goes afterwards (an application's
+	// post_logout_redirect_uri, or a page of ours).
+	Next   string
+	Assets string
 }
 
 type ForgotPassword struct {
@@ -393,6 +409,27 @@ func (p *Pages) RenderLogoutConfirm(w http.ResponseWriter, r *http.Request, data
 	p.render(w, r, http.StatusOK, "logout.html", redirectCSP, data)
 }
 
+// RenderFrontChannelLogout writes the "Signing you out" page. Its CSP lets
+// it frame the applications' origins only, and nothing else.
+func (p *Pages) RenderFrontChannelLogout(w http.ResponseWriter, r *http.Request, data FrontChannelLogout) error {
+	var origins []string
+	for _, f := range data.Frames {
+		u, err := url.Parse(f)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			return fmt.Errorf("loginui: front-channel URL %q is not an http(s) URL", f)
+		}
+		if o := u.Scheme + "://" + u.Host; !slices.Contains(origins, o) {
+			origins = append(origins, o)
+		}
+	}
+	csp := PageCSP
+	if len(origins) > 0 {
+		csp += "; frame-src " + strings.Join(origins, " ")
+	}
+	p.render(w, r, http.StatusOK, "frontchannel.html", csp, data)
+	return nil
+}
+
 // RenderMessage writes a message page. assets: where Asset is mounted.
 func (p *Pages) RenderMessage(w http.ResponseWriter, r *http.Request, status int, m Message, assets string) {
 	p.render(w, r, status, "message.html", PageCSP, struct {
@@ -442,9 +479,9 @@ func (p *Pages) render(w http.ResponseWriter, r *http.Request, status int, name,
 	}
 }
 
-// Asset serves login.js, login.css, autopost.js and password.js, and the
-// design system's files (uikit: omsso.css and its fonts). name is the file
-// name (the last path segment of the request).
+// Asset serves login.js, login.css, autopost.js, frontchannel.js and
+// password.js, and the design system's files (uikit: omsso.css and its
+// fonts). name is the file name (the last path segment of the request).
 func Asset(w http.ResponseWriter, r *http.Request, name string) {
 	if uikit.HasAsset(name) {
 		uikit.Asset(w, r, name)

@@ -50,6 +50,10 @@ type ClientApp struct {
 	PostLogoutRedirectUris []string `json:"post_logout_redirect_uris,omitempty"`
 	// WebOrigins holds the value of the "web_origins" field.
 	WebOrigins []string `json:"web_origins,omitempty"`
+	// BackchannelLogoutURI holds the value of the "backchannel_logout_uri" field.
+	BackchannelLogoutURI string `json:"backchannel_logout_uri,omitempty"`
+	// FrontchannelLogoutURI holds the value of the "frontchannel_logout_uri" field.
+	FrontchannelLogoutURI string `json:"frontchannel_logout_uri,omitempty"`
 	// AllowedGrantTypes holds the value of the "allowed_grant_types" field.
 	AllowedGrantTypes []string `json:"allowed_grant_types,omitempty"`
 	// AllowedScopes holds the value of the "allowed_scopes" field.
@@ -242,7 +246,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldRefreshTokenReuseInterval, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
 			values[i] = new(sql.NullInt64)
-		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
+		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldBackchannelLogoutURI, clientapp.FieldFrontchannelLogoutURI, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
 			values[i] = new(sql.NullString)
 		case clientapp.FieldCreatedAt, clientapp.FieldUpdatedAt, clientapp.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -362,6 +366,18 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.WebOrigins); err != nil {
 					return fmt.Errorf("unmarshal field web_origins: %w", err)
 				}
+			}
+		case clientapp.FieldBackchannelLogoutURI:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field backchannel_logout_uri", values[i])
+			} else if value.Valid {
+				_m.BackchannelLogoutURI = value.String
+			}
+		case clientapp.FieldFrontchannelLogoutURI:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field frontchannel_logout_uri", values[i])
+			} else if value.Valid {
+				_m.FrontchannelLogoutURI = value.String
 			}
 		case clientapp.FieldAllowedGrantTypes:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -673,6 +689,12 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("web_origins=")
 	builder.WriteString(fmt.Sprintf("%v", _m.WebOrigins))
+	builder.WriteString(", ")
+	builder.WriteString("backchannel_logout_uri=")
+	builder.WriteString(_m.BackchannelLogoutURI)
+	builder.WriteString(", ")
+	builder.WriteString("frontchannel_logout_uri=")
+	builder.WriteString(_m.FrontchannelLogoutURI)
 	builder.WriteString(", ")
 	builder.WriteString("allowed_grant_types=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowedGrantTypes))

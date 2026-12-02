@@ -52,6 +52,8 @@ type Tx struct {
 	KnownAccount *KnownAccountClient
 	// LoginAttempt is the client for interacting with the LoginAttempt builders.
 	LoginAttempt *LoginAttemptClient
+	// LogoutOutbox is the client for interacting with the LogoutOutbox builders.
+	LogoutOutbox *LogoutOutboxClient
 	// MfaBackupCode is the client for interacting with the MfaBackupCode builders.
 	MfaBackupCode *MfaBackupCodeClient
 	// MfaMethod is the client for interacting with the MfaMethod builders.
@@ -233,6 +235,7 @@ func (tx *Tx) init() {
 	tx.KeyRotationLog = NewKeyRotationLogClient(tx.config)
 	tx.KnownAccount = NewKnownAccountClient(tx.config)
 	tx.LoginAttempt = NewLoginAttemptClient(tx.config)
+	tx.LogoutOutbox = NewLogoutOutboxClient(tx.config)
 	tx.MfaBackupCode = NewMfaBackupCodeClient(tx.config)
 	tx.MfaMethod = NewMfaMethodClient(tx.config)
 	tx.MfaPolicy = NewMfaPolicyClient(tx.config)

@@ -130,6 +130,16 @@ func ClientType(v schema.ClientAppType) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldClientType, vc))
 }
 
+// BackchannelLogoutURI applies equality check predicate on the "backchannel_logout_uri" field. It's identical to BackchannelLogoutURIEQ.
+func BackchannelLogoutURI(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldBackchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURI applies equality check predicate on the "frontchannel_logout_uri" field. It's identical to FrontchannelLogoutURIEQ.
+func FrontchannelLogoutURI(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldFrontchannelLogoutURI, v))
+}
+
 // TokenEndpointAuthMethod applies equality check predicate on the "token_endpoint_auth_method" field. It's identical to TokenEndpointAuthMethodEQ.
 func TokenEndpointAuthMethod(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldTokenEndpointAuthMethod, v))
@@ -1106,6 +1116,156 @@ func WebOriginsIsNil() predicate.ClientApp {
 // WebOriginsNotNil applies the NotNil predicate on the "web_origins" field.
 func WebOriginsNotNil() predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldNotNull(FieldWebOrigins))
+}
+
+// BackchannelLogoutURIEQ applies the EQ predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURINEQ applies the NEQ predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURINEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIIn applies the In predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldBackchannelLogoutURI, vs...))
+}
+
+// BackchannelLogoutURINotIn applies the NotIn predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURINotIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldBackchannelLogoutURI, vs...))
+}
+
+// BackchannelLogoutURIGT applies the GT predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIGT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIGTE applies the GTE predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIGTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURILT applies the LT predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURILT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURILTE applies the LTE predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURILTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIContains applies the Contains predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIContains(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContains(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIHasPrefix applies the HasPrefix predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIHasPrefix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasPrefix(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIHasSuffix applies the HasSuffix predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIHasSuffix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasSuffix(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIIsNil applies the IsNil predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldBackchannelLogoutURI))
+}
+
+// BackchannelLogoutURINotNil applies the NotNil predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURINotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldBackchannelLogoutURI))
+}
+
+// BackchannelLogoutURIEqualFold applies the EqualFold predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIEqualFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEqualFold(FieldBackchannelLogoutURI, v))
+}
+
+// BackchannelLogoutURIContainsFold applies the ContainsFold predicate on the "backchannel_logout_uri" field.
+func BackchannelLogoutURIContainsFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContainsFold(FieldBackchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIEQ applies the EQ predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURINEQ applies the NEQ predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURINEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIIn applies the In predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldFrontchannelLogoutURI, vs...))
+}
+
+// FrontchannelLogoutURINotIn applies the NotIn predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURINotIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldFrontchannelLogoutURI, vs...))
+}
+
+// FrontchannelLogoutURIGT applies the GT predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIGT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIGTE applies the GTE predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIGTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURILT applies the LT predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURILT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURILTE applies the LTE predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURILTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIContains applies the Contains predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIContains(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContains(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIHasPrefix applies the HasPrefix predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIHasPrefix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasPrefix(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIHasSuffix applies the HasSuffix predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIHasSuffix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasSuffix(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIIsNil applies the IsNil predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldFrontchannelLogoutURI))
+}
+
+// FrontchannelLogoutURINotNil applies the NotNil predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURINotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldFrontchannelLogoutURI))
+}
+
+// FrontchannelLogoutURIEqualFold applies the EqualFold predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIEqualFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEqualFold(FieldFrontchannelLogoutURI, v))
+}
+
+// FrontchannelLogoutURIContainsFold applies the ContainsFold predicate on the "frontchannel_logout_uri" field.
+func FrontchannelLogoutURIContainsFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContainsFold(FieldFrontchannelLogoutURI, v))
 }
 
 // AllowedGrantTypesIsNil applies the IsNil predicate on the "allowed_grant_types" field.

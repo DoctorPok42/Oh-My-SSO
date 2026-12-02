@@ -59,7 +59,25 @@ type SessionService struct {
 	observers []LoginObserver
 	audit     repository.AuditLogRepository // nil: sign-outs are not audited
 	revokers  []RevocationObserver
+
+	// logouts: the back-channel logouts to send when a session ends (nil:
+	// none). logoutQueued is called after rows were added (wakes the
+	// sender of this process, if any).
+	logouts      repository.LogoutOutboxRepository
+	logoutQueued func()
 }
+
+// WithLogoutOutbox queues a back-channel logout for every OIDC client of a
+// session that ends (OIDC Back-Channel Logout 1.0), in the transaction of
+// the revocation when there is one. queued (may be nil) is called once rows
+// were added.
+func WithLogoutOutbox(o repository.LogoutOutboxRepository, queued func()) SessionOption {
+	return func(s *SessionService) { s.logouts, s.logoutQueued = o, queued }
+}
+
+// backChannelLogoutWindow: a client that cannot be reached is tried again
+// for that long after the session ended.
+const backChannelLogoutWindow = 24 * time.Hour
 
 // RevocationObserver is told when every session of a user is revoked
 // (password reset, MFA reset, an admin, a suspension): the trusted devices
@@ -593,6 +611,10 @@ func (r *StoredRevocation) Finish(ctx context.Context) error {
 	for _, o := range r.s.revokers {
 		o.AllSessionsRevoked(ctx, r.userID, r.reason)
 	}
+	// The logouts queued in the transaction are visible now.
+	if len(r.sessions) > 0 && r.s.logoutQueued != nil {
+		r.s.logoutQueued()
+	}
 	return errors.Join(errs...)
 }
 
@@ -635,6 +657,11 @@ func (s *SessionService) revokeSessionTokens(ctx context.Context, sessionID stri
 	if err != nil {
 		return fmt.Errorf("revoke session tokens: %w", err)
 	}
+	// The OIDC clients to sign out are queued BEFORE their records are
+	// revoked: a retry after a failure finds them again.
+	if err := s.queueBackChannelLogouts(ctx, toks); err != nil {
+		return err
+	}
 	for _, t := range toks {
 		if t.Revoked {
 			continue
@@ -642,6 +669,33 @@ func (s *SessionService) revokeSessionTokens(ctx context.Context, sessionID stri
 		if err := s.tokens.Revoke(ctx, t.ID); err != nil && !errors.Is(err, repository.ErrNotFound) {
 			return fmt.Errorf("revoke session tokens: token %s: %w", t.ID, err)
 		}
+	}
+	return nil
+}
+
+// queueBackChannelLogouts queues a logout token for the OIDC clients that
+// received an id_token of the session (their participant records still
+// live). The outbox keeps only the clients with a backchannel_logout_uri.
+func (s *SessionService) queueBackChannelLogouts(ctx context.Context, toks []*domain.Token) error {
+	if s.logouts == nil {
+		return nil
+	}
+	var parts []*domain.Token
+	for _, t := range toks {
+		if t.Type == domain.TokenOIDCSession && !t.Revoked {
+			parts = append(parts, t)
+		}
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	now := s.now()
+	n, err := s.logouts.Enqueue(ctx, parts, now, now.Add(backChannelLogoutWindow))
+	if err != nil {
+		return fmt.Errorf("queue back-channel logouts: %w", err)
+	}
+	if n > 0 && s.logoutQueued != nil {
+		s.logoutQueued()
 	}
 	return nil
 }

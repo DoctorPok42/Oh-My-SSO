@@ -68,7 +68,7 @@ ADMIN := go run ./cmd/idp-admin
 	users-status users-unlock settings-show alerts-on mail-test mail-preview doctor \
 	consent-on consent-off consents consent-revoke \
 	timeouts timeout-user timeout-group timeout-client timeout-lift \
-	test test-integration test-all coverage lint fmt vuln \
+	test test-integration test-all conformance coverage lint fmt vuln \
 	check-core-deps check-adapter-deps check clean
 
 help:
@@ -348,6 +348,10 @@ test-integration:
 
 ## test-all: Unit + integration tests
 test-all: test test-integration
+
+## conformance: OpenID conformance suite against this checkout, in Docker (conformance/README.md; plan=basic for one)
+conformance:
+	conformance/run.sh $(plan)
 
 ## coverage: Coverage report (coverage.html)
 coverage:

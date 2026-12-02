@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{t "logout.frontchannel.page_title" "Signing out · {realm}" "realm" .RealmDisplay}}</title>
+<link rel="icon" type="image/svg+xml" href="{{.Assets}}/icon.svg">
+<link rel="stylesheet" href="{{.Assets}}/omsso.css">
+<link rel="stylesheet" href="{{.Assets}}/login.css">
+<script src="{{.Assets}}/frontchannel.js" defer></script>
+</head>
+<body>
+<main class="auth">
+<div class="auth-inner">
+<div class="auth-card">
+  {{template "logo"}}
+  <header>
+    <p class="auth-eyebrow">{{.RealmDisplay}}</p>
+    <h1 class="auth-title">{{t "logout.frontchannel.title" "Signing you out"}}</h1>
+  </header>
+  <div class="auth-body">
+  <p>{{t "logout.frontchannel.text" "Your applications are being told that you signed out."}}</p>
+  {{- /* frontchannel.js loads these once it listens to their load event; without JavaScript, the noscript ones load. */}}
+  <div id="frontchannel" data-href="{{.Next}}" hidden>
+    {{- range .Frames}}
+    <iframe class="fc" data-src="{{.}}" title="sign-out" tabindex="-1"></iframe>
+    {{- end}}
+  </div>
+  <noscript>
+    <div hidden>
+    {{- range .Frames}}
+    <iframe src="{{.}}" title="sign-out" tabindex="-1"></iframe>
+    {{- end}}
+    </div>
+  </noscript>
+  <a class="btn btn-md btn-block" href="{{.Next}}">{{t "login.continue" "Continue"}}</a>
+  </div>
+</div>
+{{template "auth-footer"}}
+</div>
+</main>
+</body>
+</html>

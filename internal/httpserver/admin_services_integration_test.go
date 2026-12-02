@@ -490,6 +490,28 @@ func TestAdminService_Integration(t *testing.T) {
 		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{MFAMethods: &[]string{"totp"}})
 		require.NoError(t, err)
 		require.Equal(t, []string{"totp"}, up.MFAMethods)
+
+		// Logout URIs: the front-channel one on the redirect URI's origin.
+		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{FrontchannelLogoutURI: ptr("https://elsewhere.example.test/fc")})
+		wantAdminError(t, err, service.AdminInvalid, "")
+		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{
+			BackchannelLogoutURI:  ptr("https://payroll-api.example.test/backchannel"),
+			FrontchannelLogoutURI: ptr("https://payroll.example.test/frontchannel"),
+		})
+		require.NoError(t, err)
+		require.Equal(t, "https://payroll-api.example.test/backchannel", up.OIDC.BackchannelLogoutURI)
+		require.Equal(t, "https://payroll.example.test/frontchannel", up.OIDC.FrontchannelLogoutURI)
+		view, err = svc.GetClient(ctx, demo, oidcID)
+		require.NoError(t, err)
+		require.Equal(t, "https://payroll-api.example.test/backchannel", view.OIDC.BackchannelLogoutURI, "stored")
+		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{BackchannelLogoutURI: ptr("")})
+		require.NoError(t, err)
+		require.Empty(t, up.OIDC.BackchannelLogoutURI, "cleared")
+		require.Equal(t, "https://payroll.example.test/frontchannel", up.OIDC.FrontchannelLogoutURI, "not sent: kept")
+		updates, _, err = svc.SearchAudit(ctx, demo, repository.AuditSearch{Action: audit.ClientUpdated, Page: repository.Page{Limit: 1}})
+		require.NoError(t, err)
+		require.Contains(t, updates[0].Details["changed"], "backchannel_logout_uri")
+		require.NotContains(t, updates[0].Details["changed"], "frontchannel_logout_uri")
 		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{
 			ClientScopes: &[]service.ScopeChoiceInput{{ID: scopeID}}, AllowedRoleIDs: &[]string{roleID}, AllowedGroupIDs: &[]string{groupID}})
 		require.NoError(t, err)

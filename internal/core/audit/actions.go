@@ -97,12 +97,16 @@ const (
 	ClientSecretRotated      = "client.secret_rotated"
 	ClientCertificateAdded   = "client.certificate_added"
 	ClientCertificateRemoved = "client.certificate_removed"
-	ClientScopeCreated       = "client_scope.created"
-	ClientScopeUpdated       = "client_scope.updated"
-	ClientScopeDeleted       = "client_scope.deleted"
-	APIResourceCreated       = "api_resource.created"
-	APIResourceUpdated       = "api_resource.updated"
-	APIResourceDeleted       = "api_resource.deleted"
+	// ClientBackChannelLogoutFailed: an application could not be told that
+	// a session ended (its back-channel logout URI refused or did not
+	// answer for 24 h): the user may still be signed in there.
+	ClientBackChannelLogoutFailed = "client.backchannel_logout_failed"
+	ClientScopeCreated            = "client_scope.created"
+	ClientScopeUpdated            = "client_scope.updated"
+	ClientScopeDeleted            = "client_scope.deleted"
+	APIResourceCreated            = "api_resource.created"
+	APIResourceUpdated            = "api_resource.updated"
+	APIResourceDeleted            = "api_resource.deleted"
 
 	// Access control.
 	RoleCreated       = "role.created"
@@ -226,6 +230,7 @@ var Catalog = []ActionInfo{
 	{ClientSecretRotated, "Applications", "Client secret rotated"},
 	{ClientCertificateAdded, "Applications", "Certificate added"},
 	{ClientCertificateRemoved, "Applications", "Certificate removed"},
+	{ClientBackChannelLogoutFailed, "Applications", "Application not signed out"},
 	{ClientScopeCreated, "Applications", "Client scope created"},
 	{ClientScopeUpdated, "Applications", "Client scope updated"},
 	{ClientScopeDeleted, "Applications", "Client scope deleted"},

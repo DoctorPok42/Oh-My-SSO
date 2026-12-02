@@ -27,7 +27,7 @@
   <p class="banner banner-success" id="sent" role="status" hidden>{{t "forgot.sent" "If an account matches, an e-mail is on its way. The link works once and expires soon. Check your spam folder if you do not see it."}}</p>
   <noscript><p class="banner banner-danger">{{t "common.noscript" "This page needs JavaScript."}}</p></noscript>
 
-  <form class="stack" id="forgot-form">
+  <form method="post" class="stack" id="forgot-form">
     <div>
       <label class="label" for="identifier">{{t "login.field.identifier" "Username or e-mail"}}</label>
       <input class="input" id="identifier" name="identifier" autocomplete="username" required autofocus>

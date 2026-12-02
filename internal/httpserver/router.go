@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -18,14 +19,14 @@ import (
 
 type Server struct {
 	securityContact string // SECURITY_CONTACT: served as /.well-known/security.txt
-	router      *chi.Mux
-	ipResolver  clientip.Resolver
-	auth        *service.AuthService
-	sessions    *service.SessionService
-	authz       Authorizer
-	realms      repository.RealmRepository
-	clients     repository.ClientRepository
-	rateLimiter ratelimit.Limiter
+	router          *chi.Mux
+	ipResolver      clientip.Resolver
+	auth            *service.AuthService
+	sessions        *service.SessionService
+	authz           Authorizer
+	realms          repository.RealmRepository
+	clients         repository.ClientRepository
+	rateLimiter     ratelimit.Limiter
 	// protocolLimits: of the OIDC client endpoints and SAML (protocol_limits.go).
 	protocolLimits ProtocolLimits
 
@@ -72,6 +73,10 @@ type OIDCProvider interface {
 	Handler() http.Handler
 	// DiscoveryHandler serves /r/{realm}/.well-known/openid-configuration.
 	DiscoveryHandler() http.Handler
+	// PrepareFrontChannelLogout: called before a sign-out ends sessionID
+	// (realm in ctx, oidcadapter.WithRealm); the browser goes to the URL it
+	// returns, next or the page telling the OIDC clients first.
+	PrepareFrontChannelLogout(ctx context.Context, sessionID, next string) string
 }
 
 // SAMLProvider is the SAML adapter as the router sees it (implemented by

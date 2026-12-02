@@ -159,6 +159,8 @@ func oidcClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	noPKCE := fs.Bool("no-pkce", false, "do not require PKCE (confidential clients only, not recommended)")
 	requireConsent := fs.Bool("require-consent", false, "users approve the client on a consent screen first")
 	var redirects, postLogout, webOrigins, scopes, grants, roles, groups, serviceRoles listFlag
+	backchannel := fs.String("backchannel-logout-uri", "", "https URL where a logout token is posted when a session of the client ends")
+	frontchannel := fs.String("frontchannel-logout-uri", "", "page of the client loaded in an iframe at sign-out (origin of a redirect URI)")
 	fs.Var(&redirects, "redirect-uri", "allowed redirect URI, exact match (repeatable, required)")
 	fs.Var(&postLogout, "post-logout-uri", "allowed post-logout redirect URI (repeatable)")
 	fs.Var(&webOrigins, "web-origin", "browser origin allowed to call the token endpoints, scheme://host[:port] (repeatable; default: the origins of the redirect URIs)")
@@ -196,6 +198,8 @@ func oidcClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 		RedirectURIs:            redirects,
 		PostLogoutRedirectURIs:  postLogout,
 		WebOrigins:              webOrigins,
+		BackchannelLogoutURI:    *backchannel,
+		FrontchannelLogoutURI:   *frontchannel,
 		Scopes:                  scopes,
 		GrantTypes:              grants,
 		TokenEndpointAuthMethod: *authMethod,

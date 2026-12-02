@@ -468,6 +468,21 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   A preflight accepts the origins of every active client of the realm (cached 30 s). Other `/oidc/` endpoints answer
   no cross-origin read; the JWKS and rate-limit errors stay open. Set in the drawer, `PATCH /clients/{id}` or
   `--web-origin`, audited in `client.updated`.
+- **Back-channel and front-channel logout** (OIDC Back-/Front-Channel Logout 1.0): per OIDC client,
+  `backchannel_logout_uri` and `frontchannel_logout_uri` (client drawer or `PATCH /clients/{id}`). The discovery
+  announces both, with `sid`. The clients that got an ID token of a session are told when it ends: sign-out,
+  RP-initiated logout, an admin, a timeout, a password or MFA reset, a suspension, an account deletion, "sign out
+  everywhere". Not when it only expires: the application's own session runs out too.
+  - Back channel: a `logout+jwt` (`iss`, `aud`, `sub`, `sid`, `events`, no `nonce`) signed with the realm's ID token
+    key, POSTed as `logout_token`; 200 or 204 is success. The revocation queues it in `logout_outbox` (idp or
+    idp-admin); every idp server sends the queue, 4 at a time (at once for its own revocations, else every 5 s),
+    waits 5 s per attempt, tries again after 10 s, 30 s, 1 min... up to 1 h apart, and gives up after 24 h or at once
+    on an HTTP 3xx or 4xx except 408, 425, 429 (redirects are not followed), with a
+    `client.backchannel_logout_failed` audit entry. The URI is https (http on loopback only). idp reaches public
+    addresses only, unless `BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true`; in `compose.yml` it goes out through `edge`.
+  - Front channel: the URI must have the origin of a redirect URI. When the user signs out in the browser
+    (RP-initiated logout, account console), a "Signing you out" page loads it in a hidden iframe with `iss` and `sid`
+    (4 s at most). Browsers that block third-party cookies defeat it: prefer the back channel.
 - **Open Graph image**: `GET /og-image.png` (`?theme=dark` for the dark one) serves the `docs/assets` banner, built into
   the binary. No page links it: use its absolute URL in an `og:image` tag. Cached a day.
 - **Break-glass** (lost admin access or console secret):

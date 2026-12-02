@@ -6,17 +6,27 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 ## [Unreleased]
 
 ### Manual steps
-- The database gains one column on `client_apps`: the `migrate` image applies it. A browser app served from an
-  origin that none of its redirect URIs share must list that origin in its client's web origins.
-
+- The database gains three columns on `client_apps` and a `logout_outbox` table: the `migrate` image
+  applies them (`scripts/deploy.sh` does it and backs up first). A browser app served from an origin that
+  none of its redirect URIs share must list that origin in its client's web origins.
 ### Changed
 - CORS per OIDC client ("web origins"): a page reads the token endpoints' responses only from an origin of the client
   the request names, by default those of its redirect URIs, instead of from any origin.
 - `/userinfo` counts the calls without a live access token under `RATE_LIMIT_OIDC_PER_IP`, like `/token`.
 
 ### Added
+- OIDC back-channel and front-channel logout: when a session ends (sign-out, an admin, a timeout, a password reset...),
+  the applications with a back-channel logout URI get a logout token, and those with a front-channel logout URI are
+  loaded in the browser when the user signs out there.
+- `make conformance`: runs the OpenID conformance suite (Basic, Config and logout plans) against this checkout in
+  Docker (`conformance/README.md`).
 - User drawer: a new attribute is picked from the keys already in use in the realm (most used first, searchable in
   the input itself), or typed as a new key; `GET /users/attribute-keys` lists them.
+
+### Fixed
+- Found by the OpenID conformance suite: token endpoint responses now carry `Cache-Control: no-store`, and a logout
+  request without `id_token_hint` asks the user to confirm instead of failing.
+- The login and password pages' forms post: without JavaScript a password no longer ends up in the URL.
 
 ## [1.1.0-rc.2] - 2026-11-30
 

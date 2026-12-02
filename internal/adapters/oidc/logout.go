@@ -25,6 +25,9 @@ import (
 //	                                   of the spec says the OP MUST ask when
 //	                                   the hint does not belong to the current
 //	                                   session (no cookie, another account...)
+//
+// Without a hint, the session of this browser, if any, after the same
+// question: a mere link must not sign anyone out (logout CSRF).
 
 // logoutTTL: time to answer the confirmation page.
 const logoutTTL = 10 * time.Minute
@@ -40,6 +43,7 @@ type pendingLogout struct {
 	RedirectURL string    `json:"ruri"` // where the browser goes after the answer
 	BrowserHash string    `json:"bh"`
 	TokenHash   string    `json:"th,omitempty"` // one-time token of the page on screen
+	NoHint      bool      `json:"nh,omitempty"` // asked without id_token_hint
 	CreatedAt   time.Time `json:"cat"`
 }
 
@@ -78,24 +82,42 @@ func (a *Adapter) endSession(ctx context.Context, realm Realm, sid, clientID, re
 	info := logoutInfoFrom(ctx)
 	if info.sessionToken != "" {
 		if mine, err := a.core.ValidateSession(ctx, realm.ID, info.sessionToken); err == nil && mine.ID == sid {
+			frames := a.frontChannelFrames(ctx, realm, sid) // before the session's records go
 			if err := a.core.Logout(ctx, core.LogoutRequest{
 				SessionID: sid, Via: domain.LogoutViaOIDC, ClientID: clientID,
 				IPAddress: info.ip, UserAgent: info.userAgent,
 			}); err != nil {
 				return "", err
 			}
-			return redirect, nil
+			return a.afterFrontChannel(ctx, realm, frames, redirect), nil
 		}
 	}
+	return a.askLogout(ctx, pendingLogout{RealmID: realm.ID, SessionID: sid, ClientID: clientID, RedirectURL: redirect})
+}
 
+// confirmBrowserLogout: a logout request without id_token_hint. The session
+// of this browser, if any, ends once the user confirms.
+func (a *Adapter) confirmBrowserLogout(ctx context.Context, realm Realm, clientID, redirect string) (string, error) {
+	info := logoutInfoFrom(ctx)
+	if info.sessionToken == "" {
+		return redirect, nil
+	}
+	sess, err := a.core.ValidateSession(ctx, realm.ID, info.sessionToken)
+	if err != nil {
+		return redirect, nil // no session here: nothing to sign out
+	}
+	return a.askLogout(ctx, pendingLogout{RealmID: realm.ID, SessionID: sess.ID, ClientID: clientID,
+		RedirectURL: redirect, NoHint: true})
+}
+
+// askLogout saves p and returns the confirmation page that answers it.
+func (a *Adapter) askLogout(ctx context.Context, p pendingLogout) (string, error) {
 	bh, ok := browserHashFrom(ctx)
 	if !ok {
 		return "", errors.New("oidc: logout without a browser binding")
 	}
-	p := pendingLogout{
-		ID: rand.Text(), RealmID: realm.ID, SessionID: sid, ClientID: clientID,
-		RedirectURL: redirect, BrowserHash: bh, CreatedAt: a.now(),
-	}
+	realm, _ := realmFrom(ctx)
+	p.ID, p.BrowserHash, p.CreatedAt = rand.Text(), bh, a.now()
 	if err := a.savePendingLogout(ctx, &p); err != nil {
 		return "", err
 	}
@@ -142,6 +164,7 @@ func (a *Adapter) handleLogoutConfirmPage(w http.ResponseWriter, r *http.Request
 		Action:       base + "/oidc/logout/confirm",
 		RequestID:    p.ID,
 		Token:        token,
+		NoHint:       p.NoHint,
 		Assets:       base + assetsPath,
 	})
 }
@@ -179,7 +202,9 @@ func (a *Adapter) handleLogoutConfirm(w http.ResponseWriter, r *http.Request) {
 		a.renderMessage(w, r, http.StatusBadRequest, msgLogoutExpired)
 		return
 	}
+	next := p.RedirectURL
 	if r.PostForm.Get("decision") == "signout" {
+		frames := a.frontChannelFrames(ctx, realm, p.SessionID) // before the session's records go
 		if err := a.core.Logout(ctx, core.LogoutRequest{
 			SessionID: p.SessionID, Via: domain.LogoutViaOIDC, ClientID: p.ClientID,
 			IPAddress: remoteIP(r), UserAgent: r.UserAgent(), Confirmed: true,
@@ -188,8 +213,9 @@ func (a *Adapter) handleLogoutConfirm(w http.ResponseWriter, r *http.Request) {
 			a.renderMessage(w, r, http.StatusInternalServerError, msgLogoutFailed)
 			return
 		}
+		next = a.afterFrontChannel(ctx, realm, frames, next)
 	}
-	http.Redirect(w, r, p.RedirectURL, http.StatusSeeOther)
+	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
 func (a *Adapter) savePendingLogout(ctx context.Context, p *pendingLogout) error {

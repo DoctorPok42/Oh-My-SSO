@@ -45,6 +45,10 @@ const (
 	FieldPostLogoutRedirectUris = "post_logout_redirect_uris"
 	// FieldWebOrigins holds the string denoting the web_origins field in the database.
 	FieldWebOrigins = "web_origins"
+	// FieldBackchannelLogoutURI holds the string denoting the backchannel_logout_uri field in the database.
+	FieldBackchannelLogoutURI = "backchannel_logout_uri"
+	// FieldFrontchannelLogoutURI holds the string denoting the frontchannel_logout_uri field in the database.
+	FieldFrontchannelLogoutURI = "frontchannel_logout_uri"
 	// FieldAllowedGrantTypes holds the string denoting the allowed_grant_types field in the database.
 	FieldAllowedGrantTypes = "allowed_grant_types"
 	// FieldAllowedScopes holds the string denoting the allowed_scopes field in the database.
@@ -205,6 +209,8 @@ var Columns = []string{
 	FieldRedirectUris,
 	FieldPostLogoutRedirectUris,
 	FieldWebOrigins,
+	FieldBackchannelLogoutURI,
+	FieldFrontchannelLogoutURI,
 	FieldAllowedGrantTypes,
 	FieldAllowedScopes,
 	FieldTokenEndpointAuthMethod,
@@ -373,6 +379,16 @@ func ByClientSecretHash(opts ...sql.OrderTermOption) OrderOption {
 // ByClientType orders the results by the client_type field.
 func ByClientType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClientType, opts...).ToFunc()
+}
+
+// ByBackchannelLogoutURI orders the results by the backchannel_logout_uri field.
+func ByBackchannelLogoutURI(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBackchannelLogoutURI, opts...).ToFunc()
+}
+
+// ByFrontchannelLogoutURI orders the results by the frontchannel_logout_uri field.
+func ByFrontchannelLogoutURI(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFrontchannelLogoutURI, opts...).ToFunc()
 }
 
 // ByTokenEndpointAuthMethod orders the results by the token_endpoint_auth_method field.

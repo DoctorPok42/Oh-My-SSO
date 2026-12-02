@@ -165,6 +165,8 @@ var (
 		{Name: "redirect_uris", Type: field.TypeJSON, Nullable: true},
 		{Name: "post_logout_redirect_uris", Type: field.TypeJSON, Nullable: true},
 		{Name: "web_origins", Type: field.TypeJSON, Nullable: true},
+		{Name: "backchannel_logout_uri", Type: field.TypeString, Nullable: true},
+		{Name: "frontchannel_logout_uri", Type: field.TypeString, Nullable: true},
 		{Name: "allowed_grant_types", Type: field.TypeJSON, Nullable: true},
 		{Name: "allowed_scopes", Type: field.TypeJSON, Nullable: true},
 		{Name: "token_endpoint_auth_method", Type: field.TypeString, Nullable: true},
@@ -203,7 +205,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[43]},
+				Columns:    []*schema.Column{ClientAppsColumns[45]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -212,12 +214,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[43], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[45], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[43], ClientAppsColumns[26]},
+				Columns: []*schema.Column{ClientAppsColumns[45], ClientAppsColumns[28]},
 			},
 		},
 	}
@@ -813,6 +815,39 @@ var (
 				Name:    "loginattempt_user_id_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{LoginAttemptsColumns[3], LoginAttemptsColumns[8]},
+			},
+		},
+	}
+	// LogoutOutboxColumns holds the columns for the "logout_outbox" table.
+	LogoutOutboxColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true},
+		{Name: "realm_id", Type: field.TypeString},
+		{Name: "client_ref_id", Type: field.TypeString},
+		{Name: "session_id", Type: field.TypeString},
+		{Name: "subject", Type: field.TypeString},
+		{Name: "attempts", Type: field.TypeInt, Default: 0},
+		{Name: "next_attempt_at", Type: field.TypeTime},
+		{Name: "deadline", Type: field.TypeTime},
+		{Name: "locked_until", Type: field.TypeTime, Nullable: true},
+		{Name: "claim", Type: field.TypeString, Nullable: true},
+		{Name: "last_error", Type: field.TypeString, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// LogoutOutboxTable holds the schema information for the "logout_outbox" table.
+	LogoutOutboxTable = &schema.Table{
+		Name:       "logout_outbox",
+		Columns:    LogoutOutboxColumns,
+		PrimaryKey: []*schema.Column{LogoutOutboxColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "logoutoutbox_next_attempt_at",
+				Unique:  false,
+				Columns: []*schema.Column{LogoutOutboxColumns[6]},
+			},
+			{
+				Name:    "logoutoutbox_session_id_client_ref_id",
+				Unique:  true,
+				Columns: []*schema.Column{LogoutOutboxColumns[3], LogoutOutboxColumns[2]},
 			},
 		},
 	}
@@ -1609,6 +1644,7 @@ var (
 		KeyRotationLogsTable,
 		KnownAccountsTable,
 		LoginAttemptsTable,
+		LogoutOutboxTable,
 		MfaBackupCodesTable,
 		MfaMethodsTable,
 		MfaPoliciesTable,
@@ -1663,6 +1699,9 @@ func init() {
 	KeyRotationLogsTable.ForeignKeys[0].RefTable = SigningKeysTable
 	KnownAccountsTable.ForeignKeys[0].RefTable = RealmsTable
 	KnownAccountsTable.ForeignKeys[1].RefTable = UsersTable
+	LogoutOutboxTable.Annotation = &entsql.Annotation{
+		Table: "logout_outbox",
+	}
 	MfaBackupCodesTable.ForeignKeys[0].RefTable = UsersTable
 	MfaMethodsTable.ForeignKeys[0].RefTable = UsersTable
 	MfaPoliciesTable.ForeignKeys[0].RefTable = RealmsTable

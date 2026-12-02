@@ -11,6 +11,13 @@ import (
 	"sso.internal/sso/internal/core/repository"
 )
 
+// participantType is the record of a client of that protocol.
+func participantType(p domain.ClientAppProtocol) domain.TokenType {
+	if p == domain.ClientAppProtocolOIDC {
+		return domain.TokenOIDCSession
+	}
+	return domain.TokenSAMLSession
+}
 
 func (s *IdentityCoreService) RegisterSessionParticipant(ctx context.Context, p core.SessionParticipant) (*domain.Token, error) {
 	if p.SessionID == "" || p.ClientRef == "" || p.Subject == "" {
@@ -27,6 +34,7 @@ func (s *IdentityCoreService) RegisterSessionParticipant(ctx context.Context, p 
 	if client.RealmID != sess.RealmID || client.IsDeleted() || client.Status != domain.ClientAppActive {
 		return nil, core.ErrClientNotFound
 	}
+	typ := participantType(client.Protocol)
 
 	toks, err := s.tokens.ListBySession(ctx, sess.ID)
 	if err != nil {
@@ -34,7 +42,7 @@ func (s *IdentityCoreService) RegisterSessionParticipant(ctx context.Context, p 
 	}
 	now := s.now()
 	for _, t := range toks {
-		if t.Type != domain.TokenSAMLSession || t.Revoked || t.ClientRefID != client.ID || !t.ExpiresAt.After(now) {
+		if t.Type != typ || t.Revoked || t.ClientRefID != client.ID || !t.ExpiresAt.After(now) {
 			continue
 		}
 		if t.SubjectFormat != p.SubjectFormat {
@@ -50,9 +58,11 @@ func (s *IdentityCoreService) RegisterSessionParticipant(ctx context.Context, p 
 	return s.tokens.Create(ctx, repository.CreateTokenParams{
 		SessionID:   sess.ID,
 		ClientRefID: client.ID,
-		Type:        domain.TokenSAMLSession,
-		// The SessionIndex the client will know. Random and unguessable: it
-		// is part of what identifies a session in a LogoutRequest.
+		Type:        typ,
+		// SAML: the SessionIndex the client will know. Random and
+		// unguessable: it is part of what identifies a session in a
+		// LogoutRequest. OIDC: not shown to anyone (the client knows the
+		// session by its "sid").
 		JTI:           "_" + rand.Text(),
 		ExpiresAt:     sess.ExpiresAt,
 		Subject:       p.Subject,
@@ -67,7 +77,7 @@ func (s *IdentityCoreService) SessionParticipants(ctx context.Context, sessionID
 	}
 	out := make([]*domain.Token, 0, len(toks))
 	for _, t := range toks {
-		if t.Type == domain.TokenSAMLSession && !t.Revoked {
+		if (t.Type == domain.TokenSAMLSession || t.Type == domain.TokenOIDCSession) && !t.Revoked {
 			out = append(out, t)
 		}
 	}

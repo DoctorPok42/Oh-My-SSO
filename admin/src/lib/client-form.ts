@@ -14,6 +14,9 @@ export type ClientDraft = {
   redirectUris: string;
   postLogoutUris: string;
   webOrigins: string;
+  /** Logout URIs (OIDC Back- / Front-Channel Logout); empty: none. */
+  backchannelUri: string;
+  frontchannelUri: string;
   standardScopes: string[];
   authMethod: string;
   /** private_key_jwt: the client's public keys (a JWK set), or the URL it publishes them at. */
@@ -55,6 +58,8 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     redirectUris: "",
     postLogoutUris: "",
     webOrigins: "",
+    backchannelUri: "",
+    frontchannelUri: "",
     standardScopes: ["openid", "profile", "email"],
     authMethod: "client_secret_basic",
     jwks: "",
@@ -94,6 +99,8 @@ export function draftFromClient(c: Client): ClientDraft {
     redirectUris: (c.oidc?.redirect_uris ?? []).join("\n"),
     postLogoutUris: (c.oidc?.post_logout_redirect_uris ?? []).join("\n"),
     webOrigins: (c.oidc?.web_origins ?? []).join("\n"),
+    backchannelUri: c.oidc?.backchannel_logout_uri ?? "",
+    frontchannelUri: c.oidc?.frontchannel_logout_uri ?? "",
     standardScopes: c.oidc?.standard_scopes ?? d.standardScopes,
     authMethod: c.oidc?.token_endpoint_auth_method || d.authMethod,
     jwks: c.oidc?.jwks ?? "",
@@ -147,6 +154,9 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       redirect_uris: lines(d.redirectUris),
       post_logout_redirect_uris: lines(d.postLogoutUris),
       web_origins: lines(d.webOrigins),
+      // Always sent: "" clears them.
+      backchannel_logout_uri: d.backchannelUri.trim(),
+      frontchannel_logout_uri: d.frontchannelUri.trim(),
       standard_scopes: d.standardScopes,
       token_endpoint_auth_method: d.isPublic ? "none" : d.authMethod,
       // Keys only with private_key_jwt; "" clears them for another method.

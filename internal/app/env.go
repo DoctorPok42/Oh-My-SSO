@@ -202,6 +202,25 @@ func DevPublicURL() string {
 	return "http://localhost:" + IdPPort()
 }
 
+// BackChannelLogoutPrivateNetworks reads whether the back-channel logout
+// tokens may go to a private address (applications on the IdP's network):
+//
+//	BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true
+//
+// Default false: public addresses only, as for a jwks_uri, so that a realm
+// administrator cannot make the IdP post to its internal services.
+func BackChannelLogoutPrivateNetworks() bool {
+	v := os.Getenv("BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS")
+	if v == "" {
+		return false
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		logging.Fatal("BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS must be true or false", "value", v)
+	}
+	return b
+}
+
 // IdPPort is the port of cmd/idp (PORT, default 8080).
 func IdPPort() string {
 	if p := os.Getenv("PORT"); p != "" {

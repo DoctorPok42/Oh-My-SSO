@@ -49,6 +49,10 @@ type Config struct {
 	PasswordReset  bool
 	// I18n: the languages of the pages (nil: the embedded ones).
 	I18n *i18n.Bundle
+	// BackChannelLogoutPrivateNetworks lets the logout tokens go to a
+	// back-channel logout URI on a private address (applications next to
+	// the IdP). false: public addresses only, like a jwks_uri.
+	BackChannelLogoutPrivateNetworks bool
 	// Now is the clock (tests). nil: time.Now.
 	Now func() time.Time
 	// Logger: nil means slog.Default().
@@ -69,6 +73,8 @@ type Adapter struct {
 	provider *op.Provider
 	// clientKeys: the public keys of private_key_jwt clients.
 	clientKeys *clientKeys
+	// logoutHTTP posts the back-channel logout tokens (backchannel.go).
+	logoutHTTP *http.Client
 	handler    http.Handler
 	pages      *loginui.Pages
 	// secureCookies: PublicURL is https, the binding cookie is a __Host- one.
@@ -113,6 +119,7 @@ func New(cfg Config, idp core.IdentityCore, store oidcstore.Store) (*Adapter, er
 	}
 	a.storage = &storage{a: a}
 	a.clientKeys = newClientKeys(a.now, a.logger)
+	a.logoutHTTP = newOutboundHTTPClient(backChannelTimeout, cfg.BackChannelLogoutPrivateNetworks)
 
 	opts := []op.Option{
 		// Codes are random values (see codeCrypto), not encrypted request
@@ -174,9 +181,10 @@ func (a *Adapter) routes() http.Handler {
 	r.Get("/oidc/logged-out", a.handleLoggedOut)
 	r.Get("/oidc/logout/confirm", a.handleLogoutConfirmPage)
 	r.Post("/oidc/logout/confirm", a.handleLogoutConfirm)
+	r.Get("/oidc/logout/frontchannel", a.handleFrontChannelPage)
 	r.Get("/oidc/assets/{file}", handleAsset)
 	r.With(a.bindBrowser, readResources).Handle("/oidc/authorize", a.provider)
-	r.With(a.clientAssertion, readResources).Handle("/oidc/token", a.provider)
+	r.With(noStore, a.clientAssertion, readResources).Handle("/oidc/token", a.provider)
 	r.With(a.clientAssertion).Handle("/oidc/introspect", a.provider)
 	r.With(a.clientAssertion).Handle("/oidc/revoke", a.provider)
 	// RP-initiated logout: the library validates the request, then calls
@@ -239,6 +247,16 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// noStore: a token response, error or not, must not be cached (RFC 6749,
+// section 5.1); the library sets neither header.
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // handleDiscovery: the library's discovery document, corrected to announce
 // only what this IdP really accepts (it lists implicit, device and JWT
 // profile flows by default).
@@ -267,10 +285,20 @@ func (a *Adapter) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 	d.UILocalesSupported = nil
 	d.ScopesSupported = supportedScopes
 	d.ClaimsSupported = supportedClaims
+	// Back- and front-channel logout, always with the session's "sid"
+	// (backchannel.go, frontchannel.go).
+	d.BackChannelLogoutSupported = true
+	d.BackChannelLogoutSessionSupported = true
+	doc := struct {
+		*oidc.DiscoveryConfiguration
+		// Not in the library's struct.
+		FrontChannelLogoutSupported        bool `json:"frontchannel_logout_supported"`
+		FrontChannelLogoutSessionSupported bool `json:"frontchannel_logout_session_supported"`
+	}{d, true, true}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	if err := json.NewEncoder(w).Encode(d); err != nil {
+	if err := json.NewEncoder(w).Encode(doc); err != nil {
 		a.logger.WarnContext(r.Context(), "oidc: write discovery document", "error", err)
 	}
 }

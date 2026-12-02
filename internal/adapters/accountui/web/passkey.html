@@ -4,7 +4,7 @@
 <section class="card stack" id="passkey-card">
   <p>{{t "account.passkey.intro" "Your device confirms it's you with your fingerprint, face, PIN or a tap on your key. Nothing to type."}}</p>
   <noscript><p class="banner banner-danger">{{t "account.passkey.noscript" "This step needs JavaScript: your browser talks to your device through it."}}</p></noscript>
-  <form id="passkey-form" class="stack" data-api="{{.API}}" data-base="{{.Base}}">
+  <form method="post" id="passkey-form" class="stack" data-api="{{.API}}" data-base="{{.Base}}">
     <fieldset class="choice stack-sm">
       <legend class="label">{{t "account.passkey.what" "What do you want to add?"}}</legend>
       <label class="option"><input class="radio" type="radio" name="kind" value="passkey" checked>

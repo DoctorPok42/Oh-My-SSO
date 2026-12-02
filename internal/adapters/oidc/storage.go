@@ -327,8 +327,18 @@ func (s *storage) CreateAccessAndRefreshTokens(ctx context.Context, request op.T
 // issueForCode: the assertion is computed FIRST (RBAC, timeouts, MFA are
 // checked again), so no token is recorded for a user who is not allowed.
 func (s *storage) issueForCode(ctx context.Context, ar *authRequest, withRefresh bool) (*core.IssuedTokens, error) {
-	if _, _, err := s.a.assertionFor(ctx, ar); err != nil {
+	as, _, err := s.a.assertionFor(ctx, ar)
+	if err != nil {
 		return nil, err
+	}
+	if slices.Contains(ar.Scopes, oidc.ScopeOpenID) {
+		// The client gets an id_token of this session: it is told when the
+		// session ends (back- and front-channel logout), with this "sub".
+		if _, err := s.a.core.RegisterSessionParticipant(ctx, core.SessionParticipant{
+			SessionID: as.SessionID, ClientRef: ar.ClientRef, Subject: as.Subject,
+		}); err != nil {
+			return nil, toTokenError(err)
+		}
 	}
 	issued, err := s.a.core.IssueTokens(ctx, core.TokenRequest{
 		SessionID:        ar.SessionID,
@@ -379,15 +389,12 @@ func (s *storage) TerminateSession(context.Context, string, string) error {
 // verified the id_token_hint (our signature, our issuer; an expired hint is
 // accepted) and the post_logout_redirect_uri. The hint's "sid" tells which
 // SSO session to end; endSession (logout.go) decides whether to ask first.
-// Without a hint we refuse: anyone could otherwise log a user out with a
-// simple link (logout CSRF).
+// Without a hint, the user always confirms (confirmBrowserLogout): anyone
+// could otherwise log a user out with a simple link (logout CSRF).
 func (s *storage) TerminateSessionFromRequest(ctx context.Context, req *op.EndSessionRequest) (string, error) {
 	realm, err := s.realm(ctx)
 	if err != nil {
 		return "", err
-	}
-	if req.IDTokenHintClaims == nil || req.IDTokenHintClaims.SessionID == "" {
-		return "", oidc.ErrInvalidRequest().WithDescription("id_token_hint is required to log out")
 	}
 	// No (valid) post_logout_redirect_uri: our own "signed out" page. The
 	// library leaves either "" or just "?state=..." in that case.
@@ -396,6 +403,9 @@ func (s *storage) TerminateSessionFromRequest(ctx context.Context, req *op.EndSe
 		redirect = s.a.issuer(realm.Name) + "/oidc/logged-out"
 	}
 	clientID := req.ClientID
+	if req.IDTokenHintClaims == nil || req.IDTokenHintClaims.SessionID == "" {
+		return s.a.confirmBrowserLogout(ctx, realm, clientID, redirect)
+	}
 	if clientID == "" && len(req.IDTokenHintClaims.Audience) > 0 {
 		clientID = req.IDTokenHintClaims.Audience[0]
 	}

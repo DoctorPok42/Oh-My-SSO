@@ -192,6 +192,34 @@ func (_c *ClientAppCreate) SetWebOrigins(v []string) *ClientAppCreate {
 	return _c
 }
 
+// SetBackchannelLogoutURI sets the "backchannel_logout_uri" field.
+func (_c *ClientAppCreate) SetBackchannelLogoutURI(v string) *ClientAppCreate {
+	_c.mutation.SetBackchannelLogoutURI(v)
+	return _c
+}
+
+// SetNillableBackchannelLogoutURI sets the "backchannel_logout_uri" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableBackchannelLogoutURI(v *string) *ClientAppCreate {
+	if v != nil {
+		_c.SetBackchannelLogoutURI(*v)
+	}
+	return _c
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (_c *ClientAppCreate) SetFrontchannelLogoutURI(v string) *ClientAppCreate {
+	_c.mutation.SetFrontchannelLogoutURI(v)
+	return _c
+}
+
+// SetNillableFrontchannelLogoutURI sets the "frontchannel_logout_uri" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableFrontchannelLogoutURI(v *string) *ClientAppCreate {
+	if v != nil {
+		_c.SetFrontchannelLogoutURI(*v)
+	}
+	return _c
+}
+
 // SetAllowedGrantTypes sets the "allowed_grant_types" field.
 func (_c *ClientAppCreate) SetAllowedGrantTypes(v []string) *ClientAppCreate {
 	_c.mutation.SetAllowedGrantTypes(v)
@@ -971,6 +999,14 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.WebOrigins(); ok {
 		_spec.SetField(clientapp.FieldWebOrigins, field.TypeJSON, value)
 		_node.WebOrigins = value
+	}
+	if value, ok := _c.mutation.BackchannelLogoutURI(); ok {
+		_spec.SetField(clientapp.FieldBackchannelLogoutURI, field.TypeString, value)
+		_node.BackchannelLogoutURI = value
+	}
+	if value, ok := _c.mutation.FrontchannelLogoutURI(); ok {
+		_spec.SetField(clientapp.FieldFrontchannelLogoutURI, field.TypeString, value)
+		_node.FrontchannelLogoutURI = value
 	}
 	if value, ok := _c.mutation.AllowedGrantTypes(); ok {
 		_spec.SetField(clientapp.FieldAllowedGrantTypes, field.TypeJSON, value)

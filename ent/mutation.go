@@ -31,6 +31,7 @@ import (
 	"sso.internal/sso/ent/keyrotationlog"
 	"sso.internal/sso/ent/knownaccount"
 	"sso.internal/sso/ent/loginattempt"
+	"sso.internal/sso/ent/logoutoutbox"
 	"sso.internal/sso/ent/mfabackupcode"
 	"sso.internal/sso/ent/mfamethod"
 	"sso.internal/sso/ent/mfapolicy"
@@ -79,6 +80,7 @@ const (
 	TypeKeyRotationLog         = "KeyRotationLog"
 	TypeKnownAccount           = "KnownAccount"
 	TypeLoginAttempt           = "LoginAttempt"
+	TypeLogoutOutbox           = "LogoutOutbox"
 	TypeMfaBackupCode          = "MfaBackupCode"
 	TypeMfaMethod              = "MfaMethod"
 	TypeMfaPolicy              = "MfaPolicy"
@@ -3544,6 +3546,8 @@ type ClientAppMutation struct {
 	appendpost_logout_redirect_uris []string
 	web_origins                     *[]string
 	appendweb_origins               []string
+	backchannel_logout_uri          *string
+	frontchannel_logout_uri         *string
 	allowed_grant_types             *[]string
 	appendallowed_grant_types       []string
 	allowed_scopes                  *[]string
@@ -4411,6 +4415,104 @@ func (m *ClientAppMutation) ResetWebOrigins() {
 	m.web_origins = nil
 	m.appendweb_origins = nil
 	delete(m.clearedFields, clientapp.FieldWebOrigins)
+}
+
+// SetBackchannelLogoutURI sets the "backchannel_logout_uri" field.
+func (m *ClientAppMutation) SetBackchannelLogoutURI(s string) {
+	m.backchannel_logout_uri = &s
+}
+
+// BackchannelLogoutURI returns the value of the "backchannel_logout_uri" field in the mutation.
+func (m *ClientAppMutation) BackchannelLogoutURI() (r string, exists bool) {
+	v := m.backchannel_logout_uri
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBackchannelLogoutURI returns the old "backchannel_logout_uri" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldBackchannelLogoutURI(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBackchannelLogoutURI is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBackchannelLogoutURI requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBackchannelLogoutURI: %w", err)
+	}
+	return oldValue.BackchannelLogoutURI, nil
+}
+
+// ClearBackchannelLogoutURI clears the value of the "backchannel_logout_uri" field.
+func (m *ClientAppMutation) ClearBackchannelLogoutURI() {
+	m.backchannel_logout_uri = nil
+	m.clearedFields[clientapp.FieldBackchannelLogoutURI] = struct{}{}
+}
+
+// BackchannelLogoutURICleared returns if the "backchannel_logout_uri" field was cleared in this mutation.
+func (m *ClientAppMutation) BackchannelLogoutURICleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldBackchannelLogoutURI]
+	return ok
+}
+
+// ResetBackchannelLogoutURI resets all changes to the "backchannel_logout_uri" field.
+func (m *ClientAppMutation) ResetBackchannelLogoutURI() {
+	m.backchannel_logout_uri = nil
+	delete(m.clearedFields, clientapp.FieldBackchannelLogoutURI)
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (m *ClientAppMutation) SetFrontchannelLogoutURI(s string) {
+	m.frontchannel_logout_uri = &s
+}
+
+// FrontchannelLogoutURI returns the value of the "frontchannel_logout_uri" field in the mutation.
+func (m *ClientAppMutation) FrontchannelLogoutURI() (r string, exists bool) {
+	v := m.frontchannel_logout_uri
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFrontchannelLogoutURI returns the old "frontchannel_logout_uri" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldFrontchannelLogoutURI(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFrontchannelLogoutURI is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFrontchannelLogoutURI requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFrontchannelLogoutURI: %w", err)
+	}
+	return oldValue.FrontchannelLogoutURI, nil
+}
+
+// ClearFrontchannelLogoutURI clears the value of the "frontchannel_logout_uri" field.
+func (m *ClientAppMutation) ClearFrontchannelLogoutURI() {
+	m.frontchannel_logout_uri = nil
+	m.clearedFields[clientapp.FieldFrontchannelLogoutURI] = struct{}{}
+}
+
+// FrontchannelLogoutURICleared returns if the "frontchannel_logout_uri" field was cleared in this mutation.
+func (m *ClientAppMutation) FrontchannelLogoutURICleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldFrontchannelLogoutURI]
+	return ok
+}
+
+// ResetFrontchannelLogoutURI resets all changes to the "frontchannel_logout_uri" field.
+func (m *ClientAppMutation) ResetFrontchannelLogoutURI() {
+	m.frontchannel_logout_uri = nil
+	delete(m.clearedFields, clientapp.FieldFrontchannelLogoutURI)
 }
 
 // SetAllowedGrantTypes sets the "allowed_grant_types" field.
@@ -6388,7 +6490,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 43)
+	fields := make([]string, 0, 45)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6433,6 +6535,12 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.web_origins != nil {
 		fields = append(fields, clientapp.FieldWebOrigins)
+	}
+	if m.backchannel_logout_uri != nil {
+		fields = append(fields, clientapp.FieldBackchannelLogoutURI)
+	}
+	if m.frontchannel_logout_uri != nil {
+		fields = append(fields, clientapp.FieldFrontchannelLogoutURI)
 	}
 	if m.allowed_grant_types != nil {
 		fields = append(fields, clientapp.FieldAllowedGrantTypes)
@@ -6556,6 +6664,10 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.PostLogoutRedirectUris()
 	case clientapp.FieldWebOrigins:
 		return m.WebOrigins()
+	case clientapp.FieldBackchannelLogoutURI:
+		return m.BackchannelLogoutURI()
+	case clientapp.FieldFrontchannelLogoutURI:
+		return m.FrontchannelLogoutURI()
 	case clientapp.FieldAllowedGrantTypes:
 		return m.AllowedGrantTypes()
 	case clientapp.FieldAllowedScopes:
@@ -6651,6 +6763,10 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldPostLogoutRedirectUris(ctx)
 	case clientapp.FieldWebOrigins:
 		return m.OldWebOrigins(ctx)
+	case clientapp.FieldBackchannelLogoutURI:
+		return m.OldBackchannelLogoutURI(ctx)
+	case clientapp.FieldFrontchannelLogoutURI:
+		return m.OldFrontchannelLogoutURI(ctx)
 	case clientapp.FieldAllowedGrantTypes:
 		return m.OldAllowedGrantTypes(ctx)
 	case clientapp.FieldAllowedScopes:
@@ -6820,6 +6936,20 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetWebOrigins(v)
+		return nil
+	case clientapp.FieldBackchannelLogoutURI:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBackchannelLogoutURI(v)
+		return nil
+	case clientapp.FieldFrontchannelLogoutURI:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFrontchannelLogoutURI(v)
 		return nil
 	case clientapp.FieldAllowedGrantTypes:
 		v, ok := value.([]string)
@@ -7146,6 +7276,12 @@ func (m *ClientAppMutation) ClearedFields() []string {
 	if m.FieldCleared(clientapp.FieldWebOrigins) {
 		fields = append(fields, clientapp.FieldWebOrigins)
 	}
+	if m.FieldCleared(clientapp.FieldBackchannelLogoutURI) {
+		fields = append(fields, clientapp.FieldBackchannelLogoutURI)
+	}
+	if m.FieldCleared(clientapp.FieldFrontchannelLogoutURI) {
+		fields = append(fields, clientapp.FieldFrontchannelLogoutURI)
+	}
 	if m.FieldCleared(clientapp.FieldAllowedGrantTypes) {
 		fields = append(fields, clientapp.FieldAllowedGrantTypes)
 	}
@@ -7237,6 +7373,12 @@ func (m *ClientAppMutation) ClearField(name string) error {
 		return nil
 	case clientapp.FieldWebOrigins:
 		m.ClearWebOrigins()
+		return nil
+	case clientapp.FieldBackchannelLogoutURI:
+		m.ClearBackchannelLogoutURI()
+		return nil
+	case clientapp.FieldFrontchannelLogoutURI:
+		m.ClearFrontchannelLogoutURI()
 		return nil
 	case clientapp.FieldAllowedGrantTypes:
 		m.ClearAllowedGrantTypes()
@@ -7344,6 +7486,12 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldWebOrigins:
 		m.ResetWebOrigins()
+		return nil
+	case clientapp.FieldBackchannelLogoutURI:
+		m.ResetBackchannelLogoutURI()
+		return nil
+	case clientapp.FieldFrontchannelLogoutURI:
+		m.ResetFrontchannelLogoutURI()
 		return nil
 	case clientapp.FieldAllowedGrantTypes:
 		m.ResetAllowedGrantTypes()
@@ -24386,6 +24534,974 @@ func (m *LoginAttemptMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *LoginAttemptMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown LoginAttempt edge %s", name)
+}
+
+// LogoutOutboxMutation represents an operation that mutates the LogoutOutbox nodes in the graph.
+type LogoutOutboxMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *string
+	realm_id        *string
+	client_ref_id   *string
+	session_id      *string
+	subject         *string
+	attempts        *int
+	addattempts     *int
+	next_attempt_at *time.Time
+	deadline        *time.Time
+	locked_until    *time.Time
+	claim           *string
+	last_error      *string
+	created_at      *time.Time
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*LogoutOutbox, error)
+	predicates      []predicate.LogoutOutbox
+}
+
+var _ ent.Mutation = (*LogoutOutboxMutation)(nil)
+
+// logoutoutboxOption allows management of the mutation configuration using functional options.
+type logoutoutboxOption func(*LogoutOutboxMutation)
+
+// newLogoutOutboxMutation creates new mutation for the LogoutOutbox entity.
+func newLogoutOutboxMutation(c config, op Op, opts ...logoutoutboxOption) *LogoutOutboxMutation {
+	m := &LogoutOutboxMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeLogoutOutbox,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withLogoutOutboxID sets the ID field of the mutation.
+func withLogoutOutboxID(id string) logoutoutboxOption {
+	return func(m *LogoutOutboxMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *LogoutOutbox
+		)
+		m.oldValue = func(ctx context.Context) (*LogoutOutbox, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().LogoutOutbox.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withLogoutOutbox sets the old LogoutOutbox of the mutation.
+func withLogoutOutbox(node *LogoutOutbox) logoutoutboxOption {
+	return func(m *LogoutOutboxMutation) {
+		m.oldValue = func(context.Context) (*LogoutOutbox, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m LogoutOutboxMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m LogoutOutboxMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of LogoutOutbox entities.
+func (m *LogoutOutboxMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *LogoutOutboxMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *LogoutOutboxMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().LogoutOutbox.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetRealmID sets the "realm_id" field.
+func (m *LogoutOutboxMutation) SetRealmID(s string) {
+	m.realm_id = &s
+}
+
+// RealmID returns the value of the "realm_id" field in the mutation.
+func (m *LogoutOutboxMutation) RealmID() (r string, exists bool) {
+	v := m.realm_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRealmID returns the old "realm_id" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldRealmID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRealmID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRealmID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRealmID: %w", err)
+	}
+	return oldValue.RealmID, nil
+}
+
+// ResetRealmID resets all changes to the "realm_id" field.
+func (m *LogoutOutboxMutation) ResetRealmID() {
+	m.realm_id = nil
+}
+
+// SetClientRefID sets the "client_ref_id" field.
+func (m *LogoutOutboxMutation) SetClientRefID(s string) {
+	m.client_ref_id = &s
+}
+
+// ClientRefID returns the value of the "client_ref_id" field in the mutation.
+func (m *LogoutOutboxMutation) ClientRefID() (r string, exists bool) {
+	v := m.client_ref_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClientRefID returns the old "client_ref_id" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldClientRefID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClientRefID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClientRefID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClientRefID: %w", err)
+	}
+	return oldValue.ClientRefID, nil
+}
+
+// ResetClientRefID resets all changes to the "client_ref_id" field.
+func (m *LogoutOutboxMutation) ResetClientRefID() {
+	m.client_ref_id = nil
+}
+
+// SetSessionID sets the "session_id" field.
+func (m *LogoutOutboxMutation) SetSessionID(s string) {
+	m.session_id = &s
+}
+
+// SessionID returns the value of the "session_id" field in the mutation.
+func (m *LogoutOutboxMutation) SessionID() (r string, exists bool) {
+	v := m.session_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionID returns the old "session_id" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldSessionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
+	}
+	return oldValue.SessionID, nil
+}
+
+// ResetSessionID resets all changes to the "session_id" field.
+func (m *LogoutOutboxMutation) ResetSessionID() {
+	m.session_id = nil
+}
+
+// SetSubject sets the "subject" field.
+func (m *LogoutOutboxMutation) SetSubject(s string) {
+	m.subject = &s
+}
+
+// Subject returns the value of the "subject" field in the mutation.
+func (m *LogoutOutboxMutation) Subject() (r string, exists bool) {
+	v := m.subject
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubject returns the old "subject" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldSubject(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubject is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubject requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubject: %w", err)
+	}
+	return oldValue.Subject, nil
+}
+
+// ResetSubject resets all changes to the "subject" field.
+func (m *LogoutOutboxMutation) ResetSubject() {
+	m.subject = nil
+}
+
+// SetAttempts sets the "attempts" field.
+func (m *LogoutOutboxMutation) SetAttempts(i int) {
+	m.attempts = &i
+	m.addattempts = nil
+}
+
+// Attempts returns the value of the "attempts" field in the mutation.
+func (m *LogoutOutboxMutation) Attempts() (r int, exists bool) {
+	v := m.attempts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttempts returns the old "attempts" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldAttempts(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttempts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttempts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttempts: %w", err)
+	}
+	return oldValue.Attempts, nil
+}
+
+// AddAttempts adds i to the "attempts" field.
+func (m *LogoutOutboxMutation) AddAttempts(i int) {
+	if m.addattempts != nil {
+		*m.addattempts += i
+	} else {
+		m.addattempts = &i
+	}
+}
+
+// AddedAttempts returns the value that was added to the "attempts" field in this mutation.
+func (m *LogoutOutboxMutation) AddedAttempts() (r int, exists bool) {
+	v := m.addattempts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttempts resets all changes to the "attempts" field.
+func (m *LogoutOutboxMutation) ResetAttempts() {
+	m.attempts = nil
+	m.addattempts = nil
+}
+
+// SetNextAttemptAt sets the "next_attempt_at" field.
+func (m *LogoutOutboxMutation) SetNextAttemptAt(t time.Time) {
+	m.next_attempt_at = &t
+}
+
+// NextAttemptAt returns the value of the "next_attempt_at" field in the mutation.
+func (m *LogoutOutboxMutation) NextAttemptAt() (r time.Time, exists bool) {
+	v := m.next_attempt_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNextAttemptAt returns the old "next_attempt_at" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldNextAttemptAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNextAttemptAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNextAttemptAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNextAttemptAt: %w", err)
+	}
+	return oldValue.NextAttemptAt, nil
+}
+
+// ResetNextAttemptAt resets all changes to the "next_attempt_at" field.
+func (m *LogoutOutboxMutation) ResetNextAttemptAt() {
+	m.next_attempt_at = nil
+}
+
+// SetDeadline sets the "deadline" field.
+func (m *LogoutOutboxMutation) SetDeadline(t time.Time) {
+	m.deadline = &t
+}
+
+// Deadline returns the value of the "deadline" field in the mutation.
+func (m *LogoutOutboxMutation) Deadline() (r time.Time, exists bool) {
+	v := m.deadline
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeadline returns the old "deadline" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldDeadline(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeadline is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeadline requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeadline: %w", err)
+	}
+	return oldValue.Deadline, nil
+}
+
+// ResetDeadline resets all changes to the "deadline" field.
+func (m *LogoutOutboxMutation) ResetDeadline() {
+	m.deadline = nil
+}
+
+// SetLockedUntil sets the "locked_until" field.
+func (m *LogoutOutboxMutation) SetLockedUntil(t time.Time) {
+	m.locked_until = &t
+}
+
+// LockedUntil returns the value of the "locked_until" field in the mutation.
+func (m *LogoutOutboxMutation) LockedUntil() (r time.Time, exists bool) {
+	v := m.locked_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLockedUntil returns the old "locked_until" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldLockedUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLockedUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLockedUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLockedUntil: %w", err)
+	}
+	return oldValue.LockedUntil, nil
+}
+
+// ClearLockedUntil clears the value of the "locked_until" field.
+func (m *LogoutOutboxMutation) ClearLockedUntil() {
+	m.locked_until = nil
+	m.clearedFields[logoutoutbox.FieldLockedUntil] = struct{}{}
+}
+
+// LockedUntilCleared returns if the "locked_until" field was cleared in this mutation.
+func (m *LogoutOutboxMutation) LockedUntilCleared() bool {
+	_, ok := m.clearedFields[logoutoutbox.FieldLockedUntil]
+	return ok
+}
+
+// ResetLockedUntil resets all changes to the "locked_until" field.
+func (m *LogoutOutboxMutation) ResetLockedUntil() {
+	m.locked_until = nil
+	delete(m.clearedFields, logoutoutbox.FieldLockedUntil)
+}
+
+// SetClaim sets the "claim" field.
+func (m *LogoutOutboxMutation) SetClaim(s string) {
+	m.claim = &s
+}
+
+// Claim returns the value of the "claim" field in the mutation.
+func (m *LogoutOutboxMutation) Claim() (r string, exists bool) {
+	v := m.claim
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaim returns the old "claim" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldClaim(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaim is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaim requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaim: %w", err)
+	}
+	return oldValue.Claim, nil
+}
+
+// ClearClaim clears the value of the "claim" field.
+func (m *LogoutOutboxMutation) ClearClaim() {
+	m.claim = nil
+	m.clearedFields[logoutoutbox.FieldClaim] = struct{}{}
+}
+
+// ClaimCleared returns if the "claim" field was cleared in this mutation.
+func (m *LogoutOutboxMutation) ClaimCleared() bool {
+	_, ok := m.clearedFields[logoutoutbox.FieldClaim]
+	return ok
+}
+
+// ResetClaim resets all changes to the "claim" field.
+func (m *LogoutOutboxMutation) ResetClaim() {
+	m.claim = nil
+	delete(m.clearedFields, logoutoutbox.FieldClaim)
+}
+
+// SetLastError sets the "last_error" field.
+func (m *LogoutOutboxMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *LogoutOutboxMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ClearLastError clears the value of the "last_error" field.
+func (m *LogoutOutboxMutation) ClearLastError() {
+	m.last_error = nil
+	m.clearedFields[logoutoutbox.FieldLastError] = struct{}{}
+}
+
+// LastErrorCleared returns if the "last_error" field was cleared in this mutation.
+func (m *LogoutOutboxMutation) LastErrorCleared() bool {
+	_, ok := m.clearedFields[logoutoutbox.FieldLastError]
+	return ok
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *LogoutOutboxMutation) ResetLastError() {
+	m.last_error = nil
+	delete(m.clearedFields, logoutoutbox.FieldLastError)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *LogoutOutboxMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *LogoutOutboxMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the LogoutOutbox entity.
+// If the LogoutOutbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LogoutOutboxMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *LogoutOutboxMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the LogoutOutboxMutation builder.
+func (m *LogoutOutboxMutation) Where(ps ...predicate.LogoutOutbox) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the LogoutOutboxMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *LogoutOutboxMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.LogoutOutbox, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *LogoutOutboxMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *LogoutOutboxMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (LogoutOutbox).
+func (m *LogoutOutboxMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *LogoutOutboxMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.realm_id != nil {
+		fields = append(fields, logoutoutbox.FieldRealmID)
+	}
+	if m.client_ref_id != nil {
+		fields = append(fields, logoutoutbox.FieldClientRefID)
+	}
+	if m.session_id != nil {
+		fields = append(fields, logoutoutbox.FieldSessionID)
+	}
+	if m.subject != nil {
+		fields = append(fields, logoutoutbox.FieldSubject)
+	}
+	if m.attempts != nil {
+		fields = append(fields, logoutoutbox.FieldAttempts)
+	}
+	if m.next_attempt_at != nil {
+		fields = append(fields, logoutoutbox.FieldNextAttemptAt)
+	}
+	if m.deadline != nil {
+		fields = append(fields, logoutoutbox.FieldDeadline)
+	}
+	if m.locked_until != nil {
+		fields = append(fields, logoutoutbox.FieldLockedUntil)
+	}
+	if m.claim != nil {
+		fields = append(fields, logoutoutbox.FieldClaim)
+	}
+	if m.last_error != nil {
+		fields = append(fields, logoutoutbox.FieldLastError)
+	}
+	if m.created_at != nil {
+		fields = append(fields, logoutoutbox.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *LogoutOutboxMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case logoutoutbox.FieldRealmID:
+		return m.RealmID()
+	case logoutoutbox.FieldClientRefID:
+		return m.ClientRefID()
+	case logoutoutbox.FieldSessionID:
+		return m.SessionID()
+	case logoutoutbox.FieldSubject:
+		return m.Subject()
+	case logoutoutbox.FieldAttempts:
+		return m.Attempts()
+	case logoutoutbox.FieldNextAttemptAt:
+		return m.NextAttemptAt()
+	case logoutoutbox.FieldDeadline:
+		return m.Deadline()
+	case logoutoutbox.FieldLockedUntil:
+		return m.LockedUntil()
+	case logoutoutbox.FieldClaim:
+		return m.Claim()
+	case logoutoutbox.FieldLastError:
+		return m.LastError()
+	case logoutoutbox.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *LogoutOutboxMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case logoutoutbox.FieldRealmID:
+		return m.OldRealmID(ctx)
+	case logoutoutbox.FieldClientRefID:
+		return m.OldClientRefID(ctx)
+	case logoutoutbox.FieldSessionID:
+		return m.OldSessionID(ctx)
+	case logoutoutbox.FieldSubject:
+		return m.OldSubject(ctx)
+	case logoutoutbox.FieldAttempts:
+		return m.OldAttempts(ctx)
+	case logoutoutbox.FieldNextAttemptAt:
+		return m.OldNextAttemptAt(ctx)
+	case logoutoutbox.FieldDeadline:
+		return m.OldDeadline(ctx)
+	case logoutoutbox.FieldLockedUntil:
+		return m.OldLockedUntil(ctx)
+	case logoutoutbox.FieldClaim:
+		return m.OldClaim(ctx)
+	case logoutoutbox.FieldLastError:
+		return m.OldLastError(ctx)
+	case logoutoutbox.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown LogoutOutbox field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LogoutOutboxMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case logoutoutbox.FieldRealmID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRealmID(v)
+		return nil
+	case logoutoutbox.FieldClientRefID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClientRefID(v)
+		return nil
+	case logoutoutbox.FieldSessionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionID(v)
+		return nil
+	case logoutoutbox.FieldSubject:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubject(v)
+		return nil
+	case logoutoutbox.FieldAttempts:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttempts(v)
+		return nil
+	case logoutoutbox.FieldNextAttemptAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNextAttemptAt(v)
+		return nil
+	case logoutoutbox.FieldDeadline:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeadline(v)
+		return nil
+	case logoutoutbox.FieldLockedUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLockedUntil(v)
+		return nil
+	case logoutoutbox.FieldClaim:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaim(v)
+		return nil
+	case logoutoutbox.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case logoutoutbox.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown LogoutOutbox field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *LogoutOutboxMutation) AddedFields() []string {
+	var fields []string
+	if m.addattempts != nil {
+		fields = append(fields, logoutoutbox.FieldAttempts)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *LogoutOutboxMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case logoutoutbox.FieldAttempts:
+		return m.AddedAttempts()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LogoutOutboxMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case logoutoutbox.FieldAttempts:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttempts(v)
+		return nil
+	}
+	return fmt.Errorf("unknown LogoutOutbox numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *LogoutOutboxMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(logoutoutbox.FieldLockedUntil) {
+		fields = append(fields, logoutoutbox.FieldLockedUntil)
+	}
+	if m.FieldCleared(logoutoutbox.FieldClaim) {
+		fields = append(fields, logoutoutbox.FieldClaim)
+	}
+	if m.FieldCleared(logoutoutbox.FieldLastError) {
+		fields = append(fields, logoutoutbox.FieldLastError)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *LogoutOutboxMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *LogoutOutboxMutation) ClearField(name string) error {
+	switch name {
+	case logoutoutbox.FieldLockedUntil:
+		m.ClearLockedUntil()
+		return nil
+	case logoutoutbox.FieldClaim:
+		m.ClearClaim()
+		return nil
+	case logoutoutbox.FieldLastError:
+		m.ClearLastError()
+		return nil
+	}
+	return fmt.Errorf("unknown LogoutOutbox nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *LogoutOutboxMutation) ResetField(name string) error {
+	switch name {
+	case logoutoutbox.FieldRealmID:
+		m.ResetRealmID()
+		return nil
+	case logoutoutbox.FieldClientRefID:
+		m.ResetClientRefID()
+		return nil
+	case logoutoutbox.FieldSessionID:
+		m.ResetSessionID()
+		return nil
+	case logoutoutbox.FieldSubject:
+		m.ResetSubject()
+		return nil
+	case logoutoutbox.FieldAttempts:
+		m.ResetAttempts()
+		return nil
+	case logoutoutbox.FieldNextAttemptAt:
+		m.ResetNextAttemptAt()
+		return nil
+	case logoutoutbox.FieldDeadline:
+		m.ResetDeadline()
+		return nil
+	case logoutoutbox.FieldLockedUntil:
+		m.ResetLockedUntil()
+		return nil
+	case logoutoutbox.FieldClaim:
+		m.ResetClaim()
+		return nil
+	case logoutoutbox.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case logoutoutbox.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown LogoutOutbox field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *LogoutOutboxMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *LogoutOutboxMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *LogoutOutboxMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *LogoutOutboxMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *LogoutOutboxMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *LogoutOutboxMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *LogoutOutboxMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown LogoutOutbox unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *LogoutOutboxMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown LogoutOutbox edge %s", name)
 }
 
 // MfaBackupCodeMutation represents an operation that mutates the MfaBackupCode nodes in the graph.
