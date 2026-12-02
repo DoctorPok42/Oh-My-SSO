@@ -269,7 +269,12 @@ func (s *IdentityCoreService) assertableUser(ctx context.Context, userID string)
 	return user, nil
 }
 
-func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessionID, clientRef string, requestedScopes []string) (*core.IdentityAssertion, error) {
+func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessionID, clientRef string, requestedScopes []string, opts ...core.AssertionOption) (*core.IdentityAssertion, error) {
+	var o core.AssertionOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	// 1. The session must still be valid.
 	sess, err := s.sessions.GetActive(ctx, sessionID)
 	if err != nil {
@@ -296,9 +301,12 @@ func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessio
 	}
 
 	if s.mfa != nil {
-		if err := s.mfa.CheckClientAccess(ctx, sess, user, client); err != nil {
+		if err := s.mfa.CheckClientAccess(ctx, sess, user, client, o.RequireMFA); err != nil {
 			return nil, err
 		}
+	} else if o.RequireMFA {
+		// Fail closed: a second factor was asked for and none can be checked.
+		return nil, core.ErrMFANotImplemented
 	}
 
 	subject, err := s.subjectFor(ctx, user, client)

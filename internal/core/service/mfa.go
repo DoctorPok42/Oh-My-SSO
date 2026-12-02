@@ -657,11 +657,17 @@ func (s *MFAService) CheckStepUpFor(ctx context.Context, sess *domain.Session, u
 }
 
 // CheckClientAccess enforces the MFA policy before an assertion is issued
-// for a client. It returns nil or a *core.MFARequiredError.
-func (s *MFAService) CheckClientAccess(ctx context.Context, sess *domain.Session, user *domain.User, client *domain.ClientApp) error {
+// for a client. It returns nil or a *core.MFARequiredError. requested: the
+// application itself asked for a second factor (OIDC acr_values), which
+// makes it required whatever the policies say; their allowed methods still
+// apply.
+func (s *MFAService) CheckClientAccess(ctx context.Context, sess *domain.Session, user *domain.User, client *domain.ClientApp, requested bool) error {
 	req, err := s.policy.Requirement(ctx, user, client)
 	if err != nil {
 		return err
+	}
+	if requested {
+		req.Required = true
 	}
 	if !req.Required {
 		return nil

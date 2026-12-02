@@ -79,7 +79,7 @@ type Adapter struct {
 var (
 	supportedScopes = []string{scopeOpenID, scopeProfile, scopeEmail, scopeOfflineAccess}
 	supportedClaims = []string{
-		"iss", "sub", "aud", "exp", "iat", "auth_time", "nonce", "amr", "azp", "sid", "at_hash",
+		"iss", "sub", "aud", "exp", "iat", "auth_time", "nonce", "acr", "amr", "azp", "sid", "at_hash",
 		"preferred_username", "name", "given_name", "family_name", "middle_name", "nickname",
 		"profile", "picture", "website", "gender", "birthdate", "zoneinfo", "locale", "updated_at",
 		"email", "email_verified",
@@ -174,7 +174,7 @@ func (a *Adapter) routes() http.Handler {
 	r.Get("/oidc/logout/confirm", a.handleLogoutConfirmPage)
 	r.Post("/oidc/logout/confirm", a.handleLogoutConfirm)
 	r.Get("/oidc/assets/{file}", handleAsset)
-	r.With(a.bindBrowser, readResources).Handle("/oidc/authorize", a.provider)
+	r.With(a.bindBrowser, readResources, readClaimsParam).Handle("/oidc/authorize", a.provider)
 	r.With(a.clientAssertion, readResources).Handle("/oidc/token", a.provider)
 	r.With(a.clientAssertion).Handle("/oidc/introspect", a.provider)
 	r.With(a.clientAssertion).Handle("/oidc/revoke", a.provider)
@@ -266,6 +266,8 @@ func (a *Adapter) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 	d.UILocalesSupported = nil
 	d.ScopesSupported = supportedScopes
 	d.ClaimsSupported = supportedClaims
+	d.ACRValuesSupported = acrValuesSupported
+	d.ClaimsParameterSupported = true
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "public, max-age=300")

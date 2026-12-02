@@ -65,6 +65,12 @@ type authRequest struct {
 	BrowserHash         string    `json:"bh"`            // SHA-256 of the browser binding cookie
 	CreatedAt           time.Time `json:"cat"`
 
+	// What the application asked of the login: a second factor (acr_values
+	// or an "acr" claim request, see requiresMFA), and claims in the
+	// id_token by the "claims" parameter, "acr" aside.
+	RequireMFA    bool     `json:"rmfa,omitempty"`
+	IDTokenClaims []string `json:"itc,omitempty"`
+
 	// Set by the login page once the user is authenticated and allowed.
 	Authenticated bool      `json:"done,omitempty"`
 	SessionID     string    `json:"sid,omitempty"`
@@ -114,7 +120,7 @@ var (
 )
 
 func (a *authRequest) GetID() string         { return a.ID }
-func (a *authRequest) GetACR() string        { return "" }
+func (a *authRequest) GetACR() string        { return acrFor(a.AMR) }
 func (a *authRequest) GetAMR() []string      { return a.AMR }
 func (a *authRequest) GetAudience() []string { return a.issued.audience(a.ClientID) }
 func (a *authRequest) GetAuthTime() time.Time {
@@ -137,6 +143,14 @@ func (a *authRequest) GetSubject() string                 { return a.Subject }
 func (a *authRequest) Done() bool                         { return a.Authenticated }
 
 func (a *authRequest) hasPrompt(p string) bool { return slices.Contains(a.Prompt, p) }
+
+// assertionOptions: what the application asked of the login, for the core.
+func (a *authRequest) assertionOptions() []core.AssertionOption {
+	if a.RequireMFA {
+		return []core.AssertionOption{core.RequireMFA()}
+	}
+	return nil
+}
 
 // refreshRequest is a validated refresh_token grant (op.RefreshTokenRequest).
 type refreshRequest struct {
@@ -228,7 +242,7 @@ func (a *Adapter) assertionFor(ctx context.Context, ar *authRequest) (*core.Iden
 	if pc.App.ID != ar.ClientRef {
 		return nil, nil, oidc.ErrInvalidGrant()
 	}
-	as, err := a.core.IssueIdentityAssertion(ctx, ar.SessionID, ar.ClientRef, ar.Scopes)
+	as, err := a.core.IssueIdentityAssertion(ctx, ar.SessionID, ar.ClientRef, ar.Scopes, ar.assertionOptions()...)
 	if err != nil {
 		return nil, nil, toTokenError(err)
 	}
