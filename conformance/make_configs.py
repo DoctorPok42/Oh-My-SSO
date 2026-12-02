@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Writes the conformance suite's test plan configurations (conformance/run.sh).
 
-Usage: make_configs.py <out-dir>, with on stdin the JSON that run.sh builds:
+Usage: make_configs.py, with on stdin the JSON that run.sh builds:
 {"password": "...", "secrets": {"conformance-1": "...", ...}}.
-Prints one line per plan: "<plan name with variants> <config file>".
+Writes to .configs/ (no path is taken from the command line, nothing is
+written elsewhere). Prints one line per plan: "<plan name with variants> <config file>".
 """
 
 import json
@@ -13,6 +14,7 @@ import sys
 SUITE = "https://localhost.emobix.co.uk:8443"
 ISSUER = "https://omso.test/r/conformance"
 USER = "conformance"
+OUT_DIR = ".configs"  # next to this script, git-ignored: the files hold secrets
 
 # One alias per plan: they can run side by side, and each client registers
 # the URLs of the aliases it is used with (run.sh).
@@ -144,14 +146,9 @@ def overrides(password):
 
 
 def main():
-    # The configs go under the current directory (conformance/), nowhere else.
-    root = os.path.realpath(os.getcwd())
-    out = os.path.realpath(sys.argv[1])
-    if os.path.commonpath([root, out]) != root:
-        sys.exit(f"make_configs.py: {sys.argv[1]} is outside {root}")
     data = json.load(sys.stdin)
     secrets = data["secrets"]
-    os.makedirs(out, exist_ok=True)
+    os.makedirs(OUT_DIR, exist_ok=True)
     for plan, alias, client in PLANS:
         cfg = {
             "alias": alias,
@@ -165,7 +162,7 @@ def main():
             # Tests do not depend on how pages look: faster.
             "options": {"browsercontrol_css_enable": False},
         }
-        path = os.path.join(out, f"{alias}.json")
+        path = os.path.join(OUT_DIR, f"{alias}.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
         print(f"{plan} {path}")

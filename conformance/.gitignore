@@ -1,6 +1,7 @@
 # Made by run.sh: a throwaway CA, the suite's scripts, the ES5 login
 # scripts, the results.
 /.certs/
+/.configs/
 /.es5/
 /.suite/
 /results/

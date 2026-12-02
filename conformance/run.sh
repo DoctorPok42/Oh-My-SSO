@@ -128,7 +128,7 @@ mkdir -p "$RESULTS"
 plans=()
 while read -r plan config; do
   case "$(basename "$config")" in *"$FILTER"*) plans+=("$plan" "$config") ;; esac
-done < <(python3 make_configs.py "$RESULTS/configs" <<<"{\"password\": \"$PASSWORD\", \"secrets\": $SECRETS}")
+done < <(python3 make_configs.py <<<"{\"password\": \"$PASSWORD\", \"secrets\": $SECRETS}")
 
 log "waiting for the suite"
 wait_suite
