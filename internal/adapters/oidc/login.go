@@ -146,7 +146,7 @@ func (a *Adapter) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	as, err := a.core.IssueIdentityAssertion(ctx, sess.ID, pc.App.ID, ar.Scopes)
+	as, err := a.core.IssueIdentityAssertion(ctx, sess.ID, pc.App.ID, ar.Scopes, ar.assertionOptions()...)
 	var mfaErr *core.MFARequiredError
 	switch {
 	case err == nil:

@@ -733,6 +733,31 @@ func TestMFA_IdentityCoreEnforcesClientPolicy(t *testing.T) {
 	require.False(t, ok)
 }
 
+func TestMFA_IdentityCoreHonoursRequestedMFA(t *testing.T) {
+	ctx := context.Background()
+	f := newMFAFixture(t)
+	sess := f.passwordSession(t, aliceID)
+
+	_, err := f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPlain, nil)
+	require.NoError(t, err, "no policy, nothing asked: a password is enough")
+
+	_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPlain, nil, core.RequireMFA())
+	var mfaErr *core.MFARequiredError
+	require.ErrorAs(t, err, &mfaErr, "the application asked for a second factor (acr_values)")
+	require.True(t, mfaErr.EnrollmentRequired, "alice has no factor yet")
+
+	secret, _ := f.enrollTOTP(t, aliceID)
+	_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPlain, nil, core.RequireMFA())
+	require.ErrorAs(t, err, &mfaErr)
+	require.False(t, mfaErr.EnrollmentRequired)
+
+	_, _, err = f.mfa.StepUp(ctx, sess, "totp", totpAt(t, secret, f.now), "", "")
+	require.NoError(t, err)
+	a, err := f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPlain, nil, core.RequireMFA())
+	require.NoError(t, err)
+	require.True(t, a.MFAVerified)
+}
+
 func TestMFA_FactorManagement(t *testing.T) {
 	ctx := context.Background()
 

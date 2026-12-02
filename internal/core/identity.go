@@ -210,6 +210,24 @@ func (e *MFARequiredError) Error() string {
 
 func (e *MFARequiredError) Unwrap() error { return ErrMFARequired }
 
+// AssertionOptions is what an application asked of the login, on top of
+// the realm's, the client's and the roles' MFA policies.
+type AssertionOptions struct {
+	// RequireMFA: the application demands a verified second factor for
+	// this login (OIDC acr_values), even when no policy does. The allowed
+	// methods stay those of the policies; the outcome is the same
+	// *MFARequiredError as a policy's.
+	RequireMFA bool
+}
+
+// AssertionOption sets one of the AssertionOptions.
+type AssertionOption func(*AssertionOptions)
+
+// RequireMFA makes IssueIdentityAssertion demand a verified second factor.
+func RequireMFA() AssertionOption {
+	return func(o *AssertionOptions) { o.RequireMFA = true }
+}
+
 // IdentityAssertion is the neutral "identity card" handed to adapters.
 //
 // Every field has an equivalent in both protocols, e.g.
@@ -431,8 +449,9 @@ type IdentityCore interface {
 	// IssueIdentityAssertion checks the session, the user's right to access
 	// the client, active timeouts and the MFA policy (*MFARequiredError),
 	// then builds the neutral assertion.
-	// An empty requestedScopes means "all effective scopes".
-	IssueIdentityAssertion(ctx context.Context, sessionID, clientRef string, requestedScopes []string) (*IdentityAssertion, error)
+	// An empty requestedScopes means "all effective scopes". opts add what
+	// the application itself asked of the login (RequireMFA).
+	IssueIdentityAssertion(ctx context.Context, sessionID, clientRef string, requestedScopes []string, opts ...AssertionOption) (*IdentityAssertion, error)
 
 	CheckConsent(ctx context.Context, c ConsentCheck) (*ConsentDecision, error)
 	// GrantConsent stores the approval for the session's user: the new

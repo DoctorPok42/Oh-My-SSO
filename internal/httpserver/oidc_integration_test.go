@@ -927,6 +927,16 @@ func TestOIDC_Integration_MFA(t *testing.T) {
 	// An older session, opened before alice had any factor (for the step-up).
 	old := e.newBrowser(t)
 	e.loginAndGetCode(t, old, web, "alice", pkce())
+	// Another one for acr_values (step 5). Once she has a factor, every
+	// password login asks for it: only a session opened before stays at a
+	// single factor, which the id_token says (acr = REFEDS SFA).
+	const sfa, mfa = "https://refeds.org/profile/sfa", "https://refeds.org/profile/mfa"
+	sfaOnly := e.newBrowser(t)
+	sfaVerifier := oauth2.GenerateVerifier()
+	sfaTok, err := web.Exchange(e.ctx(),
+		e.loginAndGetCode(t, sfaOnly, web, "alice", oauth2.S256ChallengeOption(sfaVerifier)), oauth2.VerifierOption(sfaVerifier))
+	require.NoError(t, err)
+	require.Equal(t, sfa, e.verifyJWT(t, sfaTok.Extra("id_token").(string))["acr"])
 
 	// 1. payroll requires MFA and alice has no factor: the page asks her to
 	// enroll one.
@@ -979,4 +989,30 @@ func TestOIDC_Integration_MFA(t *testing.T) {
 	status, out = old.postJSON(e.realmURL+"/auth/step-up", map[string]string{"method": "totp", "code": e.totpCode(t, secret)})
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	codeFromRedirect(t, old.get(loginURL), payrollRedirectURI, "s3")
+
+	// 5. acr_values: web has no MFA policy, but asks for a second factor for
+	// one login. The single-factor session gets the step-up page (no new
+	// password), then acr = REFEDS MFA.
+	e.clock.Advance(30 * time.Second)
+	verifier = oauth2.GenerateVerifier()
+	acr := oauth2.SetAuthURLParam("acr_values", mfa)
+	resp, body = sfaOnly.page(web.AuthCodeURL("a1", oauth2.S256ChallengeOption(verifier), acr))
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Contains(t, body, `data-mode="stepup"`)
+	loginURL = resp.Request.URL.String()
+	require.Equal(t, "interaction_required",
+		errorFromRedirect(t, sfaOnly.get(web.AuthCodeURL("a2", pkce(), acr, oauth2.SetAuthURLParam("prompt", "none"))), webRedirectURI))
+	status, out = sfaOnly.postJSON(e.realmURL+"/auth/step-up", map[string]string{"method": "totp", "code": e.totpCode(t, secret)})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	code = codeFromRedirect(t, sfaOnly.get(loginURL), webRedirectURI, "a1")
+	tok, err = web.Exchange(e.ctx(), code, oauth2.VerifierOption(verifier))
+	require.NoError(t, err)
+	idToken = e.verifyJWT(t, tok.Extra("id_token").(string))
+	require.Equal(t, mfa, idToken["acr"])
+	require.Contains(t, idToken["amr"], "mfa")
+
+	// An essential acr the IdP does not know cannot be satisfied.
+	claims := oauth2.SetAuthURLParam("claims", `{"id_token":{"acr":{"essential":true,"values":["urn:example:gold"]}}}`)
+	require.Equal(t, "access_denied",
+		errorFromRedirect(t, sfaOnly.get(web.AuthCodeURL("a3", pkce(), claims)), webRedirectURI))
 }

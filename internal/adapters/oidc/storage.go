@@ -151,6 +151,14 @@ func (s *storage) CreateAuthRequest(ctx context.Context, req *oidc.AuthRequest, 
 	if err := checkAuthorizePolicy(pc, req); err != nil {
 		return nil, err
 	}
+	claims, err := parseClaimsParam(ctx)
+	if err != nil {
+		return nil, err
+	}
+	requireMFA, err := requiresMFA(req.ACRValues, claims)
+	if err != nil {
+		return nil, err
+	}
 	resources, err := s.a.core.CheckResources(ctx, pc.App.RealmID, pc.Scopes, resourcesFrom(ctx))
 	if errors.Is(err, core.ErrInvalidTarget) {
 		return nil, errInvalidTarget()
@@ -177,6 +185,8 @@ func (s *storage) CreateAuthRequest(ctx context.Context, req *oidc.AuthRequest, 
 		MaxAge:              req.MaxAge,
 		LoginHint:           req.LoginHint,
 		UILocales:           uiLocales(req.UILocales),
+		RequireMFA:          requireMFA,
+		IDTokenClaims:       idTokenClaimNames(claims),
 		BrowserHash:         browserHash,
 		CreatedAt:           s.a.now(),
 	}
@@ -469,7 +479,12 @@ func (s *storage) SetUserinfoFromRequest(ctx context.Context, info *oidc.UserInf
 		return err
 	}
 	info.Subject = as.Subject
-	for k, v := range buildClaims(ctx, as, pc, scopes, locIDToken, s.a.logger) {
+	claims := buildClaims(ctx, as, pc, scopes, locIDToken, s.a.logger)
+	if ar, ok := request.(*authRequest); ok && len(ar.IDTokenClaims) > 0 {
+		// The "claims" parameter: what /userinfo would disclose anyway.
+		addRequestedClaims(claims, buildClaims(ctx, as, pc, scopes, locUserinfo, s.a.logger), ar.IDTokenClaims)
+	}
+	for k, v := range claims {
 		info.AppendClaims(k, v)
 	}
 	// "sid" (OIDC Front-Channel Logout, section 3) lets the application ask
