@@ -8,7 +8,7 @@ set -eu
 cd /work
 if [ ! -d node_modules/@babel/preset-env ]; then
   npm init -y >/dev/null
-  npm install --silent --no-audit --no-fund @babel/core@7 @babel/cli@7 @babel/preset-env@7 whatwg-fetch@3
+  npm install --silent --no-audit --no-fund --ignore-scripts @babel/core@7 @babel/cli@7 @babel/preset-env@7 whatwg-fetch@3
 fi
 printf '{"presets": [["@babel/preset-env", {"targets": "ie 11", "modules": false}]]}\n' > babel.config.json
 for f in login.js password.js autopost.js frontchannel.js; do

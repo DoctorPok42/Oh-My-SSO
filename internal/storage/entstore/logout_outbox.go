@@ -28,21 +28,9 @@ func (r *entLogoutOutboxRepository) Enqueue(ctx context.Context, participants []
 	if len(participants) == 0 {
 		return 0, nil
 	}
-	refs := make([]string, 0, len(participants))
-	for _, p := range participants {
-		refs = append(refs, p.ClientRefID)
-	}
-	// Only the clients that can be told: one query for all of them.
-	clients, err := r.client.ClientApp.Query().
-		Where(clientapp.IDIn(refs...), clientapp.BackchannelLogoutURINEQ(""), clientapp.BackchannelLogoutURINotNil()).
-		Select(clientapp.FieldID, clientapp.FieldRealmID).
-		All(ctx)
+	realmOf, err := r.reachableClients(ctx, participants)
 	if err != nil {
-		return 0, fmt.Errorf("logout outbox: clients: %w", err)
-	}
-	realmOf := make(map[string]string, len(clients))
-	for _, c := range clients {
-		realmOf[c.ID] = c.RealmID
+		return 0, err
 	}
 	n := 0
 	for _, p := range participants {
@@ -50,38 +38,70 @@ func (r *entLogoutOutboxRepository) Enqueue(ctx context.Context, participants []
 		if !ok || p.SessionID == "" || p.Subject == "" {
 			continue
 		}
-		// A second pass over the same session (a revocation retried, two
-		// at once) adds nothing. Inside a revocation's transaction the
-		// session's row lock keeps another one out until it commits, so the
-		// unique index only catches two revocations outside a transaction:
-		// the loser's insert fails alone, it is not an error.
-		exists, err := r.client.LogoutOutbox.Query().
-			Where(logoutoutbox.SessionID(p.SessionID), logoutoutbox.ClientRefID(p.ClientRefID)).
-			Exist(ctx)
+		added, err := r.enqueueOne(ctx, realmID, p, now, deadline)
 		if err != nil {
-			return n, fmt.Errorf("logout outbox: %w", err)
+			return n, err
 		}
-		if exists {
-			continue
+		if added {
+			n++
 		}
-		err = r.client.LogoutOutbox.Create().
-			SetRealmID(realmID).
-			SetClientRefID(p.ClientRefID).
-			SetSessionID(p.SessionID).
-			SetSubject(p.Subject).
-			SetNextAttemptAt(now).
-			SetDeadline(deadline).
-			SetCreatedAt(now).
-			Exec(ctx)
-		if ent.IsConstraintError(err) {
-			continue
-		}
-		if err != nil {
-			return n, fmt.Errorf("logout outbox: %w", err)
-		}
-		n++
 	}
 	return n, nil
+}
+
+// reachableClients maps the id of each participant's client that has a
+// back-channel URI to its realm: one query for all of them.
+func (r *entLogoutOutboxRepository) reachableClients(ctx context.Context, participants []*domain.Token) (map[string]string, error) {
+	refs := make([]string, 0, len(participants))
+	for _, p := range participants {
+		refs = append(refs, p.ClientRefID)
+	}
+	clients, err := r.client.ClientApp.Query().
+		Where(clientapp.IDIn(refs...), clientapp.BackchannelLogoutURINEQ(""), clientapp.BackchannelLogoutURINotNil()).
+		Select(clientapp.FieldID, clientapp.FieldRealmID).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("logout outbox: clients: %w", err)
+	}
+	realmOf := make(map[string]string, len(clients))
+	for _, c := range clients {
+		realmOf[c.ID] = c.RealmID
+	}
+	return realmOf, nil
+}
+
+// enqueueOne adds the row of one participant unless it is already there.
+// A second pass over the same session (a revocation retried, two at once)
+// adds nothing. Inside a revocation's transaction the session's row lock
+// keeps another one out until it commits, so the unique index only catches
+// two revocations outside a transaction: the loser's insert fails alone, it
+// is not an error.
+func (r *entLogoutOutboxRepository) enqueueOne(ctx context.Context, realmID string, p *domain.Token, now, deadline time.Time) (bool, error) {
+	exists, err := r.client.LogoutOutbox.Query().
+		Where(logoutoutbox.SessionID(p.SessionID), logoutoutbox.ClientRefID(p.ClientRefID)).
+		Exist(ctx)
+	if err != nil {
+		return false, fmt.Errorf("logout outbox: %w", err)
+	}
+	if exists {
+		return false, nil
+	}
+	err = r.client.LogoutOutbox.Create().
+		SetRealmID(realmID).
+		SetClientRefID(p.ClientRefID).
+		SetSessionID(p.SessionID).
+		SetSubject(p.Subject).
+		SetNextAttemptAt(now).
+		SetDeadline(deadline).
+		SetCreatedAt(now).
+		Exec(ctx)
+	if ent.IsConstraintError(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("logout outbox: %w", err)
+	}
+	return true, nil
 }
 
 func (r *entLogoutOutboxRepository) Claim(ctx context.Context, now time.Time, lease time.Duration) (*domain.BackChannelLogout, error) {

@@ -28,8 +28,10 @@ const (
 	backChannelTimeout = 5 * time.Second
 	// logoutTokenLifetime: the spec recommends a short one (section 2.4);
 	// each attempt signs a new token.
-	logoutTokenLifetime    = 2 * time.Minute
-	backChannelLogoutEvent = "http://schemas.openid.net/event/backchannel-logout"
+	logoutTokenLifetime = 2 * time.Minute
+	// backChannelLogoutEvent is an identifier fixed by the spec (section 2.4),
+	// never a URL that is fetched: it must stay "http".
+	backChannelLogoutEvent = "http://schemas.openid.net/event/backchannel-logout" // NOSONAR
 )
 
 var _ core.BackChannelLogoutSender = (*Adapter)(nil)

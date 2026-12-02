@@ -144,7 +144,11 @@ def overrides(password):
 
 
 def main():
-    out = sys.argv[1]
+    # The configs go under the current directory (conformance/), nowhere else.
+    root = os.path.realpath(os.getcwd())
+    out = os.path.realpath(sys.argv[1])
+    if os.path.commonpath([root, out]) != root:
+        sys.exit(f"make_configs.py: {sys.argv[1]} is outside {root}")
     data = json.load(sys.stdin)
     secrets = data["secrets"]
     os.makedirs(out, exist_ok=True)

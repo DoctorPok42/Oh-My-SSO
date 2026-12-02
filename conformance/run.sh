@@ -20,16 +20,17 @@ log() { printf '\n== %s\n' "$*"; }
 
 # --- 1. Certificates: one CA, trusted by idp, for the suite and omso.test ---
 make_certs() {
-  [ -f .certs/omso.crt ] && return
+  [[ -f .certs/omso.crt ]] && return
   log "certificates (.certs/)"
   mkdir -p .certs
   openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=OMSO conformance CA" \
     -keyout .certs/ca.key -out .certs/ca.crt 2>/dev/null
   leaf() { # name san
-    openssl req -newkey rsa:2048 -nodes -subj "/CN=$1" -keyout ".certs/$1.key" -out ".certs/$1.csr" 2>/dev/null
-    printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\n' "$2" > ".certs/$1.ext"
-    openssl x509 -req -in ".certs/$1.csr" -CA .certs/ca.crt -CAkey .certs/ca.key -CAcreateserial \
-      -days 825 -extfile ".certs/$1.ext" -out ".certs/$1.crt" 2>/dev/null
+    local name="$1" san="$2"
+    openssl req -newkey rsa:2048 -nodes -subj "/CN=$name" -keyout ".certs/$name.key" -out ".certs/$name.csr" 2>/dev/null
+    printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\n' "$san" > ".certs/$name.ext"
+    openssl x509 -req -in ".certs/$name.csr" -CA .certs/ca.crt -CAkey .certs/ca.key -CAcreateserial \
+      -days 825 -extfile ".certs/$name.ext" -out ".certs/$name.crt" 2>/dev/null
   }
   leaf suite "DNS:localhost.emobix.co.uk,DNS:localhost"
   leaf omso "DNS:omso.test"
@@ -39,12 +40,14 @@ make_certs() {
 # --- 2. The suite's scripts (run-test-plan.py) and their Python packages ---
 fetch_suite_scripts() {
   local dir=".suite/${SUITE_VERSION}"
-  if [ ! -f "$dir/scripts/run-test-plan.py" ]; then
+  if [[ ! -f "$dir/scripts/run-test-plan.py" ]]; then
     log "conformance suite scripts ${SUITE_VERSION}"
     mkdir -p "$dir"
-    curl -fsSL "$SUITE_SRC" | tar xz -C "$dir" --strip-components=1 "conformance-suite-${SUITE_VERSION}/scripts"
+    # https only, also across redirects
+    curl -fsSL --proto '=https' --proto-redir '=https' "$SUITE_SRC" |
+      tar xz -C "$dir" --strip-components=1 "conformance-suite-${SUITE_VERSION}/scripts"
   fi
-  if [ ! -x .suite/venv/bin/python ]; then
+  if [[ ! -x .suite/venv/bin/python ]]; then
     python3 -m venv .suite/venv
     .suite/venv/bin/pip install -q -r "$dir/scripts/requirements.txt"
   fi
@@ -67,7 +70,7 @@ start_stack() {
   local id
   id="$("${COMPOSE[@]}" ps -q idp)"
   for _ in $(seq 1 90); do
-    [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ] && return
+    [[ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" == healthy ]] && return
     sleep 2
   done
   "${COMPOSE[@]}" logs idp | tail -30
@@ -91,12 +94,13 @@ seed() {
   common+=(--allow-role employees --scope profile,email,offline_access --no-pkce)
   SECRETS="{}"
   create() { # client_id [flags]
-    local out secret
-    out="$(idp oidc clients create --realm conformance --client-id "$1" --name "$1" "${common[@]}" "${@:2}")"
+    local id="$1" out secret
+    shift
+    out="$(idp oidc clients create --realm conformance --client-id "$id" --name "$id" "${common[@]}" "$@")"
     secret="$(sed -n 's/^client_secret: //p' <<<"$out")"
-    [ -n "$secret" ] || { echo "$out" >&2; exit 1; }
+    [[ -n "$secret" ]] || { echo "$out" >&2; exit 1; }
     SECRETS="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=sys.argv[3]; print(json.dumps(d))' \
-      "$SECRETS" "$1" "$secret")"
+      "$SECRETS" "$id" "$secret")"
   }
   create conformance-1
   create conformance-2
