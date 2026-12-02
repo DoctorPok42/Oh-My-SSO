@@ -527,7 +527,11 @@ func (s *MFAService) finishLogin(ctx context.Context, lc *openedChallenge, user 
 		RawToken: raw, Session: sess, User: user, Method: method,
 		Outcome: LoginAuthenticated, BackupCodesRemaining: -1,
 	}
-	s.applyLoginPolicy(ctx, out, lc, user, method, ip, ua, trust)
+	// The session exists: a policy that cannot be read leaves the outcome as
+	// it is, and a failure of the trusted-device box only costs the box.
+	if s.applyLoginPolicy(ctx, out, lc, user, method) && trust && !out.Requirement.Required && s.trusted != nil {
+		out.DeviceTrusted = s.trustDevice(ctx, user, lc.c.Device, ip, ua)
+	}
 	if method == domain.MfaMethodBackupCodes {
 		if sum, err := s.backupCodesSummary(ctx, user.ID); err == nil {
 			out.BackupCodesRemaining = sum.Remaining
@@ -537,25 +541,22 @@ func (s *MFAService) finishLogin(ctx context.Context, lc *openedChallenge, user 
 }
 
 // applyLoginPolicy fills the policy part of a finished login: the
-// requirement, whether the factor used still leaves an enrollment to do, and
-// the trusted-device box. The session exists already: a policy that cannot
-// be read leaves the outcome as it is.
-func (s *MFAService) applyLoginPolicy(ctx context.Context, out *VerifiedLogin, lc *openedChallenge, user *domain.User, method domain.MfaMethodType, ip, ua string, trust bool) {
+// requirement, and whether the factor used still leaves an enrollment to do.
+// false: the policy could not be read, out is untouched.
+func (s *MFAService) applyLoginPolicy(ctx context.Context, out *VerifiedLogin, lc *openedChallenge, user *domain.User, method domain.MfaMethodType) bool {
 	var client *domain.ClientApp
 	if lc.c.ClientRef != "" && s.clients != nil {
 		client, _ = s.clients.GetByID(ctx, lc.c.ClientRef)
 	}
 	req, err := s.policy.Requirement(ctx, user, client)
 	if err != nil {
-		return
+		return false
 	}
 	out.Requirement = req
 	if req.Required && !req.Allows(method) {
 		out.Outcome = LoginMFAEnrollmentRequired
 	}
-	if trust && !req.Required && s.trusted != nil {
-		out.DeviceTrusted = s.trustDevice(ctx, user, lc.c.Device, ip, ua)
-	}
+	return true
 }
 
 // trustDevice remembers the device. A failure only costs the box: it is
