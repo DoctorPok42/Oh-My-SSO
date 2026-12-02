@@ -53,6 +53,9 @@ type OIDCClientInput struct {
 	Public                 bool
 	RedirectURIs           []string
 	PostLogoutRedirectURIs []string
+	// WebOrigins: browser origins (CORS) allowed to read the client's
+	// responses. Empty: the origins of RedirectURIs.
+	WebOrigins []string
 	// Scopes the client may request: standard ones and names of existing
 	// ClientScopes of the realm. "openid" is always added.
 	Scopes []string
@@ -152,6 +155,7 @@ func (s *OIDCClientService) Create(ctx context.Context, in OIDCClientInput) (*do
 		ClientType:              &clientType,
 		RedirectURIs:            cfg.RedirectURIs,
 		PostLogoutRedirectURIs:  cfg.PostLogoutRedirectURIs,
+		WebOrigins:              cfg.WebOrigins,
 		AllowedGrantTypes:       cfg.GrantTypes,
 		AllowedScopes:           cfg.AllowedScopes,
 		TokenEndpointAuthMethod: &cfg.AuthMethod,
@@ -234,6 +238,7 @@ type NormalizedOIDCClient struct {
 	ClientID               string
 	RedirectURIs           []string
 	PostLogoutRedirectURIs []string
+	WebOrigins             []string // normalized: scheme://host[:port]
 	GrantTypes             []string
 	AllowedScopes          []string // every allowed scope name, standard + custom
 	CustomScopes           []string // the ones that need a ClientScope row
@@ -294,6 +299,14 @@ func NormalizeOIDCClient(in OIDCClientInput) (*NormalizedOIDCClient, error) {
 	}
 	if out.PostLogoutRedirectURIs == nil {
 		out.PostLogoutRedirectURIs = []string{}
+	}
+	out.WebOrigins = []string{}
+	for _, o := range in.WebOrigins {
+		norm, err := normalizeWebOrigin(strings.TrimSpace(o))
+		if err != nil {
+			return nil, bad(i18n.M("admin.error.web_origin_bad", "web origin \"{origin}\": {error}", "origin", o, "error", err))
+		}
+		out.WebOrigins = appendUnique(out.WebOrigins, norm)
 	}
 
 	out.AllowedScopes = []string{"openid"}
@@ -391,6 +404,28 @@ func validateRedirectURI(raw string, public bool) error {
 		}
 		return nil
 	}
+}
+
+// normalizeWebOrigin checks a CORS origin: the rules of a confidential
+// redirect URI (https, or http on loopback; no wildcard), and nothing after
+// the host and port. It returns it as a browser sends it.
+func normalizeWebOrigin(raw string) (string, error) {
+	if err := validateRedirectURI(raw, false); err != nil {
+		return "", err
+	}
+	u, _ := url.Parse(raw)
+	if (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.User != nil {
+		return "", errors.New("an origin is scheme://host[:port], without path, query or user")
+	}
+	// A browser sends an IDN host in its ASCII form: a Unicode one would never match.
+	if strings.ContainsFunc(u.Host, func(c rune) bool { return c > 0x7f }) {
+		return "", errors.New("use the ASCII (punycode, xn--) form of the host")
+	}
+	o, ok := domain.WebOriginOf(raw)
+	if !ok {
+		return "", errors.New("missing host")
+	}
+	return o, nil
 }
 
 func isLoopbackHost(h string) bool {

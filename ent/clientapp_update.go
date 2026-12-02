@@ -222,6 +222,24 @@ func (_u *ClientAppUpdate) ClearPostLogoutRedirectUris() *ClientAppUpdate {
 	return _u
 }
 
+// SetWebOrigins sets the "web_origins" field.
+func (_u *ClientAppUpdate) SetWebOrigins(v []string) *ClientAppUpdate {
+	_u.mutation.SetWebOrigins(v)
+	return _u
+}
+
+// AppendWebOrigins appends value to the "web_origins" field.
+func (_u *ClientAppUpdate) AppendWebOrigins(v []string) *ClientAppUpdate {
+	_u.mutation.AppendWebOrigins(v)
+	return _u
+}
+
+// ClearWebOrigins clears the value of the "web_origins" field.
+func (_u *ClientAppUpdate) ClearWebOrigins() *ClientAppUpdate {
+	_u.mutation.ClearWebOrigins()
+	return _u
+}
+
 // SetAllowedGrantTypes sets the "allowed_grant_types" field.
 func (_u *ClientAppUpdate) SetAllowedGrantTypes(v []string) *ClientAppUpdate {
 	_u.mutation.SetAllowedGrantTypes(v)
@@ -1212,6 +1230,17 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.PostLogoutRedirectUrisCleared() {
 		_spec.ClearField(clientapp.FieldPostLogoutRedirectUris, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.WebOrigins(); ok {
+		_spec.SetField(clientapp.FieldWebOrigins, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedWebOrigins(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, clientapp.FieldWebOrigins, value)
+		})
+	}
+	if _u.mutation.WebOriginsCleared() {
+		_spec.ClearField(clientapp.FieldWebOrigins, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.AllowedGrantTypes(); ok {
 		_spec.SetField(clientapp.FieldAllowedGrantTypes, field.TypeJSON, value)
 	}
@@ -2057,6 +2086,24 @@ func (_u *ClientAppUpdateOne) AppendPostLogoutRedirectUris(v []string) *ClientAp
 // ClearPostLogoutRedirectUris clears the value of the "post_logout_redirect_uris" field.
 func (_u *ClientAppUpdateOne) ClearPostLogoutRedirectUris() *ClientAppUpdateOne {
 	_u.mutation.ClearPostLogoutRedirectUris()
+	return _u
+}
+
+// SetWebOrigins sets the "web_origins" field.
+func (_u *ClientAppUpdateOne) SetWebOrigins(v []string) *ClientAppUpdateOne {
+	_u.mutation.SetWebOrigins(v)
+	return _u
+}
+
+// AppendWebOrigins appends value to the "web_origins" field.
+func (_u *ClientAppUpdateOne) AppendWebOrigins(v []string) *ClientAppUpdateOne {
+	_u.mutation.AppendWebOrigins(v)
+	return _u
+}
+
+// ClearWebOrigins clears the value of the "web_origins" field.
+func (_u *ClientAppUpdateOne) ClearWebOrigins() *ClientAppUpdateOne {
+	_u.mutation.ClearWebOrigins()
 	return _u
 }
 
@@ -3079,6 +3126,17 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if _u.mutation.PostLogoutRedirectUrisCleared() {
 		_spec.ClearField(clientapp.FieldPostLogoutRedirectUris, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.WebOrigins(); ok {
+		_spec.SetField(clientapp.FieldWebOrigins, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedWebOrigins(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, clientapp.FieldWebOrigins, value)
+		})
+	}
+	if _u.mutation.WebOriginsCleared() {
+		_spec.ClearField(clientapp.FieldWebOrigins, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.AllowedGrantTypes(); ok {
 		_spec.SetField(clientapp.FieldAllowedGrantTypes, field.TypeJSON, value)

@@ -68,6 +68,7 @@ type ClientOIDCView struct {
 	HasSecret               bool     `json:"has_secret"`
 	RedirectURIs            []string `json:"redirect_uris"`
 	PostLogoutRedirectURIs  []string `json:"post_logout_redirect_uris"`
+	WebOrigins              []string `json:"web_origins"`     // CORS; empty: those of the redirect URIs
 	StandardScopes          []string `json:"standard_scopes"` // openid, profile, email, offline_access
 	GrantTypes              []string `json:"grant_types"`
 	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
@@ -109,6 +110,7 @@ type ClientInput struct {
 	Public                    *bool   // create
 	RedirectURIs              *[]string
 	PostLogoutRedirectURIs    *[]string
+	WebOrigins                *[]string
 	StandardScopes            *[]string
 	TokenEndpointAuthMethod   *string
 	JWKS                      *string // private_key_jwt only, one of the two
@@ -217,6 +219,7 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 		v.OIDC = &ClientOIDCView{
 			ClientType: string(c.ClientType), HasSecret: c.ClientSecretHash != "",
 			RedirectURIs: orEmpty(c.RedirectURIs), PostLogoutRedirectURIs: orEmpty(c.PostLogoutRedirectURIs),
+			WebOrigins:     orEmpty(c.WebOrigins),
 			StandardScopes: std, GrantTypes: orEmpty(c.AllowedGrantTypes),
 			TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, JWKS: c.JWKS, JWKSURI: c.JWKSURI, RequirePKCE: c.RequirePKCE,
 			AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,
@@ -469,6 +472,7 @@ func (s *AdminService) CreateClient(ctx context.Context, actor AdminActor, realm
 		app, secret, err = s.d.OIDCClients.Create(ctx, OIDCClientInput{
 			RealmID: realm.ID, Name: name, ClientID: clientID, Public: boolOr(in.Public, false),
 			RedirectURIs: listOr(in.RedirectURIs, nil), PostLogoutRedirectURIs: listOr(in.PostLogoutRedirectURIs, nil),
+			WebOrigins:              listOr(in.WebOrigins, nil),
 			GrantTypes:              listOr(in.GrantTypes, nil),
 			Scopes:                  append(slices.Clone(listOr(in.StandardScopes, nil)), chk.scopeNames...),
 			TokenEndpointAuthMethod: strOr(in.TokenEndpointAuthMethod, ""),
@@ -613,6 +617,7 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 			Name: strOr(upd.Name, app.Name), ClientID: app.ClientID, Public: app.ClientType == domain.ClientAppTypePublic,
 			RedirectURIs:            listOr(in.RedirectURIs, app.RedirectURIs),
 			PostLogoutRedirectURIs:  listOr(in.PostLogoutRedirectURIs, app.PostLogoutRedirectURIs),
+			WebOrigins:              listOr(in.WebOrigins, app.WebOrigins),
 			Scopes:                  append(slices.Clone(listOr(in.StandardScopes, std)), scopeNames...),
 			GrantTypes:              listOr(in.GrantTypes, app.AllowedGrantTypes),
 			TokenEndpointAuthMethod: strOr(in.TokenEndpointAuthMethod, app.TokenEndpointAuthMethod),
@@ -625,12 +630,14 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		}
 		upd.RedirectURIs = norm.RedirectURIs
 		upd.PostLogoutRedirectURIs = norm.PostLogoutRedirectURIs
+		upd.WebOrigins = norm.WebOrigins
 		upd.AllowedScopes = norm.AllowedScopes
 		upd.AllowedGrantTypes = norm.GrantTypes
 		upd.TokenEndpointAuthMethod = &norm.AuthMethod
 		upd.JWKS, upd.JWKSURI = &norm.JWKS, &norm.JWKSURI
 		upd.RequirePKCE = &requirePKCE
 		for f, set := range map[string]bool{"redirect_uris": in.RedirectURIs != nil, "post_logout_redirect_uris": in.PostLogoutRedirectURIs != nil,
+			"web_origins":     in.WebOrigins != nil,
 			"standard_scopes": in.StandardScopes != nil, "token_endpoint_auth_method": in.TokenEndpointAuthMethod != nil, "require_pkce": in.RequirePKCE != nil,
 			"grant_types": in.GrantTypes != nil, "jwks": in.JWKS != nil, "jwks_uri": in.JWKSURI != nil,
 			// Compared, not just sent: the console sends it on every save.

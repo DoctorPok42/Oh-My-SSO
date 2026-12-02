@@ -73,6 +73,8 @@ type Adapter struct {
 	pages      *loginui.Pages
 	// secureCookies: PublicURL is https, the binding cookie is a __Host- one.
 	secureCookies bool
+	// origins: the CORS origins of each realm, for preflights (cors.go).
+	origins realmOrigins
 }
 
 // Scopes and claims announced by discovery.
@@ -126,15 +128,14 @@ func New(cfg Config, idp core.IdentityCore, store oidcstore.Store) (*Adapter, er
 		),
 		op.WithCustomIntrospectionEndpoint(op.NewEndpoint("oidc/introspect")),
 		// The library's default CORS policy reflects any origin WITH
-		// credentials. Ours: any origin (SPAs call /token and /userinfo
-		// from the browser) but never cookies, so a foreign page can only
-		// use what it already holds (a code + verifier, a token).
+		// credentials. Ours (cors.go): only the origins of the client the
+		// request names, and never cookies.
 		op.WithCORSOptions(&cors.Options{
-			AllowOriginFunc:  func(string) bool { return true },
-			AllowedMethods:   []string{http.MethodGet, http.MethodPost, http.MethodHead},
-			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
-			AllowCredentials: false,
-			MaxAge:           600,
+			AllowOriginVaryRequestFunc: a.allowOrigin,
+			AllowedMethods:             []string{http.MethodGet, http.MethodPost, http.MethodHead},
+			AllowedHeaders:             []string{"Accept", "Authorization", "Content-Type"},
+			AllowCredentials:           false,
+			MaxAge:                     600,
 		}),
 	}
 	if cfg.AllowInsecureHTTP {
@@ -166,7 +167,7 @@ func (a *Adapter) DiscoveryHandler() http.Handler {
 
 func (a *Adapter) routes() http.Handler {
 	r := chi.NewRouter()
-	r.Use(a.requireRealm, securityHeaders)
+	r.Use(a.requireRealm, securityHeaders, withClientMemo)
 	r.Get("/oidc/login", a.handleLogin)
 	r.Post("/oidc/login/continue", a.handleContinue)
 	r.Post("/oidc/consent", a.handleConsent)

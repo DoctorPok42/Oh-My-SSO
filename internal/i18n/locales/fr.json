@@ -543,6 +543,7 @@
   "admin.error.user_status": "le statut doit être actif, inactif ou suspendu",
   "admin.error.username_format": "nom d'utilisateur : 1 à 128 caractères parmi les lettres, chiffres et . _ @ + - (commençant par une lettre ou un chiffre)",
   "admin.error.username_taken": "le nom d'utilisateur « {username} » est déjà utilisé dans ce realm",
+  "admin.error.web_origin_bad": "origine web « {origin} » : {error}",
   "common.back": "Retour",
   "common.cancel": "Annuler",
   "common.noscript": "Cette page a besoin de JavaScript.",

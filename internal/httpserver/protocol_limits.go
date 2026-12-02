@@ -3,12 +3,9 @@ package httpserver
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -44,9 +41,9 @@ func (r RateRule) String() string { return strconv.FormatInt(r.Max, 10) + "/" + 
 // pass all at once); a request whose client proves its secret gives its
 // hits back.
 type ProtocolLimits struct {
-	// OIDCPerIP: requests to /token, /introspect and /revoke from one address
-	// that authenticate no client: a wrong or unknown secret, or none (a
-	// public client). The servers of the applications, which make most of
+	// OIDCPerIP: requests to /token, /introspect, /revoke and /userinfo from
+	// one address that authenticate no client: a wrong or unknown secret, or
+	// none (a public client), or on /userinfo no live access token. The servers of the applications, which make most of
 	// these calls with their secret (a resource server introspecting every
 	// request, many backends behind one NAT address), are never slowed down.
 	OIDCPerIP RateRule
@@ -93,10 +90,11 @@ func (r RateRule) on(key string) ratelimit.Rule {
 	return ratelimit.Rule{Key: key, Limit: r.Max, Window: r.Window}
 }
 
-// limitOIDCClient guards /token, /introspect and /revoke: it counts the
-// request under its address and, when it sends a secret, under its
-// client_id and address; the OIDC adapter reports a client that proved its
-// secret, and these hits are given back. A refusal is 429 with Retry-After.
+// limitOIDCClient guards /token, /introspect, /revoke and /userinfo: it
+// counts the request under its address and, when it sends a secret, under
+// its client_id and address; the OIDC adapter reports a client that proved
+// its secret (or, on /userinfo, a live access token), and these hits are
+// given back. A refusal is 429 with Retry-After.
 func (s *Server) limitOIDCClient(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions { // CORS preflight: no credentials, nothing to count
@@ -151,7 +149,7 @@ func (s *Server) oidcClientRules(r *http.Request) (rules []ratelimit.Rule, ccKey
 	ip := clientIP(r)
 	l := s.protocolLimits
 
-	clientID, withSecret, err := requestClient(r)
+	clientID, withSecret, err := oidcadapter.RequestClient(r)
 	if err != nil {
 		return nil, "", err
 	}
@@ -192,50 +190,6 @@ func (s *Server) releaseHits(r *http.Request, hits []ratelimit.Hit) {
 	}
 }
 
-// requestClient: the client_id the request claims and whether it sends a
-// secret, as the OIDC library reads them (HTTP Basic, form-encoded per RFC
-// 6749 2.3.1, else client_id and client_secret in the form). A
-// client_assertion (private_key_jwt) counts as a secret, under its client_id
-// or else its unverified "iss": only to count, the adapter verifies it. It
-// parses the form: the library reuses it.
-func requestClient(r *http.Request) (clientID string, withSecret bool, err error) {
-	if err := r.ParseForm(); err != nil { // grant_type is read from it too
-		return "", false, err
-	}
-	if user, _, ok := r.BasicAuth(); ok {
-		if id, err := url.QueryUnescape(user); err == nil {
-			return id, true, nil
-		}
-		return user, true, nil
-	}
-	if assertion := r.Form.Get("client_assertion"); assertion != "" {
-		if id := r.Form.Get("client_id"); id != "" {
-			return id, true, nil
-		}
-		return assertionIssuer(assertion), true, nil
-	}
-	return r.Form.Get("client_id"), r.Form.Get("client_secret") != "", nil
-}
-
-// assertionIssuer: the "iss" of a JWT, NOT verified. "" when unreadable.
-func assertionIssuer(jwt string) string {
-	parts := strings.Split(jwt, ".")
-	if len(parts) != 3 {
-		return ""
-	}
-	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return ""
-	}
-	var claims struct {
-		Issuer string `json:"iss"`
-	}
-	if json.Unmarshal(payload, &claims) != nil {
-		return ""
-	}
-	return claims.Issuer
-}
-
 // clientFailureKey: per client_id and address.
 func clientFailureKey(realmID, clientID, ip string) string {
 	return ratelimit.Key(routeOIDCClient, realmID, "client_failures_ip", boundedClientID(clientID)+"|"+ip)
@@ -257,9 +211,10 @@ type oauthError struct {
 }
 
 // writeOAuthError: an error of the OAuth endpoints (RFC 6749 5.2), written
-// before the OIDC library, so with the CORS headers it would have set: any
-// origin, no credentials (adapters/oidc). Without them, a browser
-// application would only see a network error.
+// before the OIDC library, which would have allowed only the client's
+// origins (adapters/oidc/cors.go). An error holds no secret: any origin may
+// read it, without credentials. Without CORS headers, a browser application
+// would only see a network error.
 func writeOAuthError(w http.ResponseWriter, r *http.Request, status int, code, description string) {
 	h := w.Header()
 	h.Set("Cache-Control", "no-store")

@@ -186,6 +186,12 @@ func (_c *ClientAppCreate) SetPostLogoutRedirectUris(v []string) *ClientAppCreat
 	return _c
 }
 
+// SetWebOrigins sets the "web_origins" field.
+func (_c *ClientAppCreate) SetWebOrigins(v []string) *ClientAppCreate {
+	_c.mutation.SetWebOrigins(v)
+	return _c
+}
+
 // SetAllowedGrantTypes sets the "allowed_grant_types" field.
 func (_c *ClientAppCreate) SetAllowedGrantTypes(v []string) *ClientAppCreate {
 	_c.mutation.SetAllowedGrantTypes(v)
@@ -961,6 +967,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.PostLogoutRedirectUris(); ok {
 		_spec.SetField(clientapp.FieldPostLogoutRedirectUris, field.TypeJSON, value)
 		_node.PostLogoutRedirectUris = value
+	}
+	if value, ok := _c.mutation.WebOrigins(); ok {
+		_spec.SetField(clientapp.FieldWebOrigins, field.TypeJSON, value)
+		_node.WebOrigins = value
 	}
 	if value, ok := _c.mutation.AllowedGrantTypes(); ok {
 		_spec.SetField(clientapp.FieldAllowedGrantTypes, field.TypeJSON, value)

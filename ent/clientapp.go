@@ -48,6 +48,8 @@ type ClientApp struct {
 	RedirectUris []string `json:"redirect_uris,omitempty"`
 	// PostLogoutRedirectUris holds the value of the "post_logout_redirect_uris" field.
 	PostLogoutRedirectUris []string `json:"post_logout_redirect_uris,omitempty"`
+	// WebOrigins holds the value of the "web_origins" field.
+	WebOrigins []string `json:"web_origins,omitempty"`
 	// AllowedGrantTypes holds the value of the "allowed_grant_types" field.
 	AllowedGrantTypes []string `json:"allowed_grant_types,omitempty"`
 	// AllowedScopes holds the value of the "allowed_scopes" field.
@@ -234,7 +236,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
+		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldWebOrigins, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
 			values[i] = new([]byte)
 		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldRequireConsent:
 			values[i] = new(sql.NullBool)
@@ -351,6 +353,14 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 			} else if value != nil && len(*value) > 0 {
 				if err := json.Unmarshal(*value, &_m.PostLogoutRedirectUris); err != nil {
 					return fmt.Errorf("unmarshal field post_logout_redirect_uris: %w", err)
+				}
+			}
+		case clientapp.FieldWebOrigins:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field web_origins", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.WebOrigins); err != nil {
+					return fmt.Errorf("unmarshal field web_origins: %w", err)
 				}
 			}
 		case clientapp.FieldAllowedGrantTypes:
@@ -660,6 +670,9 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("post_logout_redirect_uris=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PostLogoutRedirectUris))
+	builder.WriteString(", ")
+	builder.WriteString("web_origins=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WebOrigins))
 	builder.WriteString(", ")
 	builder.WriteString("allowed_grant_types=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowedGrantTypes))

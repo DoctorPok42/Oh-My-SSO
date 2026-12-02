@@ -127,6 +127,8 @@ export type Client = ClientSummary & {
     has_secret: boolean;
     redirect_uris: string[];
     post_logout_redirect_uris: string[];
+    /** Browser origins allowed to read the token endpoints' responses (CORS); empty: those of the redirect URIs. */
+    web_origins: string[];
     standard_scopes: string[];
     grant_types: string[];
     token_endpoint_auth_method: string;
@@ -164,6 +166,7 @@ export type ClientBody = {
   public?: boolean;
   redirect_uris?: string[];
   post_logout_redirect_uris?: string[];
+  web_origins?: string[];
   standard_scopes?: string[];
   token_endpoint_auth_method?: string;
   jwks?: string;

@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"net/url"
+	"strings"
+	"time"
+)
 
 type ClientAppProtocol string
 
@@ -68,6 +72,7 @@ type ClientApp struct {
 	ClientType              ClientAppType
 	RedirectURIs            []string
 	PostLogoutRedirectURIs  []string
+	WebOrigins              []string // CORS origins; empty: those of RedirectURIs
 	AllowedGrantTypes       []string
 	AllowedScopes           []string
 	TokenEndpointAuthMethod string
@@ -107,4 +112,35 @@ type ClientApp struct {
 
 func (c *ClientApp) IsDeleted() bool {
 	return !c.DeletedAt.IsZero()
+}
+
+// AllowedWebOrigins: the origins whose pages may read the client's
+// responses (CORS): its WebOrigins, or else the origins of its http(s)
+// redirect URIs, which already receive its codes.
+func (c *ClientApp) AllowedWebOrigins() []string {
+	list := c.WebOrigins
+	if len(list) == 0 {
+		list = c.RedirectURIs
+	}
+	out := make([]string, 0, len(list))
+	for _, raw := range list {
+		if o, ok := WebOriginOf(raw); ok {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// WebOriginOf returns the origin of an http(s) URL as a browser sends it:
+// scheme://host[:port], lower case, without the scheme's default port.
+func WebOriginOf(raw string) (string, bool) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return "", false
+	}
+	host := strings.ToLower(u.Host)
+	if p := u.Port(); p != "" && p == map[string]string{"http": "80", "https": "443"}[u.Scheme] {
+		host = strings.TrimSuffix(host, ":"+p)
+	}
+	return u.Scheme + "://" + host, true
 }

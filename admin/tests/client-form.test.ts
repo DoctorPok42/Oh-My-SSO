@@ -93,6 +93,7 @@ describe("client form <-> Admin API body", () => {
         has_secret: false,
         redirect_uris: ["https://a", "https://b"],
         post_logout_redirect_uris: [],
+        web_origins: [],
         standard_scopes: ["openid"],
         grant_types: ["client_credentials"],
         token_endpoint_auth_method: "none",

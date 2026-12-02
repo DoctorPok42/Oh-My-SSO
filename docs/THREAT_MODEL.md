@@ -16,7 +16,7 @@ What Oh-My-SSO protects, against whom, and what it leaves to you. It is short on
 
 | Attacker | What we do | Where |
 |---|---|---|
-| Anonymous, on the internet | Rate limits on sign-in and `/token`, `/introspect`, `/revoke`; lockout; fuzzed parsers | `RATE_LIMIT_*`, `.github/workflows/fuzz.yml` |
+| Anonymous, on the internet | Rate limits on sign-in and `/token`, `/introspect`, `/revoke`, `/userinfo`; lockout; fuzzed parsers | `RATE_LIMIT_*`, `.github/workflows/fuzz.yml` |
 | A user trying another user's account or realm | Realm isolation on every query; roles and permissions checked in the service layer | `AGENTS.md` §4 |
 | A malicious or compromised client application | Registered redirect URIs, client authentication, consent, scopes; signed SAML requests verified against the client's certificates | `internal/adapters/saml/verify.go` |
 | Someone who stole a password | Second factor; password history and expiry; notification of sensitive changes (e-mail, password) | realm settings |

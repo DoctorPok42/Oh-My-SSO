@@ -15,8 +15,9 @@ import (
 // ProtocolRateLimits reads the rate limits of the protocol endpoints of
 // cmd/idp, each as <max>/<window> (a Go duration: 30s, 1m, 15m, 1h):
 //
-//	RATE_LIMIT_OIDC_PER_IP=600/1m                  /token, /introspect, /revoke: requests per
-//	                                               address that authenticate no client
+//	RATE_LIMIT_OIDC_PER_IP=600/1m                  /token, /introspect, /revoke, /userinfo:
+//	                                               requests per address that authenticate no
+//	                                               client (on /userinfo: no live access token)
 //	RATE_LIMIT_OIDC_CLIENT_FAILURES_PER_IP=10/15m  failed authentications of one client_id
 //	                                               from one address
 //	RATE_LIMIT_SAML_PER_IP=300/1m                  /saml/sso, /login, /consent, /slo: requests

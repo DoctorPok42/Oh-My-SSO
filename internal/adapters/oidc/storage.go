@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -46,7 +47,30 @@ func (s *storage) lookupClient(ctx context.Context, clientID string) (*core.Prot
 	if err != nil {
 		return nil, err
 	}
-	return s.a.core.LookupClient(ctx, realm.ID, protocolOIDC, clientID)
+	m, _ := ctx.Value(clientMemoKey{}).(*clientMemo)
+	if m != nil && m.pc != nil && m.clientID == clientID {
+		return m.pc, nil
+	}
+	pc, err := s.a.core.LookupClient(ctx, realm.ID, protocolOIDC, clientID)
+	if err == nil && m != nil {
+		m.clientID, m.pc = clientID, pc
+	}
+	return pc, err
+}
+
+type clientMemoKey struct{}
+
+// clientMemo: the last client a request looked up. The CORS decision and the
+// library look up the same client several times per request.
+type clientMemo struct {
+	clientID string
+	pc       *core.ProtocolClient
+}
+
+func withClientMemo(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clientMemoKey{}, &clientMemo{})))
+	})
 }
 
 func (s *storage) GetClientByClientID(ctx context.Context, clientID string) (op.Client, error) {
@@ -518,6 +542,7 @@ func (s *storage) SetUserinfoFromToken(ctx context.Context, info *oidc.UserInfo,
 	if err != nil {
 		return err
 	}
+	ReportClientAuthenticated(ctx, pc.App.ClientID) // a live token: not a guess, its hit is given back
 	info.Subject = as.Subject
 	for k, v := range buildClaims(ctx, as, pc, tok.Scopes, locUserinfo, s.a.logger) {
 		info.AppendClaims(k, v)

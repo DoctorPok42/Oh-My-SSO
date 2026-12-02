@@ -5,6 +5,15 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains one column on `client_apps`: the `migrate` image applies it. A browser app served from an
+  origin that none of its redirect URIs share must list that origin in its client's web origins.
+
+### Changed
+- CORS per OIDC client ("web origins"): a page reads the token endpoints' responses only from an origin of the client
+  the request names, by default those of its redirect URIs, instead of from any origin.
+- `/userinfo` counts the calls without a live access token under `RATE_LIMIT_OIDC_PER_IP`, like `/token`.
+
 ### Added
 - User drawer: a new attribute is picked from the keys already in use in the realm (most used first, searchable in
   the input itself), or typed as a new key; `GET /users/attribute-keys` lists them.
