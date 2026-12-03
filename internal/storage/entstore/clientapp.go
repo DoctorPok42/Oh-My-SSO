@@ -131,11 +131,7 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	builder = builder.SetNillableEntityID(p.EntityID)
 	builder = builder.SetNillableAcsURL(p.ACSURL)
 	if p.ACSEndpoints != nil {
-		eps := make([]entschema.ACSEndpoint, len(p.ACSEndpoints))
-		for i, e := range p.ACSEndpoints {
-			eps[i] = entschema.ACSEndpoint(e)
-		}
-		builder = builder.SetAcsEndpoints(eps)
+		builder = builder.SetAcsEndpoints(toEntACSEndpoints(p.ACSEndpoints))
 	}
 	builder = builder.SetNillableSloURL(p.SLOURL)
 	if p.ClientCertificates != nil {
@@ -301,6 +297,14 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		MFAPolicy:         domain.ClientAppMFAPolicy(e.MfaPolicy),
 		MFAAllowedMethods: stringsToMethods(e.MfaAllowedMethods),
 	}
+}
+
+func toEntACSEndpoints(in []domain.ACSEndpoint) []entschema.ACSEndpoint {
+	out := make([]entschema.ACSEndpoint, len(in))
+	for i, e := range in {
+		out[i] = entschema.ACSEndpoint(e)
+	}
+	return out
 }
 
 func acsEndpoints(in []entschema.ACSEndpoint) []domain.ACSEndpoint {

@@ -22,7 +22,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { UriList } from "@/components/ui/uri-list";
 import { useT } from "@/i18n/client";
-import { clientBody, draftFromClient, emptyDraft, type ClientDraft } from "@/lib/client-form";
+import { acsRow, clientBody, draftFromClient, emptyDraft, type ClientDraft } from "@/lib/client-form";
 import { formatDate } from "@/lib/format";
 import { EMAIL_NAME_ID, MFA_METHOD_LABELS, NAME_ID_FORMATS, STANDARD_SCOPES } from "@/lib/labels";
 import type { Access, Client, ClientScope, ClientSummary } from "@/lib/types";
@@ -456,16 +456,16 @@ type SetFn = <K extends keyof ClientDraft>(k: K, v: ClientDraft[K]) => void;
 function AcsEndpointList({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: ClientDraft["acsEndpoints"];
   onChange: (v: ClientDraft["acsEndpoints"]) => void;
-}) {
+}>) {
   const { t } = useT();
   const next = value.reduce((m, e) => Math.max(m, (Number(e.index) || 0) + 1), 0);
   return (
     <div className="space-y-2">
       {value.map((row, i) => (
-        <div key={i} className="flex gap-2">
+        <div key={row.id} className="flex gap-2">
           <Input
             id={i === 0 ? "c-acs-idx" : undefined}
             className="w-20 font-mono text-[13px]"
@@ -491,7 +491,7 @@ function AcsEndpointList({
           </Button>
         </div>
       ))}
-      <Button type="button" variant="ghost" onClick={() => onChange([...value, { index: String(next), url: "" }])}>
+      <Button type="button" variant="ghost" onClick={() => onChange([...value, acsRow(String(next))])}>
         <Plus className="size-4" />
         {t("clients.field.acs_add", "Add an ACS")}
       </Button>

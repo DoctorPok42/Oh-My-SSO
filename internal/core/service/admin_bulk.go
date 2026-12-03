@@ -229,8 +229,10 @@ func (s *AdminService) runBulk(ctx context.Context, actor AdminActor, realm *dom
 		}
 		return nil, err
 	}
+	// The view is taken first: once started, the job writes into job.
+	view := bulkJobView(job, loc)
 	go s.runBulkJob(job, loc, s.recordingRights(realm, step))
-	return bulkJobView(job, loc), nil
+	return view, nil
 }
 
 // recordingRights: in the master realm, each item is a change of rights, like
