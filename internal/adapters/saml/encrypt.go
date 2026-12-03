@@ -61,7 +61,7 @@ func (aes256GCM) Algorithm() string { return algAES256GCM }
 
 // Encrypt returns an <EncryptedData> whose CipherValue is
 // IV || ciphertext || tag (XML Encryption 1.1 §5.2.4).
-func (aes256GCM) Encrypt(key any, plaintext []byte, _ []byte) (*etree.Element, error) {
+func (aes256GCM) Encrypt(key any, plaintext, _ []byte) (*etree.Element, error) {
 	aead, err := newAESGCM(key)
 	if err != nil {
 		return nil, err

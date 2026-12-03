@@ -323,16 +323,8 @@ func NormalizeSAMLClient(in SAMLClientInput) (*NormalizedSAMLClient, error) {
 		out.Certificates = append(out.Certificates, norm)
 	}
 
-	if strings.TrimSpace(in.EncryptionCertificate) != "" {
-		cert, err := ParseCertificate(in.EncryptionCertificate)
-		if err != nil {
-			return nil, bad(i18n.M("admin.error.encryption_cert_detail", "encryption certificate: {detail}", "detail", err))
-		}
-		// XML Encryption key transport (RSA-OAEP) needs an RSA key.
-		if _, ok := cert.PublicKey.(*rsa.PublicKey); !ok {
-			return nil, bad(i18n.M("admin.error.encryption_cert_key_type", "encryption certificate: only RSA keys are supported"))
-		}
-		out.EncryptionCertificate = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw}))
+	if out.EncryptionCertificate, err = normalizeEncryptionCertificate(in.EncryptionCertificate); err != nil {
+		return nil, err
 	}
 
 	out.AttributeMappings = map[string]interface{}{}
@@ -344,6 +336,22 @@ func NormalizeSAMLClient(in SAMLClientInput) (*NormalizedSAMLClient, error) {
 		out.AttributeMappings[from] = to
 	}
 	return out, nil
+}
+
+// normalizeEncryptionCertificate returns the certificate as PEM, "" for
+// none. XML Encryption key transport (RSA-OAEP) needs an RSA key.
+func normalizeEncryptionCertificate(text string) (string, error) {
+	if strings.TrimSpace(text) == "" {
+		return "", nil
+	}
+	cert, err := ParseCertificate(text)
+	if err != nil {
+		return "", newTextError(ErrInvalidClientConfig, i18n.M("admin.error.encryption_cert_detail", "encryption certificate: {detail}", "detail", err))
+	}
+	if _, ok := cert.PublicKey.(*rsa.PublicKey); !ok {
+		return "", newTextError(ErrInvalidClientConfig, i18n.M("admin.error.encryption_cert_key_type", "encryption certificate: only RSA keys are supported"))
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw})), nil
 }
 
 // NormalizeNameIDFormat accepts a URI or a short name.
