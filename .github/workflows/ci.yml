@@ -29,7 +29,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests only: main runs queue, so each one pushes the images that
+  # release.yml tags (GitHub still drops a pending run when a newer one arrives).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: "22.12.0"
@@ -51,13 +53,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache-key: go-unit
 
       - name: Run unit tests
-        run: go test -p 1 -short -race -count=1 ./...
+        run: go test -short -race -count=1 ./...
 
   go-integration:
     name: Go integration tests
@@ -71,14 +72,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache-key: go-integration
 
       - name: Run all tests (unit + integration)
         run: >-
-          go test -p 1 -race -count=1 -timeout 20m
+          go test -race -count=1 -timeout 20m
           -coverpkg=./internal/core/...
           -coverprofile=coverage-core.out
           ./...
@@ -104,15 +104,15 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache-key: lint
 
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
+          skip-save-cache: ${{ github.ref != 'refs/heads/main' }}
 
   checks:
     name: Architecture, generated code, vulnerabilities
@@ -126,10 +126,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache-key: checks
 
       - name: Check the dependency rules
         run: make check-core-deps check-adapter-deps
@@ -179,6 +178,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # i18n:check also reads the Go audit catalog.
+          sparse-checkout: |
+            admin
+            internal/core/audit
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -188,7 +191,7 @@ jobs:
           cache-dependency-path: admin/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Run npm audit
         run: npm audit --omit=dev --audit-level=high
@@ -258,4 +261,5 @@ jobs:
             ${{ env.DOCKER_REPOSITORY }}:${{ matrix.image }}-${{ github.sha }}
             ${{ env.DOCKER_REPOSITORY }}:${{ matrix.image }}-latest
           cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          # Saved by main only: pull requests read it and leave the quota alone.
+          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope={0}', matrix.image) || '' }}
