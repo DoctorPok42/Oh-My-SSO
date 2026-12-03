@@ -66,6 +66,9 @@ type KnownAccount func(*sql.Selector)
 // LoginAttempt is the predicate function for loginattempt builders.
 type LoginAttempt func(*sql.Selector)
 
+// LogoutOutbox is the predicate function for logoutoutbox builders.
+type LogoutOutbox func(*sql.Selector)
+
 // MfaBackupCode is the predicate function for mfabackupcode builders.
 type MfaBackupCode func(*sql.Selector)
 

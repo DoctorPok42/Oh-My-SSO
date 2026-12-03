@@ -261,18 +261,25 @@ func pickKey(set *jose.JSONWebKeySet, kid string) (*jose.JSONWebKey, error) {
 }
 
 // newKeysHTTPClient fetches jwks_uri. A realm administrator sets that URL:
-// it must not let them reach the IdP's private network. The address is
-// checked when dialled (a DNS answer cannot point elsewhere afterwards), no
-// proxy, no redirect.
-func newKeysHTTPClient() *http.Client {
-	dialer := &net.Dialer{Timeout: jwksFetchTimeout, Control: publicAddressOnly}
+// it must not let them reach the IdP's private network.
+func newKeysHTTPClient() *http.Client { return newOutboundHTTPClient(jwksFetchTimeout, false) }
+
+// newOutboundHTTPClient calls a URL a realm administrator set (jwks_uri, a
+// back-channel logout URI): no proxy, no redirect and, unless the operator
+// allows the private network, public addresses only, checked when dialled
+// (a DNS answer cannot point elsewhere afterwards).
+func newOutboundHTTPClient(timeout time.Duration, allowPrivate bool) *http.Client {
+	dialer := &net.Dialer{Timeout: timeout}
+	if !allowPrivate {
+		dialer.Control = publicAddressOnly
+	}
 	return &http.Client{
-		Timeout: jwksFetchTimeout,
+		Timeout: timeout,
 		Transport: &http.Transport{
 			Proxy:                 nil,
 			DialContext:           dialer.DialContext,
-			TLSHandshakeTimeout:   jwksFetchTimeout,
-			ResponseHeaderTimeout: jwksFetchTimeout,
+			TLSHandshakeTimeout:   timeout,
+			ResponseHeaderTimeout: timeout,
 			MaxIdleConns:          10,
 			IdleConnTimeout:       90 * time.Second,
 			ForceAttemptHTTP2:     true,
@@ -321,7 +328,7 @@ func publicAddressOnly(_, address string, _ syscall.RawConn) error {
 	}
 	if !checked.IsGlobalUnicast() || checked.IsPrivate() ||
 		slices.ContainsFunc(notPublic, func(p netip.Prefix) bool { return p.Contains(checked) }) {
-		return fmt.Errorf("jwks_uri: %s is not a public address", ip)
+		return fmt.Errorf("%s is not a public address", ip)
 	}
 	return nil
 }

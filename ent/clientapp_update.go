@@ -240,6 +240,46 @@ func (_u *ClientAppUpdate) ClearWebOrigins() *ClientAppUpdate {
 	return _u
 }
 
+// SetBackchannelLogoutURI sets the "backchannel_logout_uri" field.
+func (_u *ClientAppUpdate) SetBackchannelLogoutURI(v string) *ClientAppUpdate {
+	_u.mutation.SetBackchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableBackchannelLogoutURI sets the "backchannel_logout_uri" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableBackchannelLogoutURI(v *string) *ClientAppUpdate {
+	if v != nil {
+		_u.SetBackchannelLogoutURI(*v)
+	}
+	return _u
+}
+
+// ClearBackchannelLogoutURI clears the value of the "backchannel_logout_uri" field.
+func (_u *ClientAppUpdate) ClearBackchannelLogoutURI() *ClientAppUpdate {
+	_u.mutation.ClearBackchannelLogoutURI()
+	return _u
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (_u *ClientAppUpdate) SetFrontchannelLogoutURI(v string) *ClientAppUpdate {
+	_u.mutation.SetFrontchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableFrontchannelLogoutURI sets the "frontchannel_logout_uri" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableFrontchannelLogoutURI(v *string) *ClientAppUpdate {
+	if v != nil {
+		_u.SetFrontchannelLogoutURI(*v)
+	}
+	return _u
+}
+
+// ClearFrontchannelLogoutURI clears the value of the "frontchannel_logout_uri" field.
+func (_u *ClientAppUpdate) ClearFrontchannelLogoutURI() *ClientAppUpdate {
+	_u.mutation.ClearFrontchannelLogoutURI()
+	return _u
+}
+
 // SetAllowedGrantTypes sets the "allowed_grant_types" field.
 func (_u *ClientAppUpdate) SetAllowedGrantTypes(v []string) *ClientAppUpdate {
 	_u.mutation.SetAllowedGrantTypes(v)
@@ -1241,6 +1281,18 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.WebOriginsCleared() {
 		_spec.ClearField(clientapp.FieldWebOrigins, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.BackchannelLogoutURI(); ok {
+		_spec.SetField(clientapp.FieldBackchannelLogoutURI, field.TypeString, value)
+	}
+	if _u.mutation.BackchannelLogoutURICleared() {
+		_spec.ClearField(clientapp.FieldBackchannelLogoutURI, field.TypeString)
+	}
+	if value, ok := _u.mutation.FrontchannelLogoutURI(); ok {
+		_spec.SetField(clientapp.FieldFrontchannelLogoutURI, field.TypeString, value)
+	}
+	if _u.mutation.FrontchannelLogoutURICleared() {
+		_spec.ClearField(clientapp.FieldFrontchannelLogoutURI, field.TypeString)
+	}
 	if value, ok := _u.mutation.AllowedGrantTypes(); ok {
 		_spec.SetField(clientapp.FieldAllowedGrantTypes, field.TypeJSON, value)
 	}
@@ -2104,6 +2156,46 @@ func (_u *ClientAppUpdateOne) AppendWebOrigins(v []string) *ClientAppUpdateOne {
 // ClearWebOrigins clears the value of the "web_origins" field.
 func (_u *ClientAppUpdateOne) ClearWebOrigins() *ClientAppUpdateOne {
 	_u.mutation.ClearWebOrigins()
+	return _u
+}
+
+// SetBackchannelLogoutURI sets the "backchannel_logout_uri" field.
+func (_u *ClientAppUpdateOne) SetBackchannelLogoutURI(v string) *ClientAppUpdateOne {
+	_u.mutation.SetBackchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableBackchannelLogoutURI sets the "backchannel_logout_uri" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableBackchannelLogoutURI(v *string) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetBackchannelLogoutURI(*v)
+	}
+	return _u
+}
+
+// ClearBackchannelLogoutURI clears the value of the "backchannel_logout_uri" field.
+func (_u *ClientAppUpdateOne) ClearBackchannelLogoutURI() *ClientAppUpdateOne {
+	_u.mutation.ClearBackchannelLogoutURI()
+	return _u
+}
+
+// SetFrontchannelLogoutURI sets the "frontchannel_logout_uri" field.
+func (_u *ClientAppUpdateOne) SetFrontchannelLogoutURI(v string) *ClientAppUpdateOne {
+	_u.mutation.SetFrontchannelLogoutURI(v)
+	return _u
+}
+
+// SetNillableFrontchannelLogoutURI sets the "frontchannel_logout_uri" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableFrontchannelLogoutURI(v *string) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetFrontchannelLogoutURI(*v)
+	}
+	return _u
+}
+
+// ClearFrontchannelLogoutURI clears the value of the "frontchannel_logout_uri" field.
+func (_u *ClientAppUpdateOne) ClearFrontchannelLogoutURI() *ClientAppUpdateOne {
+	_u.mutation.ClearFrontchannelLogoutURI()
 	return _u
 }
 
@@ -3137,6 +3229,18 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if _u.mutation.WebOriginsCleared() {
 		_spec.ClearField(clientapp.FieldWebOrigins, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.BackchannelLogoutURI(); ok {
+		_spec.SetField(clientapp.FieldBackchannelLogoutURI, field.TypeString, value)
+	}
+	if _u.mutation.BackchannelLogoutURICleared() {
+		_spec.ClearField(clientapp.FieldBackchannelLogoutURI, field.TypeString)
+	}
+	if value, ok := _u.mutation.FrontchannelLogoutURI(); ok {
+		_spec.SetField(clientapp.FieldFrontchannelLogoutURI, field.TypeString, value)
+	}
+	if _u.mutation.FrontchannelLogoutURICleared() {
+		_spec.ClearField(clientapp.FieldFrontchannelLogoutURI, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowedGrantTypes(); ok {
 		_spec.SetField(clientapp.FieldAllowedGrantTypes, field.TypeJSON, value)

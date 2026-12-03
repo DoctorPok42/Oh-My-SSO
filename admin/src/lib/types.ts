@@ -129,6 +129,10 @@ export type Client = ClientSummary & {
     post_logout_redirect_uris: string[];
     /** Browser origins allowed to read the token endpoints' responses (CORS); empty: those of the redirect URIs. */
     web_origins: string[];
+    /** OIDC Back-Channel Logout: where a logout token is POSTed when a session ends; "": none. */
+    backchannel_logout_uri: string;
+    /** OIDC Front-Channel Logout: the page loaded in an iframe at sign-out; "": none. */
+    frontchannel_logout_uri: string;
     standard_scopes: string[];
     grant_types: string[];
     token_endpoint_auth_method: string;
@@ -167,6 +171,8 @@ export type ClientBody = {
   redirect_uris?: string[];
   post_logout_redirect_uris?: string[];
   web_origins?: string[];
+  backchannel_logout_uri?: string;
+  frontchannel_logout_uri?: string;
   standard_scopes?: string[];
   token_endpoint_auth_method?: string;
   jwks?: string;

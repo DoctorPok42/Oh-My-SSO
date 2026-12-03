@@ -21,7 +21,7 @@
   </header>
 
   <div class="auth-body">
-  <p>{{t "logout.not_this_browser" "This browser is not using that session, so we ask you first."}}</p>
+  <p>{{if .NoHint}}{{t "logout.no_hint" "The application did not say which session to end, so we ask you first."}}{{else}}{{t "logout.not_this_browser" "This browser is not using that session, so we ask you first."}}{{end}}</p>
 
   <form class="stack-sm" method="post" action="{{.Action}}">
     <input type="hidden" name="id" value="{{.RequestID}}">

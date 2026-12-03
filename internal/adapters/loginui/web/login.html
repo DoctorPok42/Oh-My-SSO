@@ -51,7 +51,7 @@
     <button type="button" class="btn btn-secondary btn-md btn-block" id="other-account">{{t "login.account.other" "Use another account"}}</button>
   </section>
 
-  <form class="stack" id="password-form" {{if ne .Mode "login"}}hidden{{end}}>
+  <form method="post" class="stack" id="password-form" {{if ne .Mode "login"}}hidden{{end}}>
     <div>
       <label class="label" for="identifier">{{t "login.field.identifier" "Username or e-mail"}}</label>
       <input class="input" id="identifier" name="identifier" autocomplete="username webauthn" required value="{{.LoginHint}}" autofocus>
@@ -79,7 +79,7 @@
     <button type="button" class="btn btn-md btn-block" id="passkey-btn">{{t "login.continue" "Continue"}}</button>
   </section>
 
-  <form class="stack" id="code-form" hidden>
+  <form method="post" class="stack" id="code-form" hidden>
     <p id="code-hint">{{t "login.code.hint_totp" "Enter the code from your authenticator app."}}</p>
     <div>
       <label class="label" for="code" id="code-label">{{t "login.code.label" "Code"}}</label>

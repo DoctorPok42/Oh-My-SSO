@@ -93,6 +93,12 @@ func (ClientApp) Fields() []ent.Field {
 		// client's responses cross-origin (CORS). Empty: the origins of
 		// its redirect URIs.
 		field.JSON("web_origins", []string{}).Optional(),
+		// OIDC Back-Channel Logout 1.0: where the IdP POSTs a logout token
+		// when a session the client took part in ends. "": not told.
+		field.String("backchannel_logout_uri").Optional(),
+		// OIDC Front-Channel Logout 1.0: the page the browser loads in an
+		// iframe when the user signs out in it. "": not told.
+		field.String("frontchannel_logout_uri").Optional(),
 		field.JSON("allowed_grant_types", []string{}).Optional(),
 		field.JSON("allowed_scopes", []string{}).Optional(),
 		field.String("token_endpoint_auth_method").Optional(),

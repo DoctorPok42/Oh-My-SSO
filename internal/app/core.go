@@ -13,6 +13,7 @@ import (
 	"sso.internal/sso/ent"
 	"sso.internal/sso/internal/cache/fallback"
 	valkeycache "sso.internal/sso/internal/cache/valkey"
+	"sso.internal/sso/internal/core"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 	"sso.internal/sso/internal/core/service"
@@ -83,8 +84,12 @@ type Core struct {
 	EmailVerification *service.EmailVerificationService
 	// Erasure deletes an account with what still names it (GDPR article 17).
 	Erasure *service.ErasureService
+	// BackChannelLogout delivers the logout tokens the session revocations
+	// queue (OIDC Back-Channel Logout); StartBackChannelLogout runs it.
+	BackChannelLogout *service.BackChannelLogoutService
 
-	stopEnforcer func() // StartTimeoutEnforcer
+	stopEnforcer   func() // StartTimeoutEnforcer
+	stopBackLogout func() // StartBackChannelLogout
 }
 
 // EmailEnabled tells whether e-mails can leave the server (SMTP, or the log
@@ -178,6 +183,12 @@ func BuildCore() *Core {
 		TrustedDevices: c.TrustedDevices,
 	})
 
+	// Both servers queue the logouts of the sessions they end; the idp
+	// servers send them (StartBackChannelLogout).
+	logouts := entstore.NewLogoutOutboxRepository(client)
+	c.BackChannelLogout = service.NewBackChannelLogoutService(service.BackChannelLogoutDeps{
+		Outbox: logouts, Clients: c.Clients, Realms: c.Realms, Audit: c.Audit,
+	})
 	c.Sessions = service.NewSessionService(
 		sessionRepo,
 		c.Settings,
@@ -187,6 +198,8 @@ func BuildCore() *Core {
 		service.WithLoginObserver(c.KnownAccounts), // "Pick an account"
 		service.WithAuditLog(c.Audit),
 		service.WithRevocationObserver(c.TrustedDevices),
+		service.WithLogoutOutbox(logouts, c.BackChannelLogout.Wake),
+		service.WithTransactor(c.Tx),
 	)
 
 	c.Erasure = service.NewErasureService(service.ErasureDeps{
@@ -373,13 +386,37 @@ func (c *Core) StartTimeoutEnforcer() {
 	}
 }
 
-// Close stops the timeout enforcer, lets the e-mails being sent finish (a
-// few seconds at most: the others wait in the outbox for the next start),
-// then closes Valkey and the database.
+// StartBackChannelLogout delivers the queued back-channel logouts through
+// sender (the OIDC adapter), until Close. Only the idp servers run it (they
+// hold the signing keys' use and reach the applications); every server
+// queues.
+func (c *Core) StartBackChannelLogout(sender core.BackChannelLogoutSender) {
+	if c.stopBackLogout != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		c.BackChannelLogout.Run(ctx, sender, service.BackChannelLogoutInterval)
+	}()
+	c.stopBackLogout = func() {
+		cancel()
+		<-done // an attempt cut short stays queued for the next start
+	}
+}
+
+// Close stops the timeout enforcer and the back-channel logouts, lets the
+// e-mails being sent finish (a few seconds at most: the others wait in the
+// outbox for the next start), then closes Valkey and the database.
 func (c *Core) Close() {
 	if c.stopEnforcer != nil {
 		c.stopEnforcer()
 		c.stopEnforcer = nil
+	}
+	if c.stopBackLogout != nil {
+		c.stopBackLogout()
+		c.stopBackLogout = nil
 	}
 	if c.Dispatcher != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

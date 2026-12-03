@@ -25,6 +25,7 @@ import (
 	"sso.internal/sso/ent/keyrotationlog"
 	"sso.internal/sso/ent/knownaccount"
 	"sso.internal/sso/ent/loginattempt"
+	"sso.internal/sso/ent/logoutoutbox"
 	"sso.internal/sso/ent/mfabackupcode"
 	"sso.internal/sso/ent/mfamethod"
 	"sso.internal/sso/ent/mfapolicy"
@@ -208,51 +209,51 @@ func init() {
 	// clientapp.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	clientapp.UpdateDefaultUpdatedAt = clientappDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// clientappDescAccessTokenTTL is the schema descriptor for access_token_ttl field.
-	clientappDescAccessTokenTTL := clientappFields[22].Descriptor()
+	clientappDescAccessTokenTTL := clientappFields[24].Descriptor()
 	// clientapp.DefaultAccessTokenTTL holds the default value on creation for the access_token_ttl field.
 	clientapp.DefaultAccessTokenTTL = clientappDescAccessTokenTTL.Default.(int)
 	// clientappDescRefreshTokenTTL is the schema descriptor for refresh_token_ttl field.
-	clientappDescRefreshTokenTTL := clientappFields[23].Descriptor()
+	clientappDescRefreshTokenTTL := clientappFields[25].Descriptor()
 	// clientapp.DefaultRefreshTokenTTL holds the default value on creation for the refresh_token_ttl field.
 	clientapp.DefaultRefreshTokenTTL = clientappDescRefreshTokenTTL.Default.(int)
 	// clientappDescRefreshTokenReuseInterval is the schema descriptor for refresh_token_reuse_interval field.
-	clientappDescRefreshTokenReuseInterval := clientappFields[24].Descriptor()
+	clientappDescRefreshTokenReuseInterval := clientappFields[26].Descriptor()
 	// clientapp.DefaultRefreshTokenReuseInterval holds the default value on creation for the refresh_token_reuse_interval field.
 	clientapp.DefaultRefreshTokenReuseInterval = clientappDescRefreshTokenReuseInterval.Default.(int)
 	// clientappDescIDTokenTTL is the schema descriptor for id_token_ttl field.
-	clientappDescIDTokenTTL := clientappFields[25].Descriptor()
+	clientappDescIDTokenTTL := clientappFields[27].Descriptor()
 	// clientapp.DefaultIDTokenTTL holds the default value on creation for the id_token_ttl field.
 	clientapp.DefaultIDTokenTTL = clientappDescIDTokenTTL.Default.(int)
 	// clientappDescRequirePkce is the schema descriptor for require_pkce field.
-	clientappDescRequirePkce := clientappFields[26].Descriptor()
+	clientappDescRequirePkce := clientappFields[28].Descriptor()
 	// clientapp.DefaultRequirePkce holds the default value on creation for the require_pkce field.
 	clientapp.DefaultRequirePkce = clientappDescRequirePkce.Default.(bool)
 	// clientappDescWantAssertionSigned is the schema descriptor for want_assertion_signed field.
-	clientappDescWantAssertionSigned := clientappFields[32].Descriptor()
+	clientappDescWantAssertionSigned := clientappFields[34].Descriptor()
 	// clientapp.DefaultWantAssertionSigned holds the default value on creation for the want_assertion_signed field.
 	clientapp.DefaultWantAssertionSigned = clientappDescWantAssertionSigned.Default.(bool)
 	// clientappDescWantResponseSigned is the schema descriptor for want_response_signed field.
-	clientappDescWantResponseSigned := clientappFields[33].Descriptor()
+	clientappDescWantResponseSigned := clientappFields[35].Descriptor()
 	// clientapp.DefaultWantResponseSigned holds the default value on creation for the want_response_signed field.
 	clientapp.DefaultWantResponseSigned = clientappDescWantResponseSigned.Default.(bool)
 	// clientappDescRequireConsent is the schema descriptor for require_consent field.
-	clientappDescRequireConsent := clientappFields[36].Descriptor()
+	clientappDescRequireConsent := clientappFields[38].Descriptor()
 	// clientapp.DefaultRequireConsent holds the default value on creation for the require_consent field.
 	clientapp.DefaultRequireConsent = clientappDescRequireConsent.Default.(bool)
 	// clientappDescSubjectType is the schema descriptor for subject_type field.
-	clientappDescSubjectType := clientappFields[38].Descriptor()
+	clientappDescSubjectType := clientappFields[40].Descriptor()
 	// clientapp.DefaultSubjectType holds the default value on creation for the subject_type field.
 	clientapp.DefaultSubjectType = schema.ClientAppSubjectType(clientappDescSubjectType.Default.(string))
 	// clientappDescSessionIdleMinutes is the schema descriptor for session_idle_minutes field.
-	clientappDescSessionIdleMinutes := clientappFields[40].Descriptor()
+	clientappDescSessionIdleMinutes := clientappFields[42].Descriptor()
 	// clientapp.SessionIdleMinutesValidator is a validator for the "session_idle_minutes" field. It is called by the builders before save.
 	clientapp.SessionIdleMinutesValidator = clientappDescSessionIdleMinutes.Validators[0].(func(int) error)
 	// clientappDescSessionMaxMinutes is the schema descriptor for session_max_minutes field.
-	clientappDescSessionMaxMinutes := clientappFields[41].Descriptor()
+	clientappDescSessionMaxMinutes := clientappFields[43].Descriptor()
 	// clientapp.SessionMaxMinutesValidator is a validator for the "session_max_minutes" field. It is called by the builders before save.
 	clientapp.SessionMaxMinutesValidator = clientappDescSessionMaxMinutes.Validators[0].(func(int) error)
 	// clientappDescMfaPolicy is the schema descriptor for mfa_policy field.
-	clientappDescMfaPolicy := clientappFields[42].Descriptor()
+	clientappDescMfaPolicy := clientappFields[44].Descriptor()
 	// clientapp.DefaultMfaPolicy holds the default value on creation for the mfa_policy field.
 	clientapp.DefaultMfaPolicy = schema.ClientAppMFAPolicy(clientappDescMfaPolicy.Default.(string))
 	// clientappDescID is the schema descriptor for id field.
@@ -811,6 +812,38 @@ func init() {
 	loginattempt.DefaultID = loginattemptDescID.Default.(func() string)
 	// loginattempt.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	loginattempt.IDValidator = loginattemptDescID.Validators[0].(func(string) error)
+	logoutoutboxFields := schema.LogoutOutbox{}.Fields()
+	_ = logoutoutboxFields
+	// logoutoutboxDescRealmID is the schema descriptor for realm_id field.
+	logoutoutboxDescRealmID := logoutoutboxFields[1].Descriptor()
+	// logoutoutbox.RealmIDValidator is a validator for the "realm_id" field. It is called by the builders before save.
+	logoutoutbox.RealmIDValidator = logoutoutboxDescRealmID.Validators[0].(func(string) error)
+	// logoutoutboxDescClientRefID is the schema descriptor for client_ref_id field.
+	logoutoutboxDescClientRefID := logoutoutboxFields[2].Descriptor()
+	// logoutoutbox.ClientRefIDValidator is a validator for the "client_ref_id" field. It is called by the builders before save.
+	logoutoutbox.ClientRefIDValidator = logoutoutboxDescClientRefID.Validators[0].(func(string) error)
+	// logoutoutboxDescSessionID is the schema descriptor for session_id field.
+	logoutoutboxDescSessionID := logoutoutboxFields[3].Descriptor()
+	// logoutoutbox.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	logoutoutbox.SessionIDValidator = logoutoutboxDescSessionID.Validators[0].(func(string) error)
+	// logoutoutboxDescSubject is the schema descriptor for subject field.
+	logoutoutboxDescSubject := logoutoutboxFields[4].Descriptor()
+	// logoutoutbox.SubjectValidator is a validator for the "subject" field. It is called by the builders before save.
+	logoutoutbox.SubjectValidator = logoutoutboxDescSubject.Validators[0].(func(string) error)
+	// logoutoutboxDescAttempts is the schema descriptor for attempts field.
+	logoutoutboxDescAttempts := logoutoutboxFields[5].Descriptor()
+	// logoutoutbox.DefaultAttempts holds the default value on creation for the attempts field.
+	logoutoutbox.DefaultAttempts = logoutoutboxDescAttempts.Default.(int)
+	// logoutoutboxDescCreatedAt is the schema descriptor for created_at field.
+	logoutoutboxDescCreatedAt := logoutoutboxFields[11].Descriptor()
+	// logoutoutbox.DefaultCreatedAt holds the default value on creation for the created_at field.
+	logoutoutbox.DefaultCreatedAt = logoutoutboxDescCreatedAt.Default.(func() time.Time)
+	// logoutoutboxDescID is the schema descriptor for id field.
+	logoutoutboxDescID := logoutoutboxFields[0].Descriptor()
+	// logoutoutbox.DefaultID holds the default value on creation for the id field.
+	logoutoutbox.DefaultID = logoutoutboxDescID.Default.(func() string)
+	// logoutoutbox.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	logoutoutbox.IDValidator = logoutoutboxDescID.Validators[0].(func(string) error)
 	mfabackupcodeFields := schema.MfaBackupCode{}.Fields()
 	_ = mfabackupcodeFields
 	// mfabackupcodeDescUserID is the schema descriptor for user_id field.

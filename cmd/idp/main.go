@@ -41,6 +41,8 @@ func buildOIDC(publicURL string, idp core.IdentityCore, store oidcstore.Store, p
 		AccountConsole:    true,
 		PasswordReset:     passwordReset,
 		I18n:              app.Languages(),
+		// Logout tokens to applications on the private network.
+		BackChannelLogoutPrivateNetworks: app.BackChannelLogoutPrivateNetworks(),
 	}, idp, store)
 	if err != nil {
 		logging.Fatal("oidc: cannot start", "error", err)
@@ -139,6 +141,8 @@ func serve() {
 	flowStore := fallback.NewFlowStore(valkeycache.NewOIDCStore(c.Valkey), nil)
 	oidcProvider := buildOIDC(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled())
 	samlProvider := buildSAML(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled())
+	// The applications are told when a session ends (back-channel logout).
+	c.StartBackChannelLogout(oidcProvider)
 
 	opts := []httpserver.Option{
 		httpserver.WithClientIP(app.ClientIP()),

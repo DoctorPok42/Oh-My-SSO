@@ -118,6 +118,8 @@ type fakeOIDC struct {
 
 func (f *fakeOIDC) DiscoveryHandler() http.Handler { return http.NotFoundHandler() }
 
+func (f *fakeOIDC) PrepareFrontChannelLogout(_ context.Context, _, next string) string { return next }
+
 func (f *fakeOIDC) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.calls.Add(1)

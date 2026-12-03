@@ -56,6 +56,10 @@ type OIDCClientInput struct {
 	// WebOrigins: browser origins (CORS) allowed to read the client's
 	// responses. Empty: the origins of RedirectURIs.
 	WebOrigins []string
+	// BackchannelLogoutURI / FrontchannelLogoutURI: told when a session of
+	// the client ends (OIDC Back- and Front-Channel Logout 1.0). "": not.
+	BackchannelLogoutURI  string
+	FrontchannelLogoutURI string
 	// Scopes the client may request: standard ones and names of existing
 	// ClientScopes of the realm. "openid" is always added.
 	Scopes []string
@@ -156,6 +160,8 @@ func (s *OIDCClientService) Create(ctx context.Context, in OIDCClientInput) (*do
 		RedirectURIs:            cfg.RedirectURIs,
 		PostLogoutRedirectURIs:  cfg.PostLogoutRedirectURIs,
 		WebOrigins:              cfg.WebOrigins,
+		BackchannelLogoutURI:    &cfg.BackchannelLogoutURI,
+		FrontchannelLogoutURI:   &cfg.FrontchannelLogoutURI,
 		AllowedGrantTypes:       cfg.GrantTypes,
 		AllowedScopes:           cfg.AllowedScopes,
 		TokenEndpointAuthMethod: &cfg.AuthMethod,
@@ -239,6 +245,8 @@ type NormalizedOIDCClient struct {
 	RedirectURIs           []string
 	PostLogoutRedirectURIs []string
 	WebOrigins             []string // normalized: scheme://host[:port]
+	BackchannelLogoutURI   string
+	FrontchannelLogoutURI  string
 	GrantTypes             []string
 	AllowedScopes          []string // every allowed scope name, standard + custom
 	CustomScopes           []string // the ones that need a ClientScope row
@@ -307,6 +315,24 @@ func NormalizeOIDCClient(in OIDCClientInput) (*NormalizedOIDCClient, error) {
 			return nil, bad(i18n.M("admin.error.web_origin_bad", "web origin \"{origin}\": {error}", "origin", o, "error", err))
 		}
 		out.WebOrigins = appendUnique(out.WebOrigins, norm)
+	}
+	if u := strings.TrimSpace(in.BackchannelLogoutURI); u != "" {
+		if err := validateLogoutURI(u); err != nil {
+			return nil, bad(i18n.M("admin.error.backchannel_bad", "back-channel logout URI \"{uri}\": {error}", "uri", u, "error", err))
+		}
+		out.BackchannelLogoutURI = u
+	}
+	if u := strings.TrimSpace(in.FrontchannelLogoutURI); u != "" {
+		if err := validateLogoutURI(u); err != nil {
+			return nil, bad(i18n.M("admin.error.frontchannel_bad", "front-channel logout URI \"{uri}\": {error}", "uri", u, "error", err))
+		}
+		if !sameOriginAsOne(u, out.RedirectURIs) {
+			// Front-Channel Logout 1.0, section 2: it is the application's own
+			// page, never another site framed by the IdP.
+			return nil, bad(i18n.M("admin.error.frontchannel_origin",
+				"front-channel logout URI \"{uri}\" must have the scheme, host and port of a redirect URI", "uri", u))
+		}
+		out.FrontchannelLogoutURI = u
 	}
 
 	out.AllowedScopes = []string{"openid"}
@@ -426,6 +452,35 @@ func normalizeWebOrigin(raw string) (string, error) {
 		return "", errors.New("missing host")
 	}
 	return o, nil
+}
+
+// validateLogoutURI: a back- or front-channel logout URI is an http(s) URL
+// of the application, like a confidential client's redirect URI (https, or
+// http on the loopback interface), without user info.
+func validateLogoutURI(raw string) error {
+	if err := validateRedirectURI(raw, false); err != nil {
+		return err
+	}
+	u, _ := url.Parse(raw)
+	if u.User != nil {
+		return errors.New("must not contain user info")
+	}
+	return nil
+}
+
+// sameOriginAsOne: raw has the scheme, host and port of one of uris.
+func sameOriginAsOne(raw string, uris []string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	for _, r := range uris {
+		v, err := url.Parse(r)
+		if err == nil && strings.EqualFold(v.Scheme, u.Scheme) && strings.EqualFold(v.Host, u.Host) {
+			return true
+		}
+	}
+	return false
 }
 
 func isLoopbackHost(h string) bool {

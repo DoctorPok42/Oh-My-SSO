@@ -59,7 +59,35 @@ type SessionService struct {
 	observers []LoginObserver
 	audit     repository.AuditLogRepository // nil: sign-outs are not audited
 	revokers  []RevocationObserver
+
+	// logouts: the back-channel logouts to send when a session ends (nil:
+	// none). logoutQueued is called after rows were added (wakes the
+	// sender of this process, if any).
+	logouts      repository.LogoutOutboxRepository
+	logoutQueued func()
+
+	// tx makes a revocation (sessions, tokens, outbox rows) one transaction:
+	// a session is never revoked without its logouts queued.
+	tx repository.Transactor
 }
+
+// WithTransactor sets the transactions of the revocations (default: none,
+// for stores without transactions).
+func WithTransactor(t repository.Transactor) SessionOption {
+	return func(s *SessionService) { s.tx = t }
+}
+
+// WithLogoutOutbox queues a back-channel logout for every OIDC client of a
+// session that ends (OIDC Back-Channel Logout 1.0), in the transaction of
+// the revocation when there is one. queued (may be nil) is called once rows
+// were added.
+func WithLogoutOutbox(o repository.LogoutOutboxRepository, queued func()) SessionOption {
+	return func(s *SessionService) { s.logouts, s.logoutQueued = o, queued }
+}
+
+// backChannelLogoutWindow: a client that cannot be reached is tried again
+// for that long after the session ended.
+const backChannelLogoutWindow = 24 * time.Hour
 
 // RevocationObserver is told when every session of a user is revoked
 // (password reset, MFA reset, an admin, a suspension): the trusted devices
@@ -118,6 +146,7 @@ func NewSessionService(
 		now:         time.Now,
 		logger:      slog.Default(),
 		policyCache: make(map[string]cachedPolicy),
+		tx:          repository.NoTransaction{},
 	}
 	for _, opt := range opts {
 		opt(s)
@@ -454,10 +483,26 @@ func (s *SessionService) Revoke(ctx context.Context, sessionID string, reason do
 		return fmt.Errorf("revoke session: %w", err)
 	}
 
-	if err := s.sessions.Revoke(ctx, sess.ID, reason); err != nil && !errors.Is(err, repository.ErrNotFound) {
+	if err := s.revokeOne(ctx, sess, reason); err != nil {
 		return fmt.Errorf("revoke session: %w", err)
 	}
-	return s.cascadeRevocation(ctx, sess)
+	return s.markRevoked(ctx, sess)
+}
+
+// revokeOne revokes a session and its tokens, and queues its back-channel
+// logouts, in one transaction. The cache entry is the caller's job, after
+// the commit: a rolled back revocation must not leave a tombstone.
+func (s *SessionService) revokeOne(ctx context.Context, sess *domain.Session, reason domain.SessionRevokedReason) error {
+	err := s.tx.InTx(ctx, func(ctx context.Context) error {
+		if err := s.sessions.Revoke(ctx, sess.ID, reason); err != nil && !errors.Is(err, repository.ErrNotFound) {
+			return err
+		}
+		return s.revokeSessionTokens(ctx, sess.ID)
+	})
+	if err == nil {
+		s.wakeLogouts()
+	}
+	return err
 }
 
 // LogoutEvent says how a user signed out, for the audit log.
@@ -490,10 +535,10 @@ func (s *SessionService) Logout(ctx context.Context, rawToken string, ev LogoutE
 // when the session was still active.
 func (s *SessionService) EndSession(ctx context.Context, sess *domain.Session, reason domain.SessionRevokedReason, ev LogoutEvent) error {
 	wasActive := sess.Status == domain.SessionActive
-	if err := s.sessions.Revoke(ctx, sess.ID, reason); err != nil && !errors.Is(err, repository.ErrNotFound) {
+	if err := s.revokeOne(ctx, sess, reason); err != nil {
 		return fmt.Errorf("end session: %w", err)
 	}
-	if err := s.cascadeRevocation(ctx, sess); err != nil {
+	if err := s.markRevoked(ctx, sess); err != nil {
 		return err
 	}
 	if wasActive {
@@ -537,20 +582,15 @@ func (s *SessionService) RevokeAllForUser(ctx context.Context, userID string, re
 // RevokeUserSessions is RevokeAllForUser, and tells how many active
 // sessions it ended.
 func (s *SessionService) RevokeUserSessions(ctx context.Context, userID string, reason domain.SessionRevokedReason) (int, error) {
-	revoked, err := s.sessions.RevokeAllByUser(ctx, userID, reason)
+	var st *StoredRevocation
+	err := s.tx.InTx(ctx, func(ctx context.Context) (err error) {
+		st, err = s.RevokeUserSessionsInStore(ctx, userID, reason)
+		return err
+	})
 	if err != nil {
-		return 0, fmt.Errorf("revoke all sessions: %w", err)
+		return 0, err
 	}
-	// They are all revoked in the database, and a second call would not find
-	// them again: a failure on one must not spare the others.
-	var errs []error
-	for _, sess := range revoked {
-		errs = append(errs, s.cascadeRevocation(ctx, sess))
-	}
-	for _, o := range s.revokers {
-		o.AllSessionsRevoked(ctx, userID, reason)
-	}
-	return len(revoked), errors.Join(errs...)
+	return len(st.sessions), st.Finish(ctx)
 }
 
 // StoredRevocation is a revocation of every session of a user written to
@@ -593,6 +633,10 @@ func (r *StoredRevocation) Finish(ctx context.Context) error {
 	for _, o := range r.s.revokers {
 		o.AllSessionsRevoked(ctx, r.userID, r.reason)
 	}
+	// The logouts queued in the transaction are visible now.
+	if len(r.sessions) > 0 {
+		r.s.wakeLogouts()
+	}
 	return errors.Join(errs...)
 }
 
@@ -604,27 +648,42 @@ func (s *SessionService) RevokeOthers(ctx context.Context, userID, keepID string
 	if err != nil {
 		return 0, fmt.Errorf("revoke other sessions: %w", err)
 	}
-	n := 0
-	var errs []error
+	var others []*domain.Session
 	for _, sess := range active {
-		if sess.ID == keepID {
-			continue
+		if sess.ID != keepID {
+			others = append(others, sess)
 		}
-		if err := s.sessions.Revoke(ctx, sess.ID, reason); err != nil && !errors.Is(err, repository.ErrNotFound) {
-			errs = append(errs, fmt.Errorf("revoke other sessions: %w", err))
-			continue
-		}
-		errs = append(errs, s.cascadeRevocation(ctx, sess))
-		n++
 	}
-	return n, errors.Join(errs...)
+	err = s.tx.InTx(ctx, func(ctx context.Context) error {
+		for _, sess := range others {
+			if err := s.sessions.Revoke(ctx, sess.ID, reason); err != nil && !errors.Is(err, repository.ErrNotFound) {
+				return err
+			}
+			if err := s.revokeSessionTokens(ctx, sess.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("revoke other sessions: %w", err)
+	}
+	s.wakeLogouts()
+	// Every session is tried whatever the others do; an error leaves a cache
+	// entry that the next activity check refuses.
+	var errs []error
+	for _, sess := range others {
+		errs = append(errs, s.markRevoked(ctx, sess))
+	}
+	return len(others), errors.Join(errs...)
 }
 
-// cascadeRevocation finishes the revocation of a session already revoked in
-// the database: its tokens, then its cache entry. Both are tried whatever
-// the other does: a cache that does not answer must not leave tokens alive.
-func (s *SessionService) cascadeRevocation(ctx context.Context, sess *domain.Session) error {
-	return errors.Join(s.revokeSessionTokens(ctx, sess.ID), s.markRevoked(ctx, sess))
+// wakeLogouts tells the sender of this process (if any) that rows may have
+// been queued. Call it after the commit, never inside the transaction.
+func (s *SessionService) wakeLogouts() {
+	if s.logouts != nil && s.logoutQueued != nil {
+		s.logoutQueued()
+	}
 }
 
 // revokeSessionTokens revokes every token issued for a session. A token must
@@ -635,6 +694,12 @@ func (s *SessionService) revokeSessionTokens(ctx context.Context, sessionID stri
 	if err != nil {
 		return fmt.Errorf("revoke session tokens: %w", err)
 	}
+	// The OIDC clients to sign out are queued BEFORE their records are
+	// revoked (they are read from those records). Both are in the caller's
+	// transaction, so a failure leaves neither.
+	if err := s.queueBackChannelLogouts(ctx, toks); err != nil {
+		return err
+	}
 	for _, t := range toks {
 		if t.Revoked {
 			continue
@@ -642,6 +707,29 @@ func (s *SessionService) revokeSessionTokens(ctx context.Context, sessionID stri
 		if err := s.tokens.Revoke(ctx, t.ID); err != nil && !errors.Is(err, repository.ErrNotFound) {
 			return fmt.Errorf("revoke session tokens: token %s: %w", t.ID, err)
 		}
+	}
+	return nil
+}
+
+// queueBackChannelLogouts queues a logout token for the OIDC clients that
+// received an id_token of the session (their participant records still
+// live). The outbox keeps only the clients with a backchannel_logout_uri.
+func (s *SessionService) queueBackChannelLogouts(ctx context.Context, toks []*domain.Token) error {
+	if s.logouts == nil {
+		return nil
+	}
+	var parts []*domain.Token
+	for _, t := range toks {
+		if t.Type == domain.TokenOIDCSession && !t.Revoked {
+			parts = append(parts, t)
+		}
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	now := s.now()
+	if _, err := s.logouts.Enqueue(ctx, parts, now, now.Add(backChannelLogoutWindow)); err != nil {
+		return fmt.Errorf("queue back-channel logouts: %w", err)
 	}
 	return nil
 }

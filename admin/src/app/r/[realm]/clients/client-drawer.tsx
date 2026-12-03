@@ -607,6 +607,44 @@ function OidcFields({
           >
             <UriList id="c-origins" value={draft.webOrigins} onChange={(v) => set("webOrigins", v)} />
           </Field>
+          <Field
+            label={t("clients.field.backchannel_uri", "Back-channel logout URI")}
+            htmlFor="c-backchannel"
+            optional
+            hint={t(
+              "clients.field.backchannel_uri_hint",
+              "The server posts a logout token here when a session of this app ends (sign-out, an admin, a timeout, a password reset). https.",
+            )}
+          >
+            <Input
+              id="c-backchannel"
+              className="font-mono"
+              value={draft.backchannelUri}
+              onChange={(e) => set("backchannelUri", e.target.value)}
+              placeholder={t("common.example", "e.g. {value}", {
+                value: "https://payroll.example.com/oidc/backchannel",
+              })}
+            />
+          </Field>
+          <Field
+            label={t("clients.field.frontchannel_uri", "Front-channel logout URI")}
+            htmlFor="c-frontchannel"
+            optional
+            hint={t(
+              "clients.field.frontchannel_uri_hint",
+              "A page of this app, loaded in a hidden frame when the user signs out in the browser. Same origin as a redirect URI.",
+            )}
+          >
+            <Input
+              id="c-frontchannel"
+              className="font-mono"
+              value={draft.frontchannelUri}
+              onChange={(e) => set("frontchannelUri", e.target.value)}
+              placeholder={t("common.example", "e.g. {value}", {
+                value: "https://payroll.example.com/oidc/front-logout",
+              })}
+            />
+          </Field>
         </>
       )}
 

@@ -119,6 +119,8 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	builder = builder.SetNillableTokenEndpointAuthMethod(p.TokenEndpointAuthMethod)
 	builder = builder.SetNillableJwks(p.JWKS)
 	builder = builder.SetNillableJwksURI(p.JWKSURI)
+	builder = builder.SetNillableBackchannelLogoutURI(p.BackchannelLogoutURI)
+	builder = builder.SetNillableFrontchannelLogoutURI(p.FrontchannelLogoutURI)
 	builder = builder.SetNillableIDTokenSignedAlg(p.IDTokenSignedAlg)
 	builder = builder.SetNillableAccessTokenTTL(p.AccessTokenTTL)
 	builder = builder.SetNillableRefreshTokenTTL(p.RefreshTokenTTL)
@@ -256,6 +258,8 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		RedirectURIs:              e.RedirectUris,
 		PostLogoutRedirectURIs:    e.PostLogoutRedirectUris,
 		WebOrigins:                e.WebOrigins,
+		BackchannelLogoutURI:      e.BackchannelLogoutURI,
+		FrontchannelLogoutURI:     e.FrontchannelLogoutURI,
 		AllowedGrantTypes:         e.AllowedGrantTypes,
 		AllowedScopes:             e.AllowedScopes,
 		TokenEndpointAuthMethod:   e.TokenEndpointAuthMethod,

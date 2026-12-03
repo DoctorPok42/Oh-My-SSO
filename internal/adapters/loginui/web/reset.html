@@ -27,7 +27,7 @@
   <p class="banner banner-success" id="done" role="status" hidden>{{t "reset.done" "Your password was changed and you were signed out everywhere. Go back to your application and sign in with the new password. You can close this page."}}</p>
   <noscript><p class="banner banner-danger">{{t "common.noscript" "This page needs JavaScript."}}</p></noscript>
 
-  <form class="stack" id="reset-form">
+  <form method="post" class="stack" id="reset-form">
     <p class="banner banner-warning" role="note">{{t "reset.warning" "Changing your password signs you out of every device and application."}}</p>
     <div>
       <label class="label" for="password">{{t "reset.field.new" "New password"}}</label>

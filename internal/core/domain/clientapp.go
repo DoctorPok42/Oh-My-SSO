@@ -67,12 +67,18 @@ type ClientApp struct {
 	DeletedAt    time.Time
 	OwnerAdminID string
 
-	ClientID                string
-	ClientSecretHash        string
-	ClientType              ClientAppType
-	RedirectURIs            []string
-	PostLogoutRedirectURIs  []string
-	WebOrigins              []string // CORS origins; empty: those of RedirectURIs
+	ClientID               string
+	ClientSecretHash       string
+	ClientType             ClientAppType
+	RedirectURIs           []string
+	PostLogoutRedirectURIs []string
+	WebOrigins             []string // CORS origins; empty: those of RedirectURIs
+	// BackchannelLogoutURI: where a logout token is POSTed when a session
+	// the client took part in ends (OIDC Back-Channel Logout 1.0). "": none.
+	BackchannelLogoutURI string
+	// FrontchannelLogoutURI: the page loaded in an iframe when the user
+	// signs out in the browser (OIDC Front-Channel Logout 1.0). "": none.
+	FrontchannelLogoutURI   string
 	AllowedGrantTypes       []string
 	AllowedScopes           []string
 	TokenEndpointAuthMethod string

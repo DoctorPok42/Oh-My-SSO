@@ -9,6 +9,10 @@ const (
 	TokenRefreshToken TokenType = "refresh_token"
 	TokenIDToken      TokenType = "id_token"
 	TokenSAMLSession  TokenType = "saml_session"
+	// TokenOIDCSession records that an OIDC client received an id_token of
+	// a session (one per session and client): the clients to tell when the
+	// session ends (back- and front-channel logout).
+	TokenOIDCSession TokenType = "oidc_session"
 )
 
 type Token struct {

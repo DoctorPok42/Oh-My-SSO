@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"sso.internal/sso/internal/adapters/accountui"
+	oidcadapter "sso.internal/sso/internal/adapters/oidc"
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/service"
@@ -103,6 +104,15 @@ func (s *Server) handleAccountProfileSave(w http.ResponseWriter, r *http.Request
 
 func (s *Server) handleAccountSignOut(w http.ResponseWriter, r *http.Request) {
 	a := acctFrom(r)
+	next := accountBase(a.realm.Name)
+	if s.oidc != nil && a.sess != nil {
+		// Front-channel logout: the OIDC clients of the session, read
+		// before it ends.
+		ctx := oidcadapter.WithRealm(r.Context(), oidcadapter.Realm{
+			ID: a.realm.ID, Name: a.realm.Name, DisplayName: a.realm.DisplayName,
+		})
+		next = s.oidc.PrepareFrontChannelLogout(ctx, a.sess.ID, next)
+	}
 	if err := s.sessions.Logout(r.Context(), sessionTokenFromRequest(r), service.LogoutEvent{
 		Via: domain.LogoutViaAccount, IPAddress: clientIP(r), UserAgent: r.UserAgent(),
 	}); err != nil {
@@ -111,7 +121,7 @@ func (s *Server) handleAccountSignOut(w http.ResponseWriter, r *http.Request) {
 	}
 	s.clearSessionCookie(w, a.realm.Name)
 	forgetRealm(w, r, a.realm.Name)
-	s.accountRedirect(w, r, accountBase(a.realm.Name))
+	s.accountRedirect(w, r, next)
 }
 
 // --- security ------------------------------------------------------------------

@@ -35,6 +35,7 @@ import (
 	"sso.internal/sso/ent/keyrotationlog"
 	"sso.internal/sso/ent/knownaccount"
 	"sso.internal/sso/ent/loginattempt"
+	"sso.internal/sso/ent/logoutoutbox"
 	"sso.internal/sso/ent/mfabackupcode"
 	"sso.internal/sso/ent/mfamethod"
 	"sso.internal/sso/ent/mfapolicy"
@@ -97,6 +98,8 @@ type Client struct {
 	KnownAccount *KnownAccountClient
 	// LoginAttempt is the client for interacting with the LoginAttempt builders.
 	LoginAttempt *LoginAttemptClient
+	// LogoutOutbox is the client for interacting with the LogoutOutbox builders.
+	LogoutOutbox *LogoutOutboxClient
 	// MfaBackupCode is the client for interacting with the MfaBackupCode builders.
 	MfaBackupCode *MfaBackupCodeClient
 	// MfaMethod is the client for interacting with the MfaMethod builders.
@@ -158,6 +161,7 @@ func (c *Client) init() {
 	c.KeyRotationLog = NewKeyRotationLogClient(c.config)
 	c.KnownAccount = NewKnownAccountClient(c.config)
 	c.LoginAttempt = NewLoginAttemptClient(c.config)
+	c.LogoutOutbox = NewLogoutOutboxClient(c.config)
 	c.MfaBackupCode = NewMfaBackupCodeClient(c.config)
 	c.MfaMethod = NewMfaMethodClient(c.config)
 	c.MfaPolicy = NewMfaPolicyClient(c.config)
@@ -285,6 +289,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		KeyRotationLog:         NewKeyRotationLogClient(cfg),
 		KnownAccount:           NewKnownAccountClient(cfg),
 		LoginAttempt:           NewLoginAttemptClient(cfg),
+		LogoutOutbox:           NewLogoutOutboxClient(cfg),
 		MfaBackupCode:          NewMfaBackupCodeClient(cfg),
 		MfaMethod:              NewMfaMethodClient(cfg),
 		MfaPolicy:              NewMfaPolicyClient(cfg),
@@ -339,6 +344,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		KeyRotationLog:         NewKeyRotationLogClient(cfg),
 		KnownAccount:           NewKnownAccountClient(cfg),
 		LoginAttempt:           NewLoginAttemptClient(cfg),
+		LogoutOutbox:           NewLogoutOutboxClient(cfg),
 		MfaBackupCode:          NewMfaBackupCodeClient(cfg),
 		MfaMethod:              NewMfaMethodClient(cfg),
 		MfaPolicy:              NewMfaPolicyClient(cfg),
@@ -387,7 +393,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport, c.EmailOutbox,
 		c.EmailVerificationToken, c.FederatedIdentity, c.Group, c.GroupClientScope,
 		c.IdentityProvider, c.InstanceSettings, c.KeyRotationLog, c.KnownAccount,
-		c.LoginAttempt, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
+		c.LoginAttempt, c.LogoutOutbox, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
 		c.PasswordResetToken, c.Permission, c.Realm, c.Role, c.RoleClientScope,
 		c.Session, c.SigningKey, c.Timeout, c.Token, c.TrustedDevice, c.User,
 		c.UserImportJob,
@@ -404,7 +410,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport, c.EmailOutbox,
 		c.EmailVerificationToken, c.FederatedIdentity, c.Group, c.GroupClientScope,
 		c.IdentityProvider, c.InstanceSettings, c.KeyRotationLog, c.KnownAccount,
-		c.LoginAttempt, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
+		c.LoginAttempt, c.LogoutOutbox, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
 		c.PasswordResetToken, c.Permission, c.Realm, c.Role, c.RoleClientScope,
 		c.Session, c.SigningKey, c.Timeout, c.Token, c.TrustedDevice, c.User,
 		c.UserImportJob,
@@ -456,6 +462,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.KnownAccount.mutate(ctx, m)
 	case *LoginAttemptMutation:
 		return c.LoginAttempt.mutate(ctx, m)
+	case *LogoutOutboxMutation:
+		return c.LogoutOutbox.mutate(ctx, m)
 	case *MfaBackupCodeMutation:
 		return c.MfaBackupCode.mutate(ctx, m)
 	case *MfaMethodMutation:
@@ -3951,6 +3959,139 @@ func (c *LoginAttemptClient) mutate(ctx context.Context, m *LoginAttemptMutation
 	}
 }
 
+// LogoutOutboxClient is a client for the LogoutOutbox schema.
+type LogoutOutboxClient struct {
+	config
+}
+
+// NewLogoutOutboxClient returns a client for the LogoutOutbox from the given config.
+func NewLogoutOutboxClient(c config) *LogoutOutboxClient {
+	return &LogoutOutboxClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `logoutoutbox.Hooks(f(g(h())))`.
+func (c *LogoutOutboxClient) Use(hooks ...Hook) {
+	c.hooks.LogoutOutbox = append(c.hooks.LogoutOutbox, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `logoutoutbox.Intercept(f(g(h())))`.
+func (c *LogoutOutboxClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LogoutOutbox = append(c.inters.LogoutOutbox, interceptors...)
+}
+
+// Create returns a builder for creating a LogoutOutbox entity.
+func (c *LogoutOutboxClient) Create() *LogoutOutboxCreate {
+	mutation := newLogoutOutboxMutation(c.config, OpCreate)
+	return &LogoutOutboxCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LogoutOutbox entities.
+func (c *LogoutOutboxClient) CreateBulk(builders ...*LogoutOutboxCreate) *LogoutOutboxCreateBulk {
+	return &LogoutOutboxCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LogoutOutboxClient) MapCreateBulk(slice any, setFunc func(*LogoutOutboxCreate, int)) *LogoutOutboxCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LogoutOutboxCreateBulk{err: fmt.Errorf("calling to LogoutOutboxClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LogoutOutboxCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LogoutOutboxCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LogoutOutbox.
+func (c *LogoutOutboxClient) Update() *LogoutOutboxUpdate {
+	mutation := newLogoutOutboxMutation(c.config, OpUpdate)
+	return &LogoutOutboxUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LogoutOutboxClient) UpdateOne(_m *LogoutOutbox) *LogoutOutboxUpdateOne {
+	mutation := newLogoutOutboxMutation(c.config, OpUpdateOne, withLogoutOutbox(_m))
+	return &LogoutOutboxUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LogoutOutboxClient) UpdateOneID(id string) *LogoutOutboxUpdateOne {
+	mutation := newLogoutOutboxMutation(c.config, OpUpdateOne, withLogoutOutboxID(id))
+	return &LogoutOutboxUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LogoutOutbox.
+func (c *LogoutOutboxClient) Delete() *LogoutOutboxDelete {
+	mutation := newLogoutOutboxMutation(c.config, OpDelete)
+	return &LogoutOutboxDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LogoutOutboxClient) DeleteOne(_m *LogoutOutbox) *LogoutOutboxDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LogoutOutboxClient) DeleteOneID(id string) *LogoutOutboxDeleteOne {
+	builder := c.Delete().Where(logoutoutbox.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LogoutOutboxDeleteOne{builder}
+}
+
+// Query returns a query builder for LogoutOutbox.
+func (c *LogoutOutboxClient) Query() *LogoutOutboxQuery {
+	return &LogoutOutboxQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLogoutOutbox},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LogoutOutbox entity by its id.
+func (c *LogoutOutboxClient) Get(ctx context.Context, id string) (*LogoutOutbox, error) {
+	return c.Query().Where(logoutoutbox.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LogoutOutboxClient) GetX(ctx context.Context, id string) *LogoutOutbox {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LogoutOutboxClient) Hooks() []Hook {
+	return c.hooks.LogoutOutbox
+}
+
+// Interceptors returns the client interceptors.
+func (c *LogoutOutboxClient) Interceptors() []Interceptor {
+	return c.inters.LogoutOutbox
+}
+
+func (c *LogoutOutboxClient) mutate(ctx context.Context, m *LogoutOutboxMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LogoutOutboxCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LogoutOutboxUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LogoutOutboxUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LogoutOutboxDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LogoutOutbox mutation op: %q", m.Op())
+	}
+}
+
 // MfaBackupCodeClient is a client for the MfaBackupCode schema.
 type MfaBackupCodeClient struct {
 	config
@@ -6944,18 +7085,18 @@ type (
 		ApiResource, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole, ClientScope,
 		ClientScopeMapping, Consent, DataExport, EmailOutbox, EmailVerificationToken,
 		FederatedIdentity, Group, GroupClientScope, IdentityProvider, InstanceSettings,
-		KeyRotationLog, KnownAccount, LoginAttempt, MfaBackupCode, MfaMethod,
-		MfaPolicy, PasswordResetToken, Permission, Realm, Role, RoleClientScope,
-		Session, SigningKey, Timeout, Token, TrustedDevice, User,
+		KeyRotationLog, KnownAccount, LoginAttempt, LogoutOutbox, MfaBackupCode,
+		MfaMethod, MfaPolicy, PasswordResetToken, Permission, Realm, Role,
+		RoleClientScope, Session, SigningKey, Timeout, Token, TrustedDevice, User,
 		UserImportJob []ent.Hook
 	}
 	inters struct {
 		ApiResource, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole, ClientScope,
 		ClientScopeMapping, Consent, DataExport, EmailOutbox, EmailVerificationToken,
 		FederatedIdentity, Group, GroupClientScope, IdentityProvider, InstanceSettings,
-		KeyRotationLog, KnownAccount, LoginAttempt, MfaBackupCode, MfaMethod,
-		MfaPolicy, PasswordResetToken, Permission, Realm, Role, RoleClientScope,
-		Session, SigningKey, Timeout, Token, TrustedDevice, User,
+		KeyRotationLog, KnownAccount, LoginAttempt, LogoutOutbox, MfaBackupCode,
+		MfaMethod, MfaPolicy, PasswordResetToken, Permission, Realm, Role,
+		RoleClientScope, Session, SigningKey, Timeout, Token, TrustedDevice, User,
 		UserImportJob []ent.Interceptor
 	}
 )

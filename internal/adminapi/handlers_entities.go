@@ -47,7 +47,9 @@ type clientJSON struct {
 	Public                    *bool     `json:"public"`    // POST only
 	RedirectURIs              *[]string `json:"redirect_uris"`
 	PostLogoutRedirectURIs    *[]string `json:"post_logout_redirect_uris"`
-	WebOrigins                *[]string `json:"web_origins"` // CORS; empty: those of the redirect URIs
+	WebOrigins                *[]string `json:"web_origins"`             // CORS; empty: those of the redirect URIs
+	BackchannelLogoutURI      *string   `json:"backchannel_logout_uri"`  // "": none
+	FrontchannelLogoutURI     *string   `json:"frontchannel_logout_uri"` // "": none
 	StandardScopes            *[]string `json:"standard_scopes"`
 	TokenEndpointAuthMethod   *string   `json:"token_endpoint_auth_method"`
 	JWKS                      *string   `json:"jwks"`     // private_key_jwt: a JWK set (JSON text), or
@@ -87,7 +89,8 @@ func (c clientJSON) input() service.ClientInput {
 		GrantTypes: c.GrantTypes, ServiceRoleIDs: c.ServiceRoleIDs,
 		AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,
 		RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
-		EntityID:                  c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
+		BackchannelLogoutURI:      c.BackchannelLogoutURI, FrontchannelLogoutURI: c.FrontchannelLogoutURI,
+		EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 		WantResponseSigned: c.WantResponseSigned, DefaultRelayState: c.DefaultRelayState, Pairwise: c.Pairwise,
 		AllowedRoleIDs: c.AllowedRoleIDs, AllowedGroupIDs: c.AllowedGroupIDs, RequireConsent: c.RequireConsent,
 		MFAPolicy: c.MFAPolicy, MFAMethods: c.MFAMethods,

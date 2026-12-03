@@ -75,6 +75,22 @@ func TestNormalizeOIDCClient(t *testing.T) {
 		require.Equal(t, []string{"authorization_code", "client_credentials"}, got.GrantTypes)
 	})
 
+	t.Run("logout URIs", func(t *testing.T) {
+		got, err := service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
+			in.BackchannelLogoutURI = " https://api.payroll.example.com/oidc/backchannel?x=1 "
+			in.FrontchannelLogoutURI = "https://payroll.example.com/oidc/front-logout"
+		}))
+		require.NoError(t, err)
+		require.Equal(t, "https://api.payroll.example.com/oidc/backchannel?x=1", got.BackchannelLogoutURI,
+			"any host: the IdP posts to it, the browser never sees it")
+		require.Equal(t, "https://payroll.example.com/oidc/front-logout", got.FrontchannelLogoutURI)
+
+		got, err = service.NormalizeOIDCClient(base(nil))
+		require.NoError(t, err)
+		require.Empty(t, got.BackchannelLogoutURI)
+		require.Empty(t, got.FrontchannelLogoutURI)
+	})
+
 	refused := map[string]func(*service.OIDCClientInput){
 		"client_credentials, public client": func(in *service.OIDCClientInput) {
 			in.Public = true
@@ -119,6 +135,22 @@ func TestNormalizeOIDCClient(t *testing.T) {
 		"web origin null":          func(in *service.OIDCClientInput) { in.WebOrigins = []string{"null"} },
 		"web origin unicode host":  func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://bücher.example"} },
 		"web origin escaped host":  func(in *service.OIDCClientInput) { in.WebOrigins = []string{"https://b%C3%BCcher.example"} },
+		"back-channel over http": func(in *service.OIDCClientInput) {
+			in.BackchannelLogoutURI = "http://payroll.example.com/bc"
+		},
+		"back-channel with user info": func(in *service.OIDCClientInput) {
+			in.BackchannelLogoutURI = "https://user:pass@payroll.example.com/bc"
+		},
+		"back-channel with a fragment": func(in *service.OIDCClientInput) {
+			in.BackchannelLogoutURI = "https://payroll.example.com/bc#x"
+		},
+		"front-channel on another site": func(in *service.OIDCClientInput) {
+			in.FrontchannelLogoutURI = "https://evil.example/frame"
+		},
+		"front-channel on another port": func(in *service.OIDCClientInput) {
+			in.FrontchannelLogoutURI = "https://payroll.example.com:8443/front-logout"
+		},
+		"front-channel javascript": func(in *service.OIDCClientInput) { in.FrontchannelLogoutURI = "javascript:alert(1)" },
 	}
 	for name, mod := range refused {
 		t.Run("refused: "+name, func(t *testing.T) {

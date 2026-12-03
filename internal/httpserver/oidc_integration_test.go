@@ -89,6 +89,10 @@ type oidcTestEnv struct {
 	// timeouts: the real service, checked at every sign-in and token.
 	timeouts *service.TimeoutService
 	web      *domain.ClientApp
+	// adapter / backLogout: the back-channel logouts the revocations queue
+	// are sent by backLogout.DeliverDue(ctx, adapter).
+	adapter    *oidcadapter.Adapter
+	backLogout *service.BackChannelLogoutService
 }
 
 // setupOIDCTestEnv: opts are added to the router's (e.g. lower rate limits).
@@ -131,7 +135,11 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 	})
 	sessions := service.NewSessionService(entstore.NewSessionRepository(client), settings, tokens,
 		valkeycache.NewSessionCache(valkeyClient), service.WithClock(clock.Now),
-		service.WithLoginObserver(known), service.WithAuditLog(audit), service.WithRevocationObserver(trusted))
+		service.WithLoginObserver(known), service.WithAuditLog(audit), service.WithRevocationObserver(trusted),
+		service.WithLogoutOutbox(entstore.NewLogoutOutboxRepository(client), nil))
+	backLogout := service.NewBackChannelLogoutService(service.BackChannelLogoutDeps{
+		Outbox: entstore.NewLogoutOutboxRepository(client), Clients: clients, Realms: realms, Audit: audit, Now: clock.Now,
+	})
 	timeouts := service.NewTimeoutService(service.TimeoutDeps{
 		Timeouts: entstore.NewTimeoutRepository(client), Users: users, Groups: entstore.NewGroupRepository(client),
 		Clients: clients, Tokens: tokens, Sessions: sessions, Audit: audit, Now: clock.Now,
@@ -157,6 +165,13 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 		Consents: entstore.NewConsentRepository(client), Clients: clients, Sessions: sessions,
 		Tokens: tokens, Audit: audit,
 	}, service.WithConsentClock(clock.Now))
+	// The account console: its sign-out tells the OIDC clients too.
+	account := service.NewAccountService(service.AccountDeps{
+		Users: users, Admin: entstore.NewAdminRepository(client), Settings: settings, Clients: clients,
+		ClientScopes: entstore.NewClientScopeRepository(client), Tokens: tokens, LoginAttempts: attempts,
+		Audit: audit, Sessions: sessions, Consents: consent, TrustedDevices: trusted,
+		Policy: service.NewPasswordPolicyService(settings), Now: clock.Now,
+	})
 	idp := service.NewIdentityCore(service.IdentityCoreDeps{
 		Auth: auth, Sessions: sessions, RBAC: rbac, Users: users, Clients: clients, Realms: realms,
 		Tokens: tokens, SigningKeys: signingKeys, KeyManager: km, MFA: mfa, Consent: consent, Audit: audit,
@@ -173,11 +188,13 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 		DeviceCookieName:  httpserver.DeviceCookieName,
 		PasskeysEnabled:   true,
 		Now:               clock.Now,
+		// The test applications listen on 127.0.0.1.
+		BackChannelLogoutPrivateNetworks: true,
 	}, idp, valkeycache.NewOIDCStore(valkeyClient))
 	require.NoError(t, err)
 	router = httpserver.New(auth, sessions, rbac, realms, clients, limiter, append([]httpserver.Option{
 		httpserver.WithMFA(mfa), httpserver.WithJWKS(idp), httpserver.WithOIDC(adapter),
-		httpserver.WithKnownAccounts(known)}, opts...)...).Router()
+		httpserver.WithKnownAccounts(known), httpserver.WithAccountConsole(account)}, opts...)...).Router()
 
 	realm, err := realms.Create(ctx, repository.CreateRealmParams{Name: oidcRealm, DisplayName: "Acme Corp"})
 	require.NoError(t, err)
@@ -251,7 +268,8 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 
 	env := &oidcTestEnv{ts: ts, ent: client, realm: realm, realmURL: ts.URL + "/r/" + oidcRealm,
 		webSecret: webSecret, payrollSecret: payrollSecret, partnerSecret: partnerSecret, consent: consent,
-		alice: alice, sessions: sessions, tokens: tokens, audit: audit, clock: clock, timeouts: timeouts, web: web}
+		alice: alice, sessions: sessions, tokens: tokens, audit: audit, clock: clock, timeouts: timeouts, web: web,
+		adapter: adapter, backLogout: backLogout}
 	resp, err := ts.Client().Get(env.realmURL + "/.well-known/openid-configuration")
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -857,9 +875,25 @@ func TestOIDC_Integration_LogoutRevocationIntrospection(t *testing.T) {
 		require.Contains(t, resp.Request.URL.Path, "/oidc/login")
 	})
 
-	t.Run("logout without id_token_hint is refused", func(t *testing.T) {
+	// RP-Initiated Logout 1.0, section 2 (found by the conformance suite,
+	// oidcc-rp-initiated-logout-no-params).
+	t.Run("logout without id_token_hint asks first", func(t *testing.T) {
 		resp := e.newBrowser(t).get(e.disc.EndSessionEndpoint)
-		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Equal(t, "/r/"+oidcRealm+"/oidc/logged-out", resp.Request.URL.Path, "no session here: nothing to sign out")
+
+		b := e.newBrowser(t)
+		login(t, b)
+		resp, body := b.page(e.disc.EndSessionEndpoint)
+		require.Equal(t, "/r/"+oidcRealm+"/oidc/logout/confirm", resp.Request.URL.Path, "a mere link signs nobody out")
+		require.Contains(t, body, "did not say which session")
+		resp, err := b.c.PostForm(e.realmURL+"/oidc/logout/confirm", url.Values{
+			"id": {submatch(t, reLogoutID, body)}, "logout_token": {submatch(t, reLogoutToken, body)}, "decision": {"signout"}})
+		require.NoError(t, err)
+		resp.Body.Close()
+		require.Equal(t, "/r/"+oidcRealm+"/oidc/logged-out", resp.Request.URL.Path)
+		resp = b.get(cfg.AuthCodeURL("s", oauth2.S256ChallengeOption(oauth2.GenerateVerifier())))
+		require.Contains(t, resp.Request.URL.Path, "/oidc/login", "signed out")
 	})
 }
 

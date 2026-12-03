@@ -32,6 +32,7 @@ import (
 	"sso.internal/sso/ent/keyrotationlog"
 	"sso.internal/sso/ent/knownaccount"
 	"sso.internal/sso/ent/loginattempt"
+	"sso.internal/sso/ent/logoutoutbox"
 	"sso.internal/sso/ent/mfabackupcode"
 	"sso.internal/sso/ent/mfamethod"
 	"sso.internal/sso/ent/mfapolicy"
@@ -127,6 +128,7 @@ func checkColumn(t, c string) error {
 			keyrotationlog.Table:         keyrotationlog.ValidColumn,
 			knownaccount.Table:           knownaccount.ValidColumn,
 			loginattempt.Table:           loginattempt.ValidColumn,
+			logoutoutbox.Table:           logoutoutbox.ValidColumn,
 			mfabackupcode.Table:          mfabackupcode.ValidColumn,
 			mfamethod.Table:              mfamethod.ValidColumn,
 			mfapolicy.Table:              mfapolicy.ValidColumn,

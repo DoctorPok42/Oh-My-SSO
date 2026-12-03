@@ -249,6 +249,18 @@ func (f LoginAttemptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoginAttemptMutation", m)
 }
 
+// The LogoutOutboxFunc type is an adapter to allow the use of ordinary
+// function as LogoutOutbox mutator.
+type LogoutOutboxFunc func(context.Context, *ent.LogoutOutboxMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LogoutOutboxFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LogoutOutboxMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LogoutOutboxMutation", m)
+}
+
 // The MfaBackupCodeFunc type is an adapter to allow the use of ordinary
 // function as MfaBackupCode mutator.
 type MfaBackupCodeFunc func(context.Context, *ent.MfaBackupCodeMutation) (ent.Value, error)

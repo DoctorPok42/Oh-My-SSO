@@ -350,7 +350,8 @@ type SessionParticipant struct {
 	SessionID string
 	ClientRef string // ClientApp.ID
 	// Subject / SubjectFormat are what the client received (SAML NameID and
-	// its Format URI): a logout message must repeat them exactly.
+	// its Format URI; OIDC "sub" and no format): a logout message must
+	// repeat them exactly.
 	Subject       string
 	SubjectFormat string
 }
@@ -505,10 +506,14 @@ type IdentityCore interface {
 	// RevokeTokenFamily revokes every token of a family. Idempotent.
 	RevokeTokenFamily(ctx context.Context, familyID string) error
 
+	// RegisterSessionParticipant records that a client received an
+	// assertion (SAML) or an id_token (OIDC) of a session, once per session
+	// and client: a SAML record's JTI is the SessionIndex; an OIDC record
+	// tells which clients to sign out when the session ends.
 	RegisterSessionParticipant(ctx context.Context, p SessionParticipant) (*domain.Token, error)
-	// SessionParticipants returns the participant records of a session that
-	// are not revoked yet, oldest first. Call it BEFORE RevokeSession, which
-	// revokes them.
+	// SessionParticipants returns the participant records (SAML and OIDC)
+	// of a session that are not revoked yet, oldest first. Call it BEFORE
+	// RevokeSession, which revokes them.
 	SessionParticipants(ctx context.Context, sessionID string) ([]*domain.Token, error)
 
 	LookupClient(ctx context.Context, realmID string, protocol domain.ClientAppProtocol, protocolID string) (*ProtocolClient, error)

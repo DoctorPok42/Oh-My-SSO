@@ -49,6 +49,8 @@ type UpdateClientAppParams struct {
 	RedirectURIs              []string
 	PostLogoutRedirectURIs    []string
 	WebOrigins                []string
+	BackchannelLogoutURI      *string // "": cleared
+	FrontchannelLogoutURI     *string // "": cleared
 	AllowedGrantTypes         []string
 	AllowedScopes             []string
 	TokenEndpointAuthMethod   *string
