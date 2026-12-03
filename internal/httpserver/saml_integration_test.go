@@ -524,6 +524,31 @@ func TestSAMLIntegration(t *testing.T) {
 			require.Equal(t, "alice@acme.test", attrs(a)["mail"][0])
 		})
 
+		t.Run("AssertionConsumerServiceIndex: the response goes to that registered ACS", func(t *testing.T) {
+			euACS := "https://crm.example.test/acs-eu"
+			sp := env.newSP(t, spOpts{name: "crm", allow: true, mutateApp: func(u *repository.UpdateClientAppParams) {
+				u.ACSEndpoints = []domain.ACSEndpoint{{Index: 0, URL: "https://crm.example.test/acs"}, {Index: 7, URL: euACS}}
+			}})
+			form, reqID := sp.postRequest(func(r *samllib.AuthnRequest) {
+				r.AssertionConsumerServiceURL, r.AssertionConsumerServiceIndex = "", "7"
+			})
+			resp, body := b.postForm(env.realmURL+"/saml/sso", form)
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			action, fields := autoPost(t, body)
+			require.Equal(t, euACS, action)
+
+			sp.sp.AcsURL = mustParseURL(t, euACS)
+			a, err := sp.assertion(fields["SAMLResponse"], reqID)
+			require.NoError(t, err, "Destination and Recipient name the indexed ACS")
+			require.Equal(t, env.alice.ID, a.Subject.NameID.Value)
+
+			form, _ = sp.postRequest(func(r *samllib.AuthnRequest) {
+				r.AssertionConsumerServiceURL, r.AssertionConsumerServiceIndex = "", "3"
+			})
+			resp, _ = b.postForm(env.realmURL+"/saml/sso", form)
+			require.Equal(t, http.StatusBadRequest, resp.StatusCode, "an index that is not registered is refused")
+		})
+
 		t.Run("the same session gets the same SessionIndex", func(t *testing.T) {
 			u, reqID := signedSP.redirectRequest(nil)
 			resp, body := b.get(u)

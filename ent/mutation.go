@@ -3567,6 +3567,8 @@ type ClientAppMutation struct {
 	require_pkce                    *bool
 	entity_id                       *string
 	acs_url                         *string
+	acs_endpoints                   *[]schema.ACSEndpoint
+	appendacs_endpoints             []schema.ACSEndpoint
 	slo_url                         *string
 	client_certificates             *[]map[string]interface{}
 	appendclient_certificates       []map[string]interface{}
@@ -5200,6 +5202,71 @@ func (m *ClientAppMutation) ResetAcsURL() {
 	delete(m.clearedFields, clientapp.FieldAcsURL)
 }
 
+// SetAcsEndpoints sets the "acs_endpoints" field.
+func (m *ClientAppMutation) SetAcsEndpoints(se []schema.ACSEndpoint) {
+	m.acs_endpoints = &se
+	m.appendacs_endpoints = nil
+}
+
+// AcsEndpoints returns the value of the "acs_endpoints" field in the mutation.
+func (m *ClientAppMutation) AcsEndpoints() (r []schema.ACSEndpoint, exists bool) {
+	v := m.acs_endpoints
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcsEndpoints returns the old "acs_endpoints" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldAcsEndpoints(ctx context.Context) (v []schema.ACSEndpoint, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcsEndpoints is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcsEndpoints requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcsEndpoints: %w", err)
+	}
+	return oldValue.AcsEndpoints, nil
+}
+
+// AppendAcsEndpoints adds se to the "acs_endpoints" field.
+func (m *ClientAppMutation) AppendAcsEndpoints(se []schema.ACSEndpoint) {
+	m.appendacs_endpoints = append(m.appendacs_endpoints, se...)
+}
+
+// AppendedAcsEndpoints returns the list of values that were appended to the "acs_endpoints" field in this mutation.
+func (m *ClientAppMutation) AppendedAcsEndpoints() ([]schema.ACSEndpoint, bool) {
+	if len(m.appendacs_endpoints) == 0 {
+		return nil, false
+	}
+	return m.appendacs_endpoints, true
+}
+
+// ClearAcsEndpoints clears the value of the "acs_endpoints" field.
+func (m *ClientAppMutation) ClearAcsEndpoints() {
+	m.acs_endpoints = nil
+	m.appendacs_endpoints = nil
+	m.clearedFields[clientapp.FieldAcsEndpoints] = struct{}{}
+}
+
+// AcsEndpointsCleared returns if the "acs_endpoints" field was cleared in this mutation.
+func (m *ClientAppMutation) AcsEndpointsCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldAcsEndpoints]
+	return ok
+}
+
+// ResetAcsEndpoints resets all changes to the "acs_endpoints" field.
+func (m *ClientAppMutation) ResetAcsEndpoints() {
+	m.acs_endpoints = nil
+	m.appendacs_endpoints = nil
+	delete(m.clearedFields, clientapp.FieldAcsEndpoints)
+}
+
 // SetSloURL sets the "slo_url" field.
 func (m *ClientAppMutation) SetSloURL(s string) {
 	m.slo_url = &s
@@ -6540,7 +6607,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 46)
+	fields := make([]string, 0, 47)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6630,6 +6697,9 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.acs_url != nil {
 		fields = append(fields, clientapp.FieldAcsURL)
+	}
+	if m.acs_endpoints != nil {
+		fields = append(fields, clientapp.FieldAcsEndpoints)
 	}
 	if m.slo_url != nil {
 		fields = append(fields, clientapp.FieldSloURL)
@@ -6747,6 +6817,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.EntityID()
 	case clientapp.FieldAcsURL:
 		return m.AcsURL()
+	case clientapp.FieldAcsEndpoints:
+		return m.AcsEndpoints()
 	case clientapp.FieldSloURL:
 		return m.SloURL()
 	case clientapp.FieldClientCertificates:
@@ -6848,6 +6920,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldEntityID(ctx)
 	case clientapp.FieldAcsURL:
 		return m.OldAcsURL(ctx)
+	case clientapp.FieldAcsEndpoints:
+		return m.OldAcsEndpoints(ctx)
 	case clientapp.FieldSloURL:
 		return m.OldSloURL(ctx)
 	case clientapp.FieldClientCertificates:
@@ -7098,6 +7172,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAcsURL(v)
+		return nil
+	case clientapp.FieldAcsEndpoints:
+		v, ok := value.([]schema.ACSEndpoint)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcsEndpoints(v)
 		return nil
 	case clientapp.FieldSloURL:
 		v, ok := value.(string)
@@ -7370,6 +7451,9 @@ func (m *ClientAppMutation) ClearedFields() []string {
 	if m.FieldCleared(clientapp.FieldAcsURL) {
 		fields = append(fields, clientapp.FieldAcsURL)
 	}
+	if m.FieldCleared(clientapp.FieldAcsEndpoints) {
+		fields = append(fields, clientapp.FieldAcsEndpoints)
+	}
 	if m.FieldCleared(clientapp.FieldSloURL) {
 		fields = append(fields, clientapp.FieldSloURL)
 	}
@@ -7470,6 +7554,9 @@ func (m *ClientAppMutation) ClearField(name string) error {
 		return nil
 	case clientapp.FieldAcsURL:
 		m.ClearAcsURL()
+		return nil
+	case clientapp.FieldAcsEndpoints:
+		m.ClearAcsEndpoints()
 		return nil
 	case clientapp.FieldSloURL:
 		m.ClearSloURL()
@@ -7601,6 +7688,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldAcsURL:
 		m.ResetAcsURL()
+		return nil
+	case clientapp.FieldAcsEndpoints:
+		m.ResetAcsEndpoints()
 		return nil
 	case clientapp.FieldSloURL:
 		m.ResetSloURL()

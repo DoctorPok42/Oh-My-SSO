@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -77,7 +79,8 @@ func (a *Adapter) handleSSO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	signed := in.SigAlg != "" || childNS(verified, "http://www.w3.org/2000/09/xmldsig#", "Signature") != nil
-	if err := a.checkAuthnRequest(&req, realm, app, signed); err != nil {
+	acsURL, err := a.checkAuthnRequest(&req, realm, app, signed)
+	if err != nil {
 		a.refuse(w, r, issuer, err)
 		return
 	}
@@ -96,7 +99,7 @@ func (a *Adapter) handleSSO(w http.ResponseWriter, r *http.Request) {
 		ClientRef:  app.ID,
 		EntityID:   app.EntityID,
 		RequestID:  req.ID,
-		ACSURL:     app.ACSURL, // ours, never the request's: see checkAuthnRequest
+		ACSURL:     acsURL, // a registered one, never the request's: see checkAuthnRequest
 		RelayState: in.RelayState,
 		ForceAuthn: req.ForceAuthn != nil && *req.ForceAuthn,
 		IsPassive:  req.IsPassive != nil && *req.IsPassive,
@@ -105,17 +108,9 @@ func (a *Adapter) handleSSO(w http.ResponseWriter, r *http.Request) {
 
 	// From here on, the destination is the registered ACS URL: problems are
 	// reported to the service provider with a SAML status.
-	if req.ProtocolBinding != "" && req.ProtocolBinding != bindingPOST {
-		a.sendError(w, r, p, samllib.StatusRequester, statusUnsupportedBinding,
-			"responses are only sent with the HTTP-POST binding")
+	if status, msg := unsupported(&req, app); status != "" {
+		a.sendError(w, r, p, samllib.StatusRequester, status, msg)
 		return
-	}
-	if req.NameIDPolicy != nil && req.NameIDPolicy.Format != nil {
-		if f := *req.NameIDPolicy.Format; f != "" && f != domain.NameIDFormatUnspecified && f != nameIDFormatOf(app) {
-			a.sendError(w, r, p, samllib.StatusRequester, statusInvalidNameIDPolicy,
-				"this service provider is configured for NameID format "+nameIDFormatOf(app))
-			return
-		}
 	}
 
 	p.BrowserHash = a.bindBrowser(w, r, realm)
@@ -128,43 +123,82 @@ func (a *Adapter) handleSSO(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, a.realmBase(realm)+"/login?client="+url.QueryEscape(p.EntityID)+"&id="+url.QueryEscape(p.ID), http.StatusFound)
 }
 
+// unsupported tells what of a valid request this IdP cannot honour, as a
+// SAML second-level status and its message; "" when nothing.
+func unsupported(req *samllib.AuthnRequest, app *domain.ClientApp) (status, msg string) {
+	if req.ProtocolBinding != "" && req.ProtocolBinding != bindingPOST {
+		return statusUnsupportedBinding, "responses are only sent with the HTTP-POST binding"
+	}
+	if req.NameIDPolicy != nil && req.NameIDPolicy.Format != nil {
+		if f := *req.NameIDPolicy.Format; f != "" && f != domain.NameIDFormatUnspecified && f != nameIDFormatOf(app) {
+			return statusInvalidNameIDPolicy, "this service provider is configured for NameID format " + nameIDFormatOf(app)
+		}
+	}
+	return "", ""
+}
+
 // checkAuthnRequest applies SAML Core §3.4 and Profiles §4.1.4.1 to what
-// the service provider asked for.
-func (a *Adapter) checkAuthnRequest(req *samllib.AuthnRequest, realm Realm, app *domain.ClientApp, signed bool) error {
+// the service provider asked for, and returns the ACS URL to answer to.
+func (a *Adapter) checkAuthnRequest(req *samllib.AuthnRequest, realm Realm, app *domain.ClientApp, signed bool) (string, error) {
 	bad := func(format string, args ...any) error {
 		return fmt.Errorf("%w: %s", errInvalidRequest, fmt.Sprintf(format, args...))
 	}
 	if req.Version != "2.0" {
-		return bad("version %q, expected 2.0", req.Version)
+		return "", bad("version %q, expected 2.0", req.Version)
 	}
 	if err := checkID(req.ID); err != nil {
-		return err
+		return "", err
 	}
 	if req.Issuer == nil || req.Issuer.Value != app.EntityID {
-		return bad("issuer changed after the signature check")
+		return "", bad("issuer changed after the signature check")
 	}
 	if err := a.checkIssueInstant(req.IssueInstant); err != nil {
-		return err
+		return "", err
 	}
 	// A signed message must name its destination, and any destination
 	// given must be us (Bindings §3.4.5.2 and §3.5.5.2): a request signed for
 	// another IdP cannot be replayed here.
 	if req.Destination != "" && req.Destination != a.ssoURL(realm) {
-		return bad("destination %q is not %q", req.Destination, a.ssoURL(realm))
+		return "", bad("destination %q is not %q", req.Destination, a.ssoURL(realm))
 	}
 	if signed && req.Destination == "" {
-		return bad("a signed request must have a Destination")
+		return "", bad("a signed request must have a Destination")
 	}
-	// The assertion only ever goes to the registered ACS URL: a request
-	// naming another one is refused, not redirected (that would hand the
+	// The assertion only ever goes to a registered ACS: a request naming
+	// another one is refused, not redirected (that would hand the
 	// assertion to whoever crafted the request).
 	if app.ACSURL == "" {
-		return bad("service provider %s has no ACS URL configured", app.EntityID)
+		return "", bad("service provider %s has no ACS URL configured", app.EntityID)
 	}
-	if req.AssertionConsumerServiceURL != "" && req.AssertionConsumerServiceURL != app.ACSURL {
-		return bad("ACS URL %q is not the registered one", req.AssertionConsumerServiceURL)
+	return resolveACS(req, app)
+}
+
+// resolveACS picks the registered ACS the request asks for.
+func resolveACS(req *samllib.AuthnRequest, app *domain.ClientApp) (string, error) {
+	bad := func(format string, args ...any) error {
+		return fmt.Errorf("%w: %s", errInvalidRequest, fmt.Sprintf(format, args...))
 	}
-	return nil
+	// SAML Core §3.4.1: by URL or by index; neither: the default. A URL
+	// wins over an index given with it (forbidden, but accepted before).
+	switch u, idx := req.AssertionConsumerServiceURL, req.AssertionConsumerServiceIndex; {
+	case u != "":
+		if u == app.ACSURL || slices.ContainsFunc(app.ACSEndpoints, func(e domain.ACSEndpoint) bool { return e.URL == u }) {
+			return u, nil
+		}
+		return "", bad("ACS URL %q is not a registered one", u)
+	case idx != "" && len(app.ACSEndpoints) > 0:
+		if i, err := strconv.Atoi(idx); err == nil {
+			for _, e := range app.ACSEndpoints {
+				if e.Index == i {
+					return e.URL, nil
+				}
+			}
+		}
+		return "", bad("AssertionConsumerServiceIndex %q is not a registered one", idx)
+	}
+	// No index named, or no indexed ACS (clients from before acs_endpoints):
+	// the default ACS, as it always was.
+	return app.ACSURL, nil
 }
 
 func (a *Adapter) checkIssueInstant(t time.Time) error {

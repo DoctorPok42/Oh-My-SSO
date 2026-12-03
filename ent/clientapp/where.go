@@ -1913,6 +1913,16 @@ func AcsURLContainsFold(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldContainsFold(FieldAcsURL, v))
 }
 
+// AcsEndpointsIsNil applies the IsNil predicate on the "acs_endpoints" field.
+func AcsEndpointsIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldAcsEndpoints))
+}
+
+// AcsEndpointsNotNil applies the NotNil predicate on the "acs_endpoints" field.
+func AcsEndpointsNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldAcsEndpoints))
+}
+
 // SloURLEQ applies the EQ predicate on the "slo_url" field.
 func SloURLEQ(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldSloURL, v))

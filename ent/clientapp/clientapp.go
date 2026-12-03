@@ -75,6 +75,8 @@ const (
 	FieldEntityID = "entity_id"
 	// FieldAcsURL holds the string denoting the acs_url field in the database.
 	FieldAcsURL = "acs_url"
+	// FieldAcsEndpoints holds the string denoting the acs_endpoints field in the database.
+	FieldAcsEndpoints = "acs_endpoints"
 	// FieldSloURL holds the string denoting the slo_url field in the database.
 	FieldSloURL = "slo_url"
 	// FieldClientCertificates holds the string denoting the client_certificates field in the database.
@@ -226,6 +228,7 @@ var Columns = []string{
 	FieldRequirePkce,
 	FieldEntityID,
 	FieldAcsURL,
+	FieldAcsEndpoints,
 	FieldSloURL,
 	FieldClientCertificates,
 	FieldEncryptionCertificate,

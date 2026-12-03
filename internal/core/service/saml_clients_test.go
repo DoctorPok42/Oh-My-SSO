@@ -61,6 +61,16 @@ func TestNormalizeSAMLClient(t *testing.T) {
 		require.Empty(t, got.SLOURL)
 		require.Empty(t, got.Certificates)
 		require.Empty(t, got.EncryptionCertificate)
+		require.NotNil(t, got.ACSEndpoints, "never nil: an empty list clears the stored one")
+		require.Empty(t, got.ACSEndpoints)
+	})
+
+	t.Run("indexed ACS, sorted by index", func(t *testing.T) {
+		got, err := service.NormalizeSAMLClient(base(func(in *service.SAMLClientInput) {
+			in.ACSEndpoints = []domain.ACSEndpoint{{Index: 3, URL: " https://eu.sp.example.com/acs "}, {Index: 0, URL: "https://sp.example.com/acs"}}
+		}))
+		require.NoError(t, err)
+		require.Equal(t, []domain.ACSEndpoint{{Index: 0, URL: "https://sp.example.com/acs"}, {Index: 3, URL: "https://eu.sp.example.com/acs"}}, got.ACSEndpoints)
 	})
 
 	t.Run("RSA encryption certificate, from metadata (base64 DER)", func(t *testing.T) {
@@ -106,12 +116,24 @@ func TestNormalizeSAMLClient(t *testing.T) {
 		"ACS with a fragment":             func(in *service.SAMLClientInput) { in.ACSURL = "https://sp.example.com/acs#x" },
 		"ACS with user info":              func(in *service.SAMLClientInput) { in.ACSURL = "https://u:p@sp.example.com/acs" },
 		"bad SLO":                         func(in *service.SAMLClientInput) { in.SLOURL = "ftp://sp.example.com/slo" },
-		"unknown NameID format":           func(in *service.SAMLClientInput) { in.NameIDFormat = "kerberos" },
-		"pairwise with email NameIDs":     func(in *service.SAMLClientInput) { in.Pairwise = true; in.NameIDFormat = "email" },
-		"not a certificate":               func(in *service.SAMLClientInput) { in.Certificates = []domain.ClientCertificate{{PEM: "hello"}} },
-		"Ed25519 certificate":             func(in *service.SAMLClientInput) { in.Certificates = []domain.ClientCertificate{{PEM: edPEM}} },
-		"EC encryption certificate":       func(in *service.SAMLClientInput) { in.EncryptionCertificate = certPEM },
-		"bad encryption certificate":      func(in *service.SAMLClientInput) { in.EncryptionCertificate = "hello" },
+		"bad indexed ACS": func(in *service.SAMLClientInput) {
+			in.ACSEndpoints = []domain.ACSEndpoint{{Index: 1, URL: "javascript:alert(1)"}}
+		},
+		"ACS index repeated": func(in *service.SAMLClientInput) {
+			in.ACSEndpoints = []domain.ACSEndpoint{{Index: 1, URL: "https://sp.example.com/a"}, {Index: 1, URL: "https://sp.example.com/b"}}
+		},
+		"ACS index missing (-1 from the console)": func(in *service.SAMLClientInput) {
+			in.ACSEndpoints = []domain.ACSEndpoint{{Index: -1, URL: "https://sp.example.com/a"}}
+		},
+		"ACS index out of range": func(in *service.SAMLClientInput) {
+			in.ACSEndpoints = []domain.ACSEndpoint{{Index: 65536, URL: "https://sp.example.com/a"}}
+		},
+		"unknown NameID format":       func(in *service.SAMLClientInput) { in.NameIDFormat = "kerberos" },
+		"pairwise with email NameIDs": func(in *service.SAMLClientInput) { in.Pairwise = true; in.NameIDFormat = "email" },
+		"not a certificate":           func(in *service.SAMLClientInput) { in.Certificates = []domain.ClientCertificate{{PEM: "hello"}} },
+		"Ed25519 certificate":         func(in *service.SAMLClientInput) { in.Certificates = []domain.ClientCertificate{{PEM: edPEM}} },
+		"EC encryption certificate":   func(in *service.SAMLClientInput) { in.EncryptionCertificate = certPEM },
+		"bad encryption certificate":  func(in *service.SAMLClientInput) { in.EncryptionCertificate = "hello" },
 		"window upside down": func(in *service.SAMLClientInput) {
 			in.Certificates = []domain.ClientCertificate{{PEM: certPEM,
 				NotBefore: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), NotAfter: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}}

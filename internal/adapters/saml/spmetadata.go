@@ -22,6 +22,9 @@ type SPMetadata struct {
 	// ACSURL: the HTTP-POST AssertionConsumerService (the default one, else
 	// the lowest index). Responses only use HTTP-POST.
 	ACSURL string
+	// ACSEndpoints: every HTTP-POST AssertionConsumerService with its index,
+	// so that an AuthnRequest may name one (ACSURL included).
+	ACSEndpoints []domain.ACSEndpoint
 	// SLOURL: the HTTP-Redirect SingleLogoutService, the binding we use to
 	// send logout messages. Empty if the provider has none.
 	SLOURL string
@@ -94,8 +97,14 @@ func ParseSPMetadata(data []byte) (*SPMetadata, error) {
 		return nil, errors.New("saml metadata: no AssertionConsumerService with the HTTP-POST binding")
 	}
 	out.ACSURL = acs[0].Location
-	if len(acs) > 1 {
-		out.Warnings = append(out.Warnings, fmt.Sprintf("%d HTTP-POST ACS endpoints: only %s is registered", len(acs), out.ACSURL))
+	seen := map[int]bool{}
+	for _, e := range acs {
+		if seen[e.Index] {
+			out.Warnings = append(out.Warnings, fmt.Sprintf("ACS %s ignored: index %d is used twice", e.Location, e.Index))
+			continue
+		}
+		seen[e.Index] = true
+		out.ACSEndpoints = append(out.ACSEndpoints, domain.ACSEndpoint{Index: e.Index, URL: e.Location})
 	}
 
 	for _, e := range sp.SingleLogoutServices {

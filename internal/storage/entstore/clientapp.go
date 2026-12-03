@@ -128,17 +128,7 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	builder = builder.SetNillableIDTokenTTL(p.IDTokenTTL)
 	builder = builder.SetNillableRequirePkce(p.RequirePKCE)
 
-	builder = builder.SetNillableEntityID(p.EntityID)
-	builder = builder.SetNillableAcsURL(p.ACSURL)
-	builder = builder.SetNillableSloURL(p.SLOURL)
-	if p.ClientCertificates != nil {
-		builder = builder.SetClientCertificates(p.ClientCertificates)
-	}
-	builder = builder.SetNillableEncryptionCertificate(p.EncryptionCertificate)
-	builder = builder.SetNillableNameIDFormat(p.NameIDFormat)
-	builder = builder.SetNillableWantAssertionSigned(p.WantAssertionSigned)
-	builder = builder.SetNillableWantResponseSigned(p.WantResponseSigned)
-	builder = builder.SetNillableDefaultRelayState(p.DefaultRelayState)
+	builder = setSAMLFields(builder, p)
 
 	if p.AttributeMappings != nil {
 		builder = builder.SetAttributeMappings(p.AttributeMappings)
@@ -275,6 +265,7 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 
 		EntityID:              e.EntityID,
 		ACSURL:                e.AcsURL,
+		ACSEndpoints:          acsEndpoints(e.AcsEndpoints),
 		SLOURL:                e.SloURL,
 		ClientCertificates:    e.ClientCertificates,
 		EncryptionCertificate: e.EncryptionCertificate,
@@ -293,4 +284,38 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		MFAPolicy:         domain.ClientAppMFAPolicy(e.MfaPolicy),
 		MFAAllowedMethods: stringsToMethods(e.MfaAllowedMethods),
 	}
+}
+
+// setSAMLFields applies the SAML part of an update.
+func setSAMLFields(builder *ent.ClientAppUpdateOne, p repository.UpdateClientAppParams) *ent.ClientAppUpdateOne {
+	builder = builder.SetNillableEntityID(p.EntityID)
+	builder = builder.SetNillableAcsURL(p.ACSURL)
+	if p.ACSEndpoints != nil {
+		builder = builder.SetAcsEndpoints(toEntACSEndpoints(p.ACSEndpoints))
+	}
+	builder = builder.SetNillableSloURL(p.SLOURL)
+	if p.ClientCertificates != nil {
+		builder = builder.SetClientCertificates(p.ClientCertificates)
+	}
+	builder = builder.SetNillableEncryptionCertificate(p.EncryptionCertificate)
+	builder = builder.SetNillableNameIDFormat(p.NameIDFormat)
+	builder = builder.SetNillableWantAssertionSigned(p.WantAssertionSigned)
+	builder = builder.SetNillableWantResponseSigned(p.WantResponseSigned)
+	return builder.SetNillableDefaultRelayState(p.DefaultRelayState)
+}
+
+func toEntACSEndpoints(in []domain.ACSEndpoint) []entschema.ACSEndpoint {
+	out := make([]entschema.ACSEndpoint, len(in))
+	for i, e := range in {
+		out[i] = entschema.ACSEndpoint(e)
+	}
+	return out
+}
+
+func acsEndpoints(in []entschema.ACSEndpoint) []domain.ACSEndpoint {
+	out := make([]domain.ACSEndpoint, len(in))
+	for i, e := range in {
+		out[i] = domain.ACSEndpoint(e)
+	}
+	return out
 }

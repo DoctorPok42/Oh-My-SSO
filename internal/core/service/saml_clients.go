@@ -20,7 +20,12 @@ import (
 	"sso.internal/sso/internal/core/repository"
 )
 
-const maxEntityIDLength = 1024
+const (
+	maxEntityIDLength = 1024
+	// maxACSEndpoints bounds what one provider may register; metadata
+	// rarely lists more than a handful.
+	maxACSEndpoints = 32
+)
 
 // SAMLClientInput is what an admin provides to create a SAML client.
 type SAMLClientInput struct {
@@ -28,9 +33,11 @@ type SAMLClientInput struct {
 	Name    string
 	// EntityID of the service provider (its unique name, usually a URL).
 	EntityID string
-	// ACSURL receives the assertions (HTTP-POST binding). Only this exact
-	// URL is ever used: an AuthnRequest asking for another one is refused.
-	ACSURL string
+	// ACSURL receives the assertions (HTTP-POST binding) when the
+	// AuthnRequest names no ACS. A request may name this URL or one of
+	// ACSEndpoints (by URL or index); any other one is refused.
+	ACSURL       string
+	ACSEndpoints []domain.ACSEndpoint
 	// SLOURL receives logout messages (HTTP-Redirect binding). Optional: a
 	// client without it is not told when the user logs out elsewhere.
 	SLOURL string
@@ -117,6 +124,7 @@ func (s *SAMLClientService) Create(ctx context.Context, in SAMLClientInput) (*do
 	upd := repository.UpdateClientAppParams{
 		EntityID:              &cfg.EntityID,
 		ACSURL:                &cfg.ACSURL,
+		ACSEndpoints:          cfg.ACSEndpoints,
 		SLOURL:                &cfg.SLOURL,
 		NameIDFormat:          &cfg.NameIDFormat,
 		ClientCertificates:    certificateMaps(cfg.Certificates),
@@ -270,6 +278,7 @@ type NormalizedSAMLClient struct {
 	Name                  string
 	EntityID              string
 	ACSURL                string
+	ACSEndpoints          []domain.ACSEndpoint // sorted by index, never nil
 	SLOURL                string
 	NameIDFormat          string
 	Certificates          []domain.ClientCertificate
@@ -296,6 +305,9 @@ func NormalizeSAMLClient(in SAMLClientInput) (*NormalizedSAMLClient, error) {
 	var err error
 	if out.ACSURL, err = validateSAMLEndpoint(in.ACSURL); err != nil {
 		return nil, bad(i18n.M("admin.error.acs_bad", "ACS URL \"{url}\": {error}", "url", in.ACSURL, "error", err))
+	}
+	if out.ACSEndpoints, err = normalizeACSEndpoints(in.ACSEndpoints); err != nil {
+		return nil, err
 	}
 	if in.SLOURL != "" {
 		if out.SLOURL, err = validateSAMLEndpoint(in.SLOURL); err != nil {
@@ -335,6 +347,33 @@ func NormalizeSAMLClient(in SAMLClientInput) (*NormalizedSAMLClient, error) {
 		}
 		out.AttributeMappings[from] = to
 	}
+	return out, nil
+}
+
+// normalizeACSEndpoints checks the indexed ACS endpoints: an index is the
+// xs:unsignedShort of the provider's metadata, unique among them.
+func normalizeACSEndpoints(in []domain.ACSEndpoint) ([]domain.ACSEndpoint, error) {
+	bad := func(t i18n.Text) error { return newTextError(ErrInvalidClientConfig, t) }
+	if len(in) > maxACSEndpoints {
+		return nil, bad(i18n.M("admin.error.acs_endpoints_count", "at most {max} indexed ACS endpoints", "max", maxACSEndpoints))
+	}
+	out := make([]domain.ACSEndpoint, 0, len(in))
+	seen := map[int]bool{}
+	for _, e := range in {
+		if e.Index < 0 { // the console's way to send an empty or non-numeric index
+			return nil, bad(i18n.M("admin.error.acs_index_missing", "ACS index missing or invalid"))
+		}
+		if e.Index > 65535 || seen[e.Index] {
+			return nil, bad(i18n.M("admin.error.acs_index_bad", "ACS index {index}: must be unique, between 0 and 65535", "index", e.Index))
+		}
+		seen[e.Index] = true
+		u, err := validateSAMLEndpoint(e.URL)
+		if err != nil {
+			return nil, bad(i18n.M("admin.error.acs_bad", "ACS URL \"{url}\": {error}", "url", e.URL, "error", err))
+		}
+		out = append(out, domain.ACSEndpoint{Index: e.Index, URL: u})
+	}
+	slices.SortFunc(out, func(x, y domain.ACSEndpoint) int { return x.Index - y.Index })
 	return out, nil
 }
 

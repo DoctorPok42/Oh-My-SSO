@@ -80,6 +80,8 @@ type ClientApp struct {
 	EntityID string `json:"entity_id,omitempty"`
 	// AcsURL holds the value of the "acs_url" field.
 	AcsURL string `json:"acs_url,omitempty"`
+	// AcsEndpoints holds the value of the "acs_endpoints" field.
+	AcsEndpoints []schema.ACSEndpoint `json:"acs_endpoints,omitempty"`
 	// SloURL holds the value of the "slo_url" field.
 	SloURL string `json:"slo_url,omitempty"`
 	// ClientCertificates holds the value of the "client_certificates" field.
@@ -242,7 +244,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldWebOrigins, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
+		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldWebOrigins, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldAcsEndpoints, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
 			values[i] = new([]byte)
 		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldRequireConsent:
 			values[i] = new(sql.NullBool)
@@ -462,6 +464,14 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field acs_url", values[i])
 			} else if value.Valid {
 				_m.AcsURL = value.String
+			}
+		case clientapp.FieldAcsEndpoints:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field acs_endpoints", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AcsEndpoints); err != nil {
+					return fmt.Errorf("unmarshal field acs_endpoints: %w", err)
+				}
 			}
 		case clientapp.FieldSloURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -742,6 +752,9 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("acs_url=")
 	builder.WriteString(_m.AcsURL)
+	builder.WriteString(", ")
+	builder.WriteString("acs_endpoints=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AcsEndpoints))
 	builder.WriteString(", ")
 	builder.WriteString("slo_url=")
 	builder.WriteString(_m.SloURL)
