@@ -386,6 +386,12 @@ func (_c *ClientAppCreate) SetNillableAcsURL(v *string) *ClientAppCreate {
 	return _c
 }
 
+// SetAcsEndpoints sets the "acs_endpoints" field.
+func (_c *ClientAppCreate) SetAcsEndpoints(v []schema.ACSEndpoint) *ClientAppCreate {
+	_c.mutation.SetAcsEndpoints(v)
+	return _c
+}
+
 // SetSloURL sets the "slo_url" field.
 func (_c *ClientAppCreate) SetSloURL(v string) *ClientAppCreate {
 	_c.mutation.SetSloURL(v)
@@ -1073,6 +1079,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AcsURL(); ok {
 		_spec.SetField(clientapp.FieldAcsURL, field.TypeString, value)
 		_node.AcsURL = value
+	}
+	if value, ok := _c.mutation.AcsEndpoints(); ok {
+		_spec.SetField(clientapp.FieldAcsEndpoints, field.TypeJSON, value)
+		_node.AcsEndpoints = value
 	}
 	if value, ok := _c.mutation.SloURL(); ok {
 		_spec.SetField(clientapp.FieldSloURL, field.TypeString, value)

@@ -34,6 +34,8 @@ export type ClientDraft = {
   // SAML
   entityId: string;
   acsUrl: string;
+  /** Indexed ACS, as typed: the index stays a string while editing. */
+  acsEndpoints: { index: string; url: string }[];
   sloUrl: string;
   nameIdFormat: string;
   wantResponseSigned: boolean;
@@ -75,6 +77,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     pairwise: false,
     entityId: "",
     acsUrl: "",
+    acsEndpoints: [],
     sloUrl: "",
     nameIdFormat: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
     wantResponseSigned: true,
@@ -117,6 +120,7 @@ export function draftFromClient(c: Client): ClientDraft {
     pairwise: c.subject_type === "pairwise",
     entityId: c.saml?.entity_id ?? "",
     acsUrl: c.saml?.acs_url ?? "",
+    acsEndpoints: (c.saml?.acs_endpoints ?? []).map((e) => ({ index: String(e.index), url: e.url })),
     sloUrl: c.saml?.slo_url ?? "",
     nameIdFormat: c.saml?.name_id_format || d.nameIdFormat,
     wantResponseSigned: c.saml?.want_response_signed ?? true,
@@ -176,6 +180,15 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
     Object.assign(body, {
       entity_id: d.entityId.trim(),
       acs_url: d.acsUrl.trim(),
+      // Always sent: [] clears them. Rows without a URL are dropped; an index
+      // that is not a whole number goes as -1 (never 0, a valid index), which
+      // the server refuses.
+      acs_endpoints: d.acsEndpoints
+        .filter((e) => e.url.trim() !== "")
+        .map((e) => {
+          const n = Number(e.index.trim());
+          return { index: e.index.trim() !== "" && Number.isInteger(n) ? n : -1, url: e.url.trim() };
+        }),
       slo_url: d.sloUrl.trim(),
       name_id_format: d.nameIdFormat,
       want_response_signed: d.wantResponseSigned,

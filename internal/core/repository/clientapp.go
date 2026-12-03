@@ -65,6 +65,7 @@ type UpdateClientAppParams struct {
 
 	EntityID              *string
 	ACSURL                *string
+	ACSEndpoints          []domain.ACSEndpoint // nil: unchanged; empty: cleared
 	SLOURL                *string
 	ClientCertificates    []map[string]interface{}
 	EncryptionCertificate *string

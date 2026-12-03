@@ -96,8 +96,11 @@ type ClientApp struct {
 	IDTokenTTL                int
 	RequirePKCE               bool
 
-	EntityID           string
+	EntityID string
+	// ACSURL is the default AssertionConsumerService; ACSEndpoints the
+	// indexed ones an AuthnRequest may name instead (by URL or index).
 	ACSURL             string
+	ACSEndpoints       []ACSEndpoint
 	SLOURL             string
 	ClientCertificates []map[string]interface{}
 	// EncryptionCertificate: PEM of the service provider's encryption key.
@@ -152,4 +155,11 @@ func WebOriginOf(raw string) (string, bool) {
 		host = strings.TrimSuffix(host, ":"+p)
 	}
 	return u.Scheme + "://" + host, true
+}
+
+// ACSEndpoint is an indexed HTTP-POST AssertionConsumerService of a SAML
+// service provider.
+type ACSEndpoint struct {
+	Index int    `json:"index"`
+	URL   string `json:"url"`
 }

@@ -534,6 +534,24 @@ func (_u *ClientAppUpdate) ClearAcsURL() *ClientAppUpdate {
 	return _u
 }
 
+// SetAcsEndpoints sets the "acs_endpoints" field.
+func (_u *ClientAppUpdate) SetAcsEndpoints(v []schema.ACSEndpoint) *ClientAppUpdate {
+	_u.mutation.SetAcsEndpoints(v)
+	return _u
+}
+
+// AppendAcsEndpoints appends value to the "acs_endpoints" field.
+func (_u *ClientAppUpdate) AppendAcsEndpoints(v []schema.ACSEndpoint) *ClientAppUpdate {
+	_u.mutation.AppendAcsEndpoints(v)
+	return _u
+}
+
+// ClearAcsEndpoints clears the value of the "acs_endpoints" field.
+func (_u *ClientAppUpdate) ClearAcsEndpoints() *ClientAppUpdate {
+	_u.mutation.ClearAcsEndpoints()
+	return _u
+}
+
 // SetSloURL sets the "slo_url" field.
 func (_u *ClientAppUpdate) SetSloURL(v string) *ClientAppUpdate {
 	_u.mutation.SetSloURL(v)
@@ -1397,6 +1415,17 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.AcsURLCleared() {
 		_spec.ClearField(clientapp.FieldAcsURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.AcsEndpoints(); ok {
+		_spec.SetField(clientapp.FieldAcsEndpoints, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAcsEndpoints(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, clientapp.FieldAcsEndpoints, value)
+		})
+	}
+	if _u.mutation.AcsEndpointsCleared() {
+		_spec.ClearField(clientapp.FieldAcsEndpoints, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.SloURL(); ok {
 		_spec.SetField(clientapp.FieldSloURL, field.TypeString, value)
@@ -2479,6 +2508,24 @@ func (_u *ClientAppUpdateOne) ClearAcsURL() *ClientAppUpdateOne {
 	return _u
 }
 
+// SetAcsEndpoints sets the "acs_endpoints" field.
+func (_u *ClientAppUpdateOne) SetAcsEndpoints(v []schema.ACSEndpoint) *ClientAppUpdateOne {
+	_u.mutation.SetAcsEndpoints(v)
+	return _u
+}
+
+// AppendAcsEndpoints appends value to the "acs_endpoints" field.
+func (_u *ClientAppUpdateOne) AppendAcsEndpoints(v []schema.ACSEndpoint) *ClientAppUpdateOne {
+	_u.mutation.AppendAcsEndpoints(v)
+	return _u
+}
+
+// ClearAcsEndpoints clears the value of the "acs_endpoints" field.
+func (_u *ClientAppUpdateOne) ClearAcsEndpoints() *ClientAppUpdateOne {
+	_u.mutation.ClearAcsEndpoints()
+	return _u
+}
+
 // SetSloURL sets the "slo_url" field.
 func (_u *ClientAppUpdateOne) SetSloURL(v string) *ClientAppUpdateOne {
 	_u.mutation.SetSloURL(v)
@@ -3372,6 +3419,17 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if _u.mutation.AcsURLCleared() {
 		_spec.ClearField(clientapp.FieldAcsURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.AcsEndpoints(); ok {
+		_spec.SetField(clientapp.FieldAcsEndpoints, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAcsEndpoints(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, clientapp.FieldAcsEndpoints, value)
+		})
+	}
+	if _u.mutation.AcsEndpointsCleared() {
+		_spec.ClearField(clientapp.FieldAcsEndpoints, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.SloURL(); ok {
 		_spec.SetField(clientapp.FieldSloURL, field.TypeString, value)

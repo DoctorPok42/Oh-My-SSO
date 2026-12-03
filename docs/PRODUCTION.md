@@ -422,6 +422,11 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
 - **Encrypted SAML assertions**: set the service provider's RSA encryption certificate (console: Advanced SAML
   settings; CLI: `--encryption-cert-file`; or its metadata, `KeyDescriptor use="encryption"`). Assertions are then
   sent encrypted with AES-256-GCM, which the provider must support. Empty the field to stop.
+- **Several SAML ACS**: besides the default ACS URL, a SAML client lists indexed ACS (console: Indexed ACS; CLI:
+  `--acs-endpoint <index>=<url>`, repeatable; metadata: every HTTP-POST `AssertionConsumerService` with its `index`).
+  An AuthnRequest naming one of them, by URL or by `AssertionConsumerServiceIndex`, is answered there; an ACS that is
+  not registered is refused. Without either, the response goes to the default ACS URL; given both, the URL decides.
+  A client without indexed ACS answers any index at its ACS URL, as before.
 - **Clients without a secret** (`private_key_jwt`, RFC 7523): a confidential client can prove itself with a short JWT
   signed by its own key instead of a secret (console: client > Token endpoint auth method; CLI: `idp oidc clients
   create --auth-method private_key_jwt --jwks-file keys.json` or `--jwks-uri https://...`). Give either its public

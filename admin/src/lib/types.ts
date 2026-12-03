@@ -149,6 +149,8 @@ export type Client = ClientSummary & {
   saml?: {
     entity_id: string;
     acs_url: string;
+    /** Indexed ACS an AuthnRequest may name instead of acs_url. */
+    acs_endpoints: AcsEndpoint[];
     slo_url: string;
     name_id_format: string;
     want_assertion_signed: boolean;
@@ -188,6 +190,7 @@ export type ClientBody = {
   id_token_ttl?: number;
   entity_id?: string;
   acs_url?: string;
+  acs_endpoints?: AcsEndpoint[];
   slo_url?: string;
   name_id_format?: string;
   want_response_signed?: boolean;
@@ -518,3 +521,5 @@ export type Timeout = {
   sign_out?: { users: number; sessions: number; tokens: number };
   sign_out_pending?: boolean;
 };
+
+export type AcsEndpoint = { index: number; url: string };

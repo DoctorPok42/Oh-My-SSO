@@ -356,18 +356,24 @@ func TestParseSPMetadata(t *testing.T) {
     <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:1.0:profiles:browser-post" Location="http://localhost:8081/saml1" index="1"/>
     <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="http://localhost:8081/module.php/saml/sp/saml2-acs.php/default-sp" index="0"/>
     <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Artifact" Location="http://localhost:8081/artifact" index="2"/>
+    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="http://localhost:8081/acs3" index="3"/>
+    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="http://localhost:8081/dup" index="3"/>
   </md:SPSSODescriptor>
 </md:EntityDescriptor>`
 	md, err := ParseSPMetadata([]byte(xmlMD))
 	require.NoError(t, err)
 	require.Equal(t, "http://localhost:8081/module.php/saml/sp/metadata/default-sp", md.EntityID)
 	require.Equal(t, "http://localhost:8081/module.php/saml/sp/saml2-acs.php/default-sp", md.ACSURL)
+	require.Equal(t, []domain.ACSEndpoint{
+		{Index: 0, URL: "http://localhost:8081/module.php/saml/sp/saml2-acs.php/default-sp"},
+		{Index: 3, URL: "http://localhost:8081/acs3"},
+	}, md.ACSEndpoints, "every HTTP-POST ACS with its index, a repeated index skipped")
 	require.Equal(t, "http://localhost:8081/module.php/saml/sp/singleLogoutService/default-sp", md.SLOURL)
 	require.Equal(t, []string{certB64(k)}, md.Certificates, "signing certificate only, whitespace removed")
 	require.Equal(t, certB64(enc), md.EncryptionCertificate)
 	require.Equal(t, domain.NameIDFormatTransient, md.NameIDFormat)
 	require.True(t, md.AuthnRequestsSigned)
-	require.Len(t, md.Warnings, 2, "the two non HTTP-POST ACS endpoints")
+	require.Len(t, md.Warnings, 3, "the two non HTTP-POST ACS endpoints, the repeated index")
 
 	encKD := certB64(enc) + `</ds:X509Certificate></ds:X509Data></ds:KeyInfo>`
 	withMethods := func(algs ...string) string {
@@ -391,9 +397,9 @@ func TestParseSPMetadata(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tc.want, md.EncryptionCertificate)
 			if tc.want == "" {
-				require.Len(t, md.Warnings, 3, "the ACS ones, plus why the certificate is not used")
+				require.Len(t, md.Warnings, 4, "the ACS ones, plus why the certificate is not used")
 			} else {
-				require.Len(t, md.Warnings, 2)
+				require.Len(t, md.Warnings, 3)
 			}
 		})
 	}
@@ -402,4 +408,49 @@ func TestParseSPMetadata(t *testing.T) {
 	require.ErrorContains(t, err, "no SPSSODescriptor")
 	_, err = ParseSPMetadata([]byte(`not xml`))
 	require.Error(t, err)
+}
+
+func TestCheckAuthnRequestACS(t *testing.T) {
+	a := testAdapter()
+	app := &domain.ClientApp{EntityID: "https://sp.example.test/metadata", ACSURL: "https://sp.example.test/acs",
+		ACSEndpoints: []domain.ACSEndpoint{{Index: 0, URL: "https://sp.example.test/acs"}, {Index: 5, URL: "https://eu.sp.example.test/acs"}}}
+	for name, tc := range map[string]struct {
+		mod  func(*samllib.AuthnRequest)
+		want string // "": refused
+	}{
+		"none named: the default": {func(*samllib.AuthnRequest) {}, "https://sp.example.test/acs"},
+		"default by URL":          {func(r *samllib.AuthnRequest) { r.AssertionConsumerServiceURL = "https://sp.example.test/acs" }, "https://sp.example.test/acs"},
+		"indexed one by URL":      {func(r *samllib.AuthnRequest) { r.AssertionConsumerServiceURL = "https://eu.sp.example.test/acs" }, "https://eu.sp.example.test/acs"},
+		"by index":                {func(r *samllib.AuthnRequest) { r.AssertionConsumerServiceIndex = "5" }, "https://eu.sp.example.test/acs"},
+		"unregistered URL":        {func(r *samllib.AuthnRequest) { r.AssertionConsumerServiceURL = "https://evil.example/acs" }, ""},
+		"unknown index":           {func(r *samllib.AuthnRequest) { r.AssertionConsumerServiceIndex = "1" }, ""},
+		"malformed index":         {func(r *samllib.AuthnRequest) { r.AssertionConsumerServiceIndex = "five" }, ""},
+		"URL and index: the URL wins": {func(r *samllib.AuthnRequest) {
+			r.AssertionConsumerServiceURL, r.AssertionConsumerServiceIndex = "https://eu.sp.example.test/acs", "0"
+		}, "https://eu.sp.example.test/acs"},
+		"URL and index: an unregistered URL is still refused": {func(r *samllib.AuthnRequest) {
+			r.AssertionConsumerServiceURL, r.AssertionConsumerServiceIndex = "https://evil.example/acs", "0"
+		}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := samllib.AuthnRequest{ID: "_req1", Version: "2.0", IssueInstant: time.Now().UTC(), Issuer: &samllib.Issuer{Value: app.EntityID}}
+			tc.mod(&req)
+			got, err := a.checkAuthnRequest(&req, Realm{Name: "acme"}, app, false)
+			if tc.want == "" {
+				require.ErrorIs(t, err, errInvalidRequest)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+
+	t.Run("no indexed ACS: any index means the default (clients from before)", func(t *testing.T) {
+		old := &domain.ClientApp{EntityID: app.EntityID, ACSURL: app.ACSURL}
+		req := samllib.AuthnRequest{ID: "_req1", Version: "2.0", IssueInstant: time.Now().UTC(),
+			Issuer: &samllib.Issuer{Value: app.EntityID}, AssertionConsumerServiceIndex: "1"}
+		got, err := a.checkAuthnRequest(&req, Realm{Name: "acme"}, old, false)
+		require.NoError(t, err)
+		require.Equal(t, app.ACSURL, got)
+	})
 }

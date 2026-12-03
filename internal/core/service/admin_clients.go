@@ -85,14 +85,16 @@ type ClientOIDCView struct {
 }
 
 type ClientSAMLView struct {
-	EntityID            string            `json:"entity_id"`
-	ACSURL              string            `json:"acs_url"`
-	SLOURL              string            `json:"slo_url"`
-	NameIDFormat        string            `json:"name_id_format"`
-	WantAssertionSigned bool              `json:"want_assertion_signed"`
-	WantResponseSigned  bool              `json:"want_response_signed"`
-	DefaultRelayState   string            `json:"default_relay_state"`
-	Certificates        []CertificateView `json:"certificates"`
+	EntityID string `json:"entity_id"`
+	ACSURL   string `json:"acs_url"`
+	// Indexed ACS an AuthnRequest may name instead of acs_url.
+	ACSEndpoints        []domain.ACSEndpoint `json:"acs_endpoints"`
+	SLOURL              string               `json:"slo_url"`
+	NameIDFormat        string               `json:"name_id_format"`
+	WantAssertionSigned bool                 `json:"want_assertion_signed"`
+	WantResponseSigned  bool                 `json:"want_response_signed"`
+	DefaultRelayState   string               `json:"default_relay_state"`
+	Certificates        []CertificateView    `json:"certificates"`
 	// PEM of the provider's encryption key; "": assertions not encrypted.
 	EncryptionCertificate string `json:"encryption_certificate"`
 }
@@ -131,6 +133,7 @@ type ClientInput struct {
 
 	EntityID              *string
 	ACSURL                *string
+	ACSEndpoints          *[]domain.ACSEndpoint
 	SLOURL                *string
 	NameIDFormat          *string
 	WantResponseSigned    *bool
@@ -234,7 +237,7 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 			RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
 		}
 	case domain.ClientAppProtocolSAML2:
-		v.SAML = &ClientSAMLView{EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
+		v.SAML = &ClientSAMLView{EntityID: c.EntityID, ACSURL: c.ACSURL, ACSEndpoints: c.ACSEndpoints, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 			WantAssertionSigned: c.WantAssertionSigned, WantResponseSigned: c.WantResponseSigned,
 			DefaultRelayState: c.DefaultRelayState, Certificates: s.certificateViews(c),
 			EncryptionCertificate: c.EncryptionCertificate}
@@ -332,7 +335,7 @@ func boolOr(p *bool, def bool) bool {
 	return *p
 }
 
-func listOr(p *[]string, def []string) []string {
+func listOr[T any](p *[]T, def []T) []T {
 	if p == nil {
 		return def
 	}
@@ -497,8 +500,8 @@ func (s *AdminService) CreateClient(ctx context.Context, actor AdminActor, realm
 		app, err = s.d.SAMLClients.Create(ctx, SAMLClientInput{
 			RealmID: realm.ID, Name: name, EntityID: strOr(in.EntityID, ""), ACSURL: strOr(in.ACSURL, ""),
 			SLOURL: strOr(in.SLOURL, ""), NameIDFormat: strOr(in.NameIDFormat, ""), Certificates: in.Certificates,
-			EncryptionCertificate: strOr(in.EncryptionCertificate, ""),
-			WantResponseSigned:    boolOr(in.WantResponseSigned, false), Pairwise: boolOr(in.Pairwise, false),
+			EncryptionCertificate: strOr(in.EncryptionCertificate, ""), ACSEndpoints: listOr(in.ACSEndpoints, nil),
+			WantResponseSigned: boolOr(in.WantResponseSigned, false), Pairwise: boolOr(in.Pairwise, false),
 			Scopes: chk.scopeNames, RequireConsent: boolOr(in.RequireConsent, false), GrantedBy: actor.By(),
 		})
 	}
@@ -673,6 +676,7 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 			Name: strOr(upd.Name, app.Name), EntityID: strOr(in.EntityID, app.EntityID), ACSURL: strOr(in.ACSURL, app.ACSURL),
 			SLOURL: strOr(in.SLOURL, app.SLOURL), NameIDFormat: strOr(in.NameIDFormat, app.NameIDFormat), Certificates: certs,
 			EncryptionCertificate: strOr(in.EncryptionCertificate, app.EncryptionCertificate),
+			ACSEndpoints:          listOr(in.ACSEndpoints, app.ACSEndpoints),
 			WantResponseSigned:    boolOr(in.WantResponseSigned, app.WantResponseSigned),
 			Pairwise:              app.SubjectType == domain.ClientAppSubjectPairwise,
 		})
@@ -686,12 +690,14 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		}
 		upd.EntityID, upd.ACSURL, upd.SLOURL, upd.NameIDFormat = &norm.EntityID, &norm.ACSURL, &norm.SLOURL, &norm.NameIDFormat
 		upd.EncryptionCertificate = &norm.EncryptionCertificate
+		upd.ACSEndpoints = norm.ACSEndpoints
 		upd.WantResponseSigned = in.WantResponseSigned
 		upd.DefaultRelayState = in.DefaultRelayState
 		for f, set := range map[string]bool{"entity_id": in.EntityID != nil, "acs_url": in.ACSURL != nil, "slo_url": in.SLOURL != nil,
 			"name_id_format": in.NameIDFormat != nil, "want_response_signed": in.WantResponseSigned != nil, "default_relay_state": in.DefaultRelayState != nil,
 			// Compared: the console sends it on every save.
-			"encryption_certificate": in.EncryptionCertificate != nil && norm.EncryptionCertificate != app.EncryptionCertificate} {
+			"encryption_certificate": in.EncryptionCertificate != nil && norm.EncryptionCertificate != app.EncryptionCertificate,
+			"acs_endpoints":          in.ACSEndpoints != nil && !slices.Equal(norm.ACSEndpoints, app.ACSEndpoints)} {
 			if set {
 				changed = append(changed, f)
 			}

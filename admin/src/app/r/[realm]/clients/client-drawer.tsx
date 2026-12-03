@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Plus, RefreshCw } from "lucide-react";
+import { ChevronDown, Plus, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
 import { ConfirmAction } from "@/components/console/confirm";
 import { Drawer, useDrawerUrl, useEditLock } from "@/components/console/drawer";
@@ -452,6 +452,53 @@ const FIELD_SLOTS = new Set([
 
 type SetFn = <K extends keyof ClientDraft>(k: K, v: ClientDraft[K]) => void;
 
+/** Index + URL rows; a new row takes the next free index. */
+function AcsEndpointList({
+  value,
+  onChange,
+}: {
+  value: ClientDraft["acsEndpoints"];
+  onChange: (v: ClientDraft["acsEndpoints"]) => void;
+}) {
+  const { t } = useT();
+  const next = value.reduce((m, e) => Math.max(m, (Number(e.index) || 0) + 1), 0);
+  return (
+    <div className="space-y-2">
+      {value.map((row, i) => (
+        <div key={i} className="flex gap-2">
+          <Input
+            id={i === 0 ? "c-acs-idx" : undefined}
+            className="w-20 font-mono text-[13px]"
+            inputMode="numeric"
+            aria-label={t("clients.field.acs_index", "Index")}
+            value={row.index}
+            onChange={(e) => onChange(value.map((r, j) => (j === i ? { ...r, index: e.target.value } : r)))}
+          />
+          <Input
+            className="font-mono text-[13px]"
+            aria-label={t("clients.field.acs", "ACS URL")}
+            value={row.url}
+            placeholder={t("common.example", "e.g. {value}", { value: "https://eu.sp.example.com/saml/acs" })}
+            onChange={(e) => onChange(value.map((r, j) => (j === i ? { ...r, url: e.target.value } : r)))}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label={t("clients.field.remove_uri", "Remove")}
+            onClick={() => onChange(value.filter((_, j) => j !== i))}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="ghost" onClick={() => onChange([...value, { index: String(next), url: "" }])}>
+        <Plus className="size-4" />
+        {t("clients.field.acs_add", "Add an ACS")}
+      </Button>
+    </div>
+  );
+}
+
 function OidcFields({
   draft,
   set,
@@ -826,6 +873,16 @@ function SamlFields({
           onChange={(e) => set("acsUrl", e.target.value)}
           placeholder={t("common.example", "e.g. {value}", { value: "https://sp.example.com/saml/acs" })}
         />
+      </Field>
+      <Field
+        label={t("clients.field.acs_endpoints", "Indexed ACS")}
+        htmlFor="c-acs-idx"
+        hint={t(
+          "clients.field.acs_endpoints_hint",
+          "Other ACS a request may name, by URL or AssertionConsumerServiceIndex. Without one, the response goes to the ACS URL above.",
+        )}
+      >
+        <AcsEndpointList value={draft.acsEndpoints} onChange={(v) => set("acsEndpoints", v)} />
       </Field>
       <Field
         label={t("clients.field.nameid", "NameID format")}

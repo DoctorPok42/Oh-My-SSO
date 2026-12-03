@@ -62,15 +62,16 @@ type clientJSON struct {
 	RefreshTokenReuseInterval *int      `json:"refresh_token_reuse_interval"`
 	IDTokenTTL                *int      `json:"id_token_ttl"`
 
-	EntityID              *string           `json:"entity_id"`
-	ACSURL                *string           `json:"acs_url"`
-	SLOURL                *string           `json:"slo_url"`
-	NameIDFormat          *string           `json:"name_id_format"`
-	WantResponseSigned    *bool             `json:"want_response_signed"`
-	DefaultRelayState     *string           `json:"default_relay_state"`
-	EncryptionCertificate *string           `json:"encryption_certificate"` // PEM; "": not encrypted
-	Pairwise              *bool             `json:"pairwise"`               // POST only
-	Certificates          []certificateJSON `json:"certificates"`           // POST only
+	EntityID              *string               `json:"entity_id"`
+	ACSURL                *string               `json:"acs_url"`
+	ACSEndpoints          *[]domain.ACSEndpoint `json:"acs_endpoints"`
+	SLOURL                *string               `json:"slo_url"`
+	NameIDFormat          *string               `json:"name_id_format"`
+	WantResponseSigned    *bool                 `json:"want_response_signed"`
+	DefaultRelayState     *string               `json:"default_relay_state"`
+	EncryptionCertificate *string               `json:"encryption_certificate"` // PEM; "": not encrypted
+	Pairwise              *bool                 `json:"pairwise"`               // POST only
+	Certificates          []certificateJSON     `json:"certificates"`           // POST only
 
 	ClientScopes    *[]scopeChoiceJSON `json:"client_scopes"`
 	AllowedRoleIDs  *[]string          `json:"allowed_role_ids"`
@@ -93,8 +94,8 @@ func (c clientJSON) input() service.ClientInput {
 		BackchannelLogoutURI:      c.BackchannelLogoutURI, FrontchannelLogoutURI: c.FrontchannelLogoutURI,
 		EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 		WantResponseSigned: c.WantResponseSigned, DefaultRelayState: c.DefaultRelayState, Pairwise: c.Pairwise,
-		EncryptionCertificate: c.EncryptionCertificate,
-		AllowedRoleIDs:        c.AllowedRoleIDs, AllowedGroupIDs: c.AllowedGroupIDs, RequireConsent: c.RequireConsent,
+		EncryptionCertificate: c.EncryptionCertificate, ACSEndpoints: c.ACSEndpoints,
+		AllowedRoleIDs: c.AllowedRoleIDs, AllowedGroupIDs: c.AllowedGroupIDs, RequireConsent: c.RequireConsent,
 		MFAPolicy: c.MFAPolicy, MFAMethods: c.MFAMethods,
 	}
 	for _, cert := range c.Certificates {

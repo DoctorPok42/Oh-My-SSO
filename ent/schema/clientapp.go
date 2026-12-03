@@ -49,6 +49,13 @@ const (
 // "pairwise": a different, non-correlatable value per sector.
 type ClientAppSubjectType string
 
+// ACSEndpoint is an indexed AssertionConsumerService (HTTP-POST) of a SAML
+// service provider, as its metadata numbers it.
+type ACSEndpoint struct {
+	Index int    `json:"index"`
+	URL   string `json:"url"`
+}
+
 const (
 	ClientAppSubjectPublic   ClientAppSubjectType = "public"
 	ClientAppSubjectPairwise ClientAppSubjectType = "pairwise"
@@ -116,7 +123,10 @@ func (ClientApp) Fields() []ent.Field {
 		field.Bool("require_pkce").Default(true),
 
 		field.String("entity_id").Optional(),
+		// acs_url is the default ACS; acs_endpoints the indexed ones an
+		// AuthnRequest may name (it may repeat acs_url).
 		field.String("acs_url").Optional(),
+		field.JSON("acs_endpoints", []ACSEndpoint{}).Optional(),
 		field.String("slo_url").Optional(),
 		field.JSON("client_certificates", []map[string]interface{}{}).Optional(),
 		// PEM certificate (RSA) of the service provider's encryption key.

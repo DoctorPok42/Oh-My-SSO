@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -23,7 +24,7 @@ import (
 const samlUsage = `usage:
   idp saml clients list        --realm <name>
   idp saml clients create      --realm <name> (--metadata-file <file> | --metadata-url <url> | --entity-id <id> --acs-url <url>)
-                               [--slo-url <url>] [--cert-file <pem>...] [--name <text>]
+                               [--acs-endpoint <index>=<url>...] [--slo-url <url>] [--cert-file <pem>...] [--name <text>]
                                [--name-id-format persistent|transient|email|unspecified] [--pairwise]
                                [--want-response-signed] [--scope <a,b>] [--rename from=to,...]
                                [--allow-role <name>] [--allow-group <name>] [--require-consent]
@@ -145,6 +146,16 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	requireConsent := fs.Bool("require-consent", false, "users approve the provider on a consent screen first")
 	encCertFile := fs.String("encryption-cert-file", "", "PEM certificate (RSA) to encrypt assertions for the provider (default: from the metadata)")
 	var certFiles, scopes, renames, roles, groups listFlag
+	var acsEndpoints []domain.ACSEndpoint
+	fs.Func("acs-endpoint", "indexed ACS an AuthnRequest may name, index=url (repeatable; replaces those of the metadata)", func(v string) error {
+		idx, u, ok := strings.Cut(v, "=")
+		i, err := strconv.Atoi(strings.TrimSpace(idx))
+		if !ok || err != nil {
+			return fmt.Errorf("%q: expected index=url", v)
+		}
+		acsEndpoints = append(acsEndpoints, domain.ACSEndpoint{Index: i, URL: strings.TrimSpace(u)})
+		return nil
+	})
 	fs.Var(&certFiles, "cert-file", "PEM certificate of the provider (repeatable; added to those of the metadata)")
 	fs.Var(&scopes, "scope", "ClientScopes (protocol saml2 or both) producing the attributes, comma separated")
 	fs.Var(&renames, "rename", "attribute renames from=to, comma separated (Client.attribute_mappings)")
@@ -178,7 +189,7 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 		if md, err = samladapter.ParseSPMetadata(data); err != nil {
 			return err
 		}
-		in.EntityID, in.ACSURL, in.SLOURL = md.EntityID, md.ACSURL, md.SLOURL
+		in.EntityID, in.ACSURL, in.SLOURL, in.ACSEndpoints = md.EntityID, md.ACSURL, md.SLOURL, md.ACSEndpoints
 		if in.NameIDFormat == "" {
 			in.NameIDFormat = md.NameIDFormat
 		}
@@ -203,6 +214,9 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	}
 	if *sloURL != "" {
 		in.SLOURL = *sloURL
+	}
+	if acsEndpoints != nil {
+		in.ACSEndpoints = acsEndpoints
 	}
 	if in.EntityID == "" || in.ACSURL == "" {
 		return usageError{"give --metadata-file / --metadata-url, or --entity-id and --acs-url"}
@@ -238,6 +252,9 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	}
 	fmt.Fprintf(out, "SAML client created: %s\n", app.EntityID)
 	fmt.Fprintf(out, "  ACS URL:      %s\n", app.ACSURL)
+	for _, e := range app.ACSEndpoints {
+		fmt.Fprintf(out, "  ACS #%-7d  %s\n", e.Index, e.URL)
+	}
 	fmt.Fprintf(out, "  SLO URL:      %s\n", orDash(app.SLOURL))
 	fmt.Fprintf(out, "  NameID:       %s\n", app.NameIDFormat)
 	fmt.Fprintf(out, "  certificates: %s\n", describeCertificates(app))

@@ -527,6 +527,20 @@ func TestAdminService_Integration(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "https://wiki2.example.test/saml", su.SAML.EntityID)
 		require.Empty(t, su.SAML.EncryptionCertificate)
+		require.NotNil(t, su.SAML.ACSEndpoints, "an empty list, not null, for the console")
+		require.Empty(t, su.SAML.ACSEndpoints)
+
+		// Indexed ACS: set (sorted by index), refused when an index repeats, then cleared.
+		eps := []domain.ACSEndpoint{{Index: 2, URL: "https://wiki.example.test/acs2"}, {Index: 1, URL: "https://wiki.example.test/acs1"}}
+		su, err = svc.UpdateClient(ctx, root, demo, samlID, service.ClientInput{ACSEndpoints: &eps})
+		require.NoError(t, err)
+		require.Equal(t, []domain.ACSEndpoint{eps[1], eps[0]}, su.SAML.ACSEndpoints)
+		dup := []domain.ACSEndpoint{eps[0], eps[0]}
+		_, err = svc.UpdateClient(ctx, root, demo, samlID, service.ClientInput{ACSEndpoints: &dup})
+		wantAdminError(t, err, service.AdminInvalid, "")
+		su, err = svc.UpdateClient(ctx, root, demo, samlID, service.ClientInput{ACSEndpoints: &[]domain.ACSEndpoint{}})
+		require.NoError(t, err)
+		require.Empty(t, su.SAML.ACSEndpoints)
 
 		// Encryption certificate: set (RSA only), then cleared to stop encrypting.
 		_, encCert := rsaCert(t)

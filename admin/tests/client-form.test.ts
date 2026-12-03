@@ -75,6 +75,20 @@ describe("client form <-> Admin API body", () => {
     expect(body).toMatchObject({ protocol: "saml2", entity_id: "https://sp/md", pairwise: true });
     expect(body.certificates).toEqual([{ pem: "PEM", not_before: null, not_after: null }]);
     expect(body).not.toHaveProperty("redirect_uris");
+    expect(body.acs_endpoints).toEqual([]);
+  });
+
+  it("sends the indexed ACS, never a bad index as 0", () => {
+    const send = (rows: { index: string; url: string }[]) =>
+      clientBody({ ...emptyDraft("saml2"), acsEndpoints: rows }, "update").acs_endpoints;
+    expect(
+      send([
+        { index: " 2 ", url: " https://sp/acs2 " },
+        { index: "3", url: " " },
+      ]),
+    ).toEqual([{ index: 2, url: "https://sp/acs2" }]);
+    expect(send([{ index: "", url: "https://sp/a" }])).toEqual([{ index: -1, url: "https://sp/a" }]);
+    expect(send([{ index: "1.5", url: "https://sp/a" }])).toEqual([{ index: -1, url: "https://sp/a" }]);
   });
 
   it("never sends create-only fields on update (the API refuses them)", () => {
