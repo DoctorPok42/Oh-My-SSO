@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
@@ -59,6 +60,18 @@ func TestNormalizeSAMLClient(t *testing.T) {
 		require.Equal(t, domain.NameIDFormatPersistent, got.NameIDFormat)
 		require.Empty(t, got.SLOURL)
 		require.Empty(t, got.Certificates)
+		require.Empty(t, got.EncryptionCertificate)
+	})
+
+	t.Run("RSA encryption certificate, from metadata (base64 DER)", func(t *testing.T) {
+		k, err := rsa.GenerateKey(rand.Reader, 2048)
+		require.NoError(t, err)
+		rsaPEM, rsaDER := testCertificate(t, k, &k.PublicKey)
+		got, err := service.NormalizeSAMLClient(base(func(in *service.SAMLClientInput) {
+			in.EncryptionCertificate = base64.StdEncoding.EncodeToString(rsaDER)
+		}))
+		require.NoError(t, err)
+		require.Equal(t, rsaPEM, got.EncryptionCertificate, "stored as PEM")
 	})
 
 	t.Run("short NameID names, certificates in both forms, deduplicated", func(t *testing.T) {
@@ -97,6 +110,8 @@ func TestNormalizeSAMLClient(t *testing.T) {
 		"pairwise with email NameIDs":     func(in *service.SAMLClientInput) { in.Pairwise = true; in.NameIDFormat = "email" },
 		"not a certificate":               func(in *service.SAMLClientInput) { in.Certificates = []domain.ClientCertificate{{PEM: "hello"}} },
 		"Ed25519 certificate":             func(in *service.SAMLClientInput) { in.Certificates = []domain.ClientCertificate{{PEM: edPEM}} },
+		"EC encryption certificate":       func(in *service.SAMLClientInput) { in.EncryptionCertificate = certPEM },
+		"bad encryption certificate":      func(in *service.SAMLClientInput) { in.EncryptionCertificate = "hello" },
 		"window upside down": func(in *service.SAMLClientInput) {
 			in.Certificates = []domain.ClientCertificate{{PEM: certPEM,
 				NotBefore: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), NotAfter: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}}

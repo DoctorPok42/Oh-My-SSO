@@ -93,6 +93,8 @@ type ClientSAMLView struct {
 	WantResponseSigned  bool              `json:"want_response_signed"`
 	DefaultRelayState   string            `json:"default_relay_state"`
 	Certificates        []CertificateView `json:"certificates"`
+	// PEM of the provider's encryption key; "": assertions not encrypted.
+	EncryptionCertificate string `json:"encryption_certificate"`
 }
 
 // ScopeChoiceInput: a client scope to map, by id.
@@ -127,14 +129,15 @@ type ClientInput struct {
 	RefreshTokenReuseInterval *int
 	IDTokenTTL                *int
 
-	EntityID           *string
-	ACSURL             *string
-	SLOURL             *string
-	NameIDFormat       *string
-	WantResponseSigned *bool
-	DefaultRelayState  *string
-	Pairwise           *bool                      // create
-	Certificates       []domain.ClientCertificate // create
+	EntityID              *string
+	ACSURL                *string
+	SLOURL                *string
+	NameIDFormat          *string
+	WantResponseSigned    *bool
+	DefaultRelayState     *string
+	EncryptionCertificate *string                    // "": assertions not encrypted
+	Pairwise              *bool                      // create
+	Certificates          []domain.ClientCertificate // create
 
 	ClientScopes    *[]ScopeChoiceInput
 	AllowedRoleIDs  *[]string
@@ -233,7 +236,8 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 	case domain.ClientAppProtocolSAML2:
 		v.SAML = &ClientSAMLView{EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 			WantAssertionSigned: c.WantAssertionSigned, WantResponseSigned: c.WantResponseSigned,
-			DefaultRelayState: c.DefaultRelayState, Certificates: s.certificateViews(c)}
+			DefaultRelayState: c.DefaultRelayState, Certificates: s.certificateViews(c),
+			EncryptionCertificate: c.EncryptionCertificate}
 	}
 	return v, nil
 }
@@ -493,7 +497,8 @@ func (s *AdminService) CreateClient(ctx context.Context, actor AdminActor, realm
 		app, err = s.d.SAMLClients.Create(ctx, SAMLClientInput{
 			RealmID: realm.ID, Name: name, EntityID: strOr(in.EntityID, ""), ACSURL: strOr(in.ACSURL, ""),
 			SLOURL: strOr(in.SLOURL, ""), NameIDFormat: strOr(in.NameIDFormat, ""), Certificates: in.Certificates,
-			WantResponseSigned: boolOr(in.WantResponseSigned, false), Pairwise: boolOr(in.Pairwise, false),
+			EncryptionCertificate: strOr(in.EncryptionCertificate, ""),
+			WantResponseSigned:    boolOr(in.WantResponseSigned, false), Pairwise: boolOr(in.Pairwise, false),
 			Scopes: chk.scopeNames, RequireConsent: boolOr(in.RequireConsent, false), GrantedBy: actor.By(),
 		})
 	}
@@ -667,8 +672,9 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		norm, err := NormalizeSAMLClient(SAMLClientInput{
 			Name: strOr(upd.Name, app.Name), EntityID: strOr(in.EntityID, app.EntityID), ACSURL: strOr(in.ACSURL, app.ACSURL),
 			SLOURL: strOr(in.SLOURL, app.SLOURL), NameIDFormat: strOr(in.NameIDFormat, app.NameIDFormat), Certificates: certs,
-			WantResponseSigned: boolOr(in.WantResponseSigned, app.WantResponseSigned),
-			Pairwise:           app.SubjectType == domain.ClientAppSubjectPairwise,
+			EncryptionCertificate: strOr(in.EncryptionCertificate, app.EncryptionCertificate),
+			WantResponseSigned:    boolOr(in.WantResponseSigned, app.WantResponseSigned),
+			Pairwise:              app.SubjectType == domain.ClientAppSubjectPairwise,
 		})
 		if err != nil {
 			return ClientView{}, asAdminError(err)
@@ -679,10 +685,13 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 			}
 		}
 		upd.EntityID, upd.ACSURL, upd.SLOURL, upd.NameIDFormat = &norm.EntityID, &norm.ACSURL, &norm.SLOURL, &norm.NameIDFormat
+		upd.EncryptionCertificate = &norm.EncryptionCertificate
 		upd.WantResponseSigned = in.WantResponseSigned
 		upd.DefaultRelayState = in.DefaultRelayState
 		for f, set := range map[string]bool{"entity_id": in.EntityID != nil, "acs_url": in.ACSURL != nil, "slo_url": in.SLOURL != nil,
-			"name_id_format": in.NameIDFormat != nil, "want_response_signed": in.WantResponseSigned != nil, "default_relay_state": in.DefaultRelayState != nil} {
+			"name_id_format": in.NameIDFormat != nil, "want_response_signed": in.WantResponseSigned != nil, "default_relay_state": in.DefaultRelayState != nil,
+			// Compared: the console sends it on every save.
+			"encryption_certificate": in.EncryptionCertificate != nil && norm.EncryptionCertificate != app.EncryptionCertificate} {
 			if set {
 				changed = append(changed, f)
 			}

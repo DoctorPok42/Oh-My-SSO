@@ -155,6 +155,8 @@ export type Client = ClientSummary & {
     want_response_signed: boolean;
     default_relay_state: string;
     certificates: Certificate[];
+    /** PEM of the provider's encryption key; "": assertions not encrypted. */
+    encryption_certificate: string;
   };
   attribute_mappings: Record<string, unknown> | null;
 };
@@ -190,6 +192,7 @@ export type ClientBody = {
   name_id_format?: string;
   want_response_signed?: boolean;
   default_relay_state?: string;
+  encryption_certificate?: string;
   pairwise?: boolean;
   certificates?: { pem: string; not_before: string | null; not_after: string | null }[];
   client_scopes?: { id: string; required: boolean }[];

@@ -572,6 +572,26 @@ func (_u *ClientAppUpdate) ClearClientCertificates() *ClientAppUpdate {
 	return _u
 }
 
+// SetEncryptionCertificate sets the "encryption_certificate" field.
+func (_u *ClientAppUpdate) SetEncryptionCertificate(v string) *ClientAppUpdate {
+	_u.mutation.SetEncryptionCertificate(v)
+	return _u
+}
+
+// SetNillableEncryptionCertificate sets the "encryption_certificate" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableEncryptionCertificate(v *string) *ClientAppUpdate {
+	if v != nil {
+		_u.SetEncryptionCertificate(*v)
+	}
+	return _u
+}
+
+// ClearEncryptionCertificate clears the value of the "encryption_certificate" field.
+func (_u *ClientAppUpdate) ClearEncryptionCertificate() *ClientAppUpdate {
+	_u.mutation.ClearEncryptionCertificate()
+	return _u
+}
+
 // SetNameIDFormat sets the "name_id_format" field.
 func (_u *ClientAppUpdate) SetNameIDFormat(v string) *ClientAppUpdate {
 	_u.mutation.SetNameIDFormat(v)
@@ -1394,6 +1414,12 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ClientCertificatesCleared() {
 		_spec.ClearField(clientapp.FieldClientCertificates, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.EncryptionCertificate(); ok {
+		_spec.SetField(clientapp.FieldEncryptionCertificate, field.TypeString, value)
+	}
+	if _u.mutation.EncryptionCertificateCleared() {
+		_spec.ClearField(clientapp.FieldEncryptionCertificate, field.TypeString)
 	}
 	if value, ok := _u.mutation.NameIDFormat(); ok {
 		_spec.SetField(clientapp.FieldNameIDFormat, field.TypeString, value)
@@ -2491,6 +2517,26 @@ func (_u *ClientAppUpdateOne) ClearClientCertificates() *ClientAppUpdateOne {
 	return _u
 }
 
+// SetEncryptionCertificate sets the "encryption_certificate" field.
+func (_u *ClientAppUpdateOne) SetEncryptionCertificate(v string) *ClientAppUpdateOne {
+	_u.mutation.SetEncryptionCertificate(v)
+	return _u
+}
+
+// SetNillableEncryptionCertificate sets the "encryption_certificate" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableEncryptionCertificate(v *string) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetEncryptionCertificate(*v)
+	}
+	return _u
+}
+
+// ClearEncryptionCertificate clears the value of the "encryption_certificate" field.
+func (_u *ClientAppUpdateOne) ClearEncryptionCertificate() *ClientAppUpdateOne {
+	_u.mutation.ClearEncryptionCertificate()
+	return _u
+}
+
 // SetNameIDFormat sets the "name_id_format" field.
 func (_u *ClientAppUpdateOne) SetNameIDFormat(v string) *ClientAppUpdateOne {
 	_u.mutation.SetNameIDFormat(v)
@@ -3343,6 +3389,12 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if _u.mutation.ClientCertificatesCleared() {
 		_spec.ClearField(clientapp.FieldClientCertificates, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.EncryptionCertificate(); ok {
+		_spec.SetField(clientapp.FieldEncryptionCertificate, field.TypeString, value)
+	}
+	if _u.mutation.EncryptionCertificateCleared() {
+		_spec.ClearField(clientapp.FieldEncryptionCertificate, field.TypeString)
 	}
 	if value, ok := _u.mutation.NameIDFormat(); ok {
 		_spec.SetField(clientapp.FieldNameIDFormat, field.TypeString, value)

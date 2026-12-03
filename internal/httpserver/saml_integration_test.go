@@ -212,6 +212,7 @@ type testSP struct {
 type spOpts struct {
 	name       string
 	signed     bool // registers a certificate: it must then sign everything
+	encrypted  bool // registers an encryption certificate: assertions are encrypted
 	slo        bool
 	nameID     string
 	allow      bool // grant the employees role
@@ -238,6 +239,12 @@ func (e *samlTestEnv) newSP(t *testing.T, o spOpts) *testSP {
 		s.key, s.cert = rsaCert(t)
 		in.Certificates = []domain.ClientCertificate{{PEM: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: s.cert.Raw}))}}
 	}
+	if o.encrypted {
+		if s.key == nil {
+			s.key, s.cert = rsaCert(t)
+		}
+		in.EncryptionCertificate = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: s.cert.Raw}))
+	}
 	app, err := e.samlSvc.Create(context.Background(), in)
 	require.NoError(t, err)
 	s.format = app.NameIDFormat
@@ -254,8 +261,11 @@ func (e *samlTestEnv) newSP(t *testing.T, o spOpts) *testSP {
 	if in.SLOURL != "" {
 		s.sp.SloURL = mustParseURL(t, in.SLOURL)
 	}
+	if o.signed || o.encrypted {
+		s.sp.Key, s.sp.Certificate = s.key, s.cert // crewjam decrypts with Key
+	}
 	if o.signed {
-		s.sp.Key, s.sp.Certificate, s.sp.SignatureMethod = s.key, s.cert, dsig.RSASHA256SignatureMethod
+		s.sp.SignatureMethod = dsig.RSASHA256SignatureMethod
 	}
 	return s
 }
@@ -492,6 +502,26 @@ func TestSAMLIntegration(t *testing.T) {
 			var r samllib.Response
 			require.NoError(t, xml.Unmarshal(raw, &r))
 			require.NotNil(t, r.Signature, "want_response_signed: the response is signed too")
+		})
+
+		t.Run("encryption certificate: the provider receives an EncryptedAssertion", func(t *testing.T) {
+			encSP := env.newSP(t, spOpts{name: "payroll", allow: true, encrypted: true})
+			form, reqID := encSP.postRequest(nil)
+			resp, body := b.postForm(env.realmURL+"/saml/sso", form)
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			_, fields := autoPost(t, body)
+
+			raw, _ := base64.StdEncoding.DecodeString(fields["SAMLResponse"])
+			var r samllib.Response
+			require.NoError(t, xml.Unmarshal(raw, &r))
+			require.Nil(t, r.Assertion, "no assertion in clear")
+			require.NotNil(t, r.EncryptedAssertion)
+			require.NotContains(t, string(raw), "alice@acme.test")
+
+			a, err := encSP.assertion(fields["SAMLResponse"], reqID)
+			require.NoError(t, err, "crewjam's SP decrypts it and accepts the signature inside")
+			require.Equal(t, env.alice.ID, a.Subject.NameID.Value)
+			require.Equal(t, "alice@acme.test", attrs(a)["mail"][0])
 		})
 
 		t.Run("the same session gets the same SessionIndex", func(t *testing.T) {

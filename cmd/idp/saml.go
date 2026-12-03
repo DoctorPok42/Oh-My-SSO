@@ -20,7 +20,6 @@ import (
 	"sso.internal/sso/internal/storage/entstore"
 )
 
-
 const samlUsage = `usage:
   idp saml clients list        --realm <name>
   idp saml clients create      --realm <name> (--metadata-file <file> | --metadata-url <url> | --entity-id <id> --acs-url <url>)
@@ -144,6 +143,7 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	pairwise := fs.Bool("pairwise", false, "give this provider its own persistent NameID per user")
 	wantResponseSigned := fs.Bool("want-response-signed", false, "also sign the <Response> (the <Assertion> always is)")
 	requireConsent := fs.Bool("require-consent", false, "users approve the provider on a consent screen first")
+	encCertFile := fs.String("encryption-cert-file", "", "PEM certificate (RSA) to encrypt assertions for the provider (default: from the metadata)")
 	var certFiles, scopes, renames, roles, groups listFlag
 	fs.Var(&certFiles, "cert-file", "PEM certificate of the provider (repeatable; added to those of the metadata)")
 	fs.Var(&scopes, "scope", "ClientScopes (protocol saml2 or both) producing the attributes, comma separated")
@@ -185,6 +185,14 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 		for _, c := range md.Certificates {
 			in.Certificates = append(in.Certificates, domain.ClientCertificate{PEM: c})
 		}
+		in.EncryptionCertificate = md.EncryptionCertificate
+	}
+	if *encCertFile != "" {
+		pemText, err := os.ReadFile(*encCertFile)
+		if err != nil {
+			return err
+		}
+		in.EncryptionCertificate = string(pemText)
 	}
 	// Explicit flags win over the metadata.
 	if *entityID != "" {
@@ -234,6 +242,7 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	fmt.Fprintf(out, "  NameID:       %s\n", app.NameIDFormat)
 	fmt.Fprintf(out, "  certificates: %s\n", describeCertificates(app))
 	fmt.Fprintf(out, "  consent:      %s\n", consentLabel(app.RequireConsent))
+	fmt.Fprintf(out, "  encryption:   %s\n", yesNo(app.EncryptionCertificate != ""))
 	if len(app.ClientCertificates) == 0 {
 		fmt.Fprintln(out, "  note: without a certificate, its requests are not signed: it can sign users in, but cannot use single logout")
 	} else {

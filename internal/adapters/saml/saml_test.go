@@ -364,9 +364,39 @@ func TestParseSPMetadata(t *testing.T) {
 	require.Equal(t, "http://localhost:8081/module.php/saml/sp/saml2-acs.php/default-sp", md.ACSURL)
 	require.Equal(t, "http://localhost:8081/module.php/saml/sp/singleLogoutService/default-sp", md.SLOURL)
 	require.Equal(t, []string{certB64(k)}, md.Certificates, "signing certificate only, whitespace removed")
+	require.Equal(t, certB64(enc), md.EncryptionCertificate)
 	require.Equal(t, domain.NameIDFormatTransient, md.NameIDFormat)
 	require.True(t, md.AuthnRequestsSigned)
 	require.Len(t, md.Warnings, 2, "the two non HTTP-POST ACS endpoints")
+
+	encKD := certB64(enc) + `</ds:X509Certificate></ds:X509Data></ds:KeyInfo>`
+	withMethods := func(algs ...string) string {
+		var m string
+		for _, a := range algs {
+			m += `<md:EncryptionMethod Algorithm="` + a + `"/>`
+		}
+		return strings.Replace(xmlMD, encKD, encKD+m, 1)
+	}
+	for name, tc := range map[string]struct {
+		xml  string
+		want string // "": not taken, with a warning
+	}{
+		"aes256-gcm listed, with a key transport": {withMethods("http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p", algAES256GCM), certB64(enc)},
+		"only key transport listed":               {withMethods("http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"), certB64(enc)},
+		"only AES-CBC: it cannot read ours":       {withMethods("http://www.w3.org/2001/04/xmlenc#aes128-cbc"), ""},
+		"EC key: no RSA-OAEP for it":              {strings.Replace(xmlMD, certB64(enc), certB64(validSPKey(t, true)), 1), ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			md, err := ParseSPMetadata([]byte(tc.xml))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, md.EncryptionCertificate)
+			if tc.want == "" {
+				require.Len(t, md.Warnings, 3, "the ACS ones, plus why the certificate is not used")
+			} else {
+				require.Len(t, md.Warnings, 2)
+			}
+		})
+	}
 
 	_, err = ParseSPMetadata([]byte(`<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="x"><md:IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol"/></md:EntityDescriptor>`))
 	require.ErrorContains(t, err, "no SPSSODescriptor")

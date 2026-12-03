@@ -182,6 +182,7 @@ var (
 		{Name: "acs_url", Type: field.TypeString, Nullable: true},
 		{Name: "slo_url", Type: field.TypeString, Nullable: true},
 		{Name: "client_certificates", Type: field.TypeJSON, Nullable: true},
+		{Name: "encryption_certificate", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "name_id_format", Type: field.TypeString, Nullable: true},
 		{Name: "want_assertion_signed", Type: field.TypeBool, Default: true},
 		{Name: "want_response_signed", Type: field.TypeBool, Default: false},
@@ -205,7 +206,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[45]},
+				Columns:    []*schema.Column{ClientAppsColumns[46]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -214,12 +215,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[45], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[46], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[45], ClientAppsColumns[28]},
+				Columns: []*schema.Column{ClientAppsColumns[46], ClientAppsColumns[28]},
 			},
 		},
 	}

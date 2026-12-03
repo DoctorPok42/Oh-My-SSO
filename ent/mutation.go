@@ -3570,6 +3570,7 @@ type ClientAppMutation struct {
 	slo_url                         *string
 	client_certificates             *[]map[string]interface{}
 	appendclient_certificates       []map[string]interface{}
+	encryption_certificate          *string
 	name_id_format                  *string
 	want_assertion_signed           *bool
 	want_response_signed            *bool
@@ -5313,6 +5314,55 @@ func (m *ClientAppMutation) ResetClientCertificates() {
 	delete(m.clearedFields, clientapp.FieldClientCertificates)
 }
 
+// SetEncryptionCertificate sets the "encryption_certificate" field.
+func (m *ClientAppMutation) SetEncryptionCertificate(s string) {
+	m.encryption_certificate = &s
+}
+
+// EncryptionCertificate returns the value of the "encryption_certificate" field in the mutation.
+func (m *ClientAppMutation) EncryptionCertificate() (r string, exists bool) {
+	v := m.encryption_certificate
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEncryptionCertificate returns the old "encryption_certificate" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldEncryptionCertificate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEncryptionCertificate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEncryptionCertificate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEncryptionCertificate: %w", err)
+	}
+	return oldValue.EncryptionCertificate, nil
+}
+
+// ClearEncryptionCertificate clears the value of the "encryption_certificate" field.
+func (m *ClientAppMutation) ClearEncryptionCertificate() {
+	m.encryption_certificate = nil
+	m.clearedFields[clientapp.FieldEncryptionCertificate] = struct{}{}
+}
+
+// EncryptionCertificateCleared returns if the "encryption_certificate" field was cleared in this mutation.
+func (m *ClientAppMutation) EncryptionCertificateCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldEncryptionCertificate]
+	return ok
+}
+
+// ResetEncryptionCertificate resets all changes to the "encryption_certificate" field.
+func (m *ClientAppMutation) ResetEncryptionCertificate() {
+	m.encryption_certificate = nil
+	delete(m.clearedFields, clientapp.FieldEncryptionCertificate)
+}
+
 // SetNameIDFormat sets the "name_id_format" field.
 func (m *ClientAppMutation) SetNameIDFormat(s string) {
 	m.name_id_format = &s
@@ -6490,7 +6540,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 45)
+	fields := make([]string, 0, 46)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6586,6 +6636,9 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.client_certificates != nil {
 		fields = append(fields, clientapp.FieldClientCertificates)
+	}
+	if m.encryption_certificate != nil {
+		fields = append(fields, clientapp.FieldEncryptionCertificate)
 	}
 	if m.name_id_format != nil {
 		fields = append(fields, clientapp.FieldNameIDFormat)
@@ -6698,6 +6751,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.SloURL()
 	case clientapp.FieldClientCertificates:
 		return m.ClientCertificates()
+	case clientapp.FieldEncryptionCertificate:
+		return m.EncryptionCertificate()
 	case clientapp.FieldNameIDFormat:
 		return m.NameIDFormat()
 	case clientapp.FieldWantAssertionSigned:
@@ -6797,6 +6852,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldSloURL(ctx)
 	case clientapp.FieldClientCertificates:
 		return m.OldClientCertificates(ctx)
+	case clientapp.FieldEncryptionCertificate:
+		return m.OldEncryptionCertificate(ctx)
 	case clientapp.FieldNameIDFormat:
 		return m.OldNameIDFormat(ctx)
 	case clientapp.FieldWantAssertionSigned:
@@ -7056,6 +7113,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetClientCertificates(v)
 		return nil
+	case clientapp.FieldEncryptionCertificate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEncryptionCertificate(v)
+		return nil
 	case clientapp.FieldNameIDFormat:
 		v, ok := value.(string)
 		if !ok {
@@ -7312,6 +7376,9 @@ func (m *ClientAppMutation) ClearedFields() []string {
 	if m.FieldCleared(clientapp.FieldClientCertificates) {
 		fields = append(fields, clientapp.FieldClientCertificates)
 	}
+	if m.FieldCleared(clientapp.FieldEncryptionCertificate) {
+		fields = append(fields, clientapp.FieldEncryptionCertificate)
+	}
 	if m.FieldCleared(clientapp.FieldNameIDFormat) {
 		fields = append(fields, clientapp.FieldNameIDFormat)
 	}
@@ -7409,6 +7476,9 @@ func (m *ClientAppMutation) ClearField(name string) error {
 		return nil
 	case clientapp.FieldClientCertificates:
 		m.ClearClientCertificates()
+		return nil
+	case clientapp.FieldEncryptionCertificate:
+		m.ClearEncryptionCertificate()
 		return nil
 	case clientapp.FieldNameIDFormat:
 		m.ClearNameIDFormat()
@@ -7537,6 +7607,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldClientCertificates:
 		m.ResetClientCertificates()
+		return nil
+	case clientapp.FieldEncryptionCertificate:
+		m.ResetEncryptionCertificate()
 		return nil
 	case clientapp.FieldNameIDFormat:
 		m.ResetNameIDFormat()

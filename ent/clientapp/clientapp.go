@@ -79,6 +79,8 @@ const (
 	FieldSloURL = "slo_url"
 	// FieldClientCertificates holds the string denoting the client_certificates field in the database.
 	FieldClientCertificates = "client_certificates"
+	// FieldEncryptionCertificate holds the string denoting the encryption_certificate field in the database.
+	FieldEncryptionCertificate = "encryption_certificate"
 	// FieldNameIDFormat holds the string denoting the name_id_format field in the database.
 	FieldNameIDFormat = "name_id_format"
 	// FieldWantAssertionSigned holds the string denoting the want_assertion_signed field in the database.
@@ -226,6 +228,7 @@ var Columns = []string{
 	FieldAcsURL,
 	FieldSloURL,
 	FieldClientCertificates,
+	FieldEncryptionCertificate,
 	FieldNameIDFormat,
 	FieldWantAssertionSigned,
 	FieldWantResponseSigned,
@@ -449,6 +452,11 @@ func ByAcsURL(opts ...sql.OrderTermOption) OrderOption {
 // BySloURL orders the results by the slo_url field.
 func BySloURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSloURL, opts...).ToFunc()
+}
+
+// ByEncryptionCertificate orders the results by the encryption_certificate field.
+func ByEncryptionCertificate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEncryptionCertificate, opts...).ToFunc()
 }
 
 // ByNameIDFormat orders the results by the name_id_format field.
