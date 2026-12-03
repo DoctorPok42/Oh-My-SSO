@@ -119,6 +119,9 @@ func (ClientApp) Fields() []ent.Field {
 		field.String("acs_url").Optional(),
 		field.String("slo_url").Optional(),
 		field.JSON("client_certificates", []map[string]interface{}{}).Optional(),
+		// PEM certificate (RSA) of the service provider's encryption key.
+		// "": assertions are sent in clear (inside TLS).
+		field.Text("encryption_certificate").Optional(),
 		field.String("name_id_format").Optional(),
 		field.Bool("want_assertion_signed").Default(true),
 		field.Bool("want_response_signed").Default(false),

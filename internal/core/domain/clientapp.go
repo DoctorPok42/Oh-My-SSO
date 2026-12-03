@@ -96,14 +96,17 @@ type ClientApp struct {
 	IDTokenTTL                int
 	RequirePKCE               bool
 
-	EntityID            string
-	ACSURL              string
-	SLOURL              string
-	ClientCertificates  []map[string]interface{}
-	NameIDFormat        string
-	WantAssertionSigned bool
-	WantResponseSigned  bool
-	DefaultRelayState   string
+	EntityID           string
+	ACSURL             string
+	SLOURL             string
+	ClientCertificates []map[string]interface{}
+	// EncryptionCertificate: PEM of the service provider's encryption key.
+	// Non-empty: assertions are sent as <EncryptedAssertion>.
+	EncryptionCertificate string
+	NameIDFormat          string
+	WantAssertionSigned   bool
+	WantResponseSigned    bool
+	DefaultRelayState     string
 
 	AttributeMappings map[string]interface{}
 	RequireConsent    bool

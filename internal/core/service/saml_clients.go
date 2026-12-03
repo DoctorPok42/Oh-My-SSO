@@ -1,7 +1,6 @@
 package service
 
 import (
-	"sso.internal/sso/internal/i18n"
 	"context"
 	"crypto/ecdsa"
 	"crypto/rsa"
@@ -14,12 +13,12 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"sso.internal/sso/internal/i18n"
 	"strings"
 
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 )
-
 
 const maxEntityIDLength = 1024
 
@@ -39,6 +38,9 @@ type SAMLClientInput struct {
 	// unspecified). Empty: persistent.
 	NameIDFormat string
 	Certificates []domain.ClientCertificate
+	// EncryptionCertificate: PEM or base64 DER certificate (RSA) of the
+	// provider's encryption key. Empty: assertions are not encrypted.
+	EncryptionCertificate string
 	// WantResponseSigned also signs the <Response> (the <Assertion> inside
 	// is always signed).
 	WantResponseSigned bool
@@ -47,13 +49,13 @@ type SAMLClientInput struct {
 	Pairwise bool
 	// Scopes: names of ClientScopes (protocol saml2 or both) whose claim
 	// mappers produce the SAML attributes.
-	Scopes []string
+	Scopes      []string
 	AllowRoles  []string
 	AllowGroups []string
 	// AttributeMappings renames attributes ({"mail": "email"}).
 	AttributeMappings map[string]string
 	GrantedBy         string // "cli:alice"
-	RequireConsent bool
+	RequireConsent    bool
 }
 
 // SAMLClientService creates and maintains SAML clients.
@@ -113,16 +115,17 @@ func (s *SAMLClientService) Create(ctx context.Context, in SAMLClientInput) (*do
 	}
 	assertionSigned := true
 	upd := repository.UpdateClientAppParams{
-		EntityID:            &cfg.EntityID,
-		ACSURL:              &cfg.ACSURL,
-		SLOURL:              &cfg.SLOURL,
-		NameIDFormat:        &cfg.NameIDFormat,
-		ClientCertificates:  certificateMaps(cfg.Certificates),
-		WantAssertionSigned: &assertionSigned,
-		WantResponseSigned:  &in.WantResponseSigned,
-		SubjectType:         &subjectType,
-		AttributeMappings:   cfg.AttributeMappings,
-		RequireConsent:      &in.RequireConsent,
+		EntityID:              &cfg.EntityID,
+		ACSURL:                &cfg.ACSURL,
+		SLOURL:                &cfg.SLOURL,
+		NameIDFormat:          &cfg.NameIDFormat,
+		ClientCertificates:    certificateMaps(cfg.Certificates),
+		EncryptionCertificate: &cfg.EncryptionCertificate,
+		WantAssertionSigned:   &assertionSigned,
+		WantResponseSigned:    &in.WantResponseSigned,
+		SubjectType:           &subjectType,
+		AttributeMappings:     cfg.AttributeMappings,
+		RequireConsent:        &in.RequireConsent,
 	}
 	if app, err = s.clients.Update(ctx, app.ID, upd); err != nil {
 		return nil, fmt.Errorf("configure client: %w", err)
@@ -264,13 +267,14 @@ func (s *SAMLClientService) resolveSAMLScopes(ctx context.Context, realmID strin
 
 // NormalizedSAMLClient is the validated form of SAMLClientInput.
 type NormalizedSAMLClient struct {
-	Name              string
-	EntityID          string
-	ACSURL            string
-	SLOURL            string
-	NameIDFormat      string
-	Certificates      []domain.ClientCertificate
-	AttributeMappings map[string]interface{}
+	Name                  string
+	EntityID              string
+	ACSURL                string
+	SLOURL                string
+	NameIDFormat          string
+	Certificates          []domain.ClientCertificate
+	EncryptionCertificate string // PEM; "": none
+	AttributeMappings     map[string]interface{}
 }
 
 // NormalizeSAMLClient checks an input without touching the database.
@@ -319,6 +323,10 @@ func NormalizeSAMLClient(in SAMLClientInput) (*NormalizedSAMLClient, error) {
 		out.Certificates = append(out.Certificates, norm)
 	}
 
+	if out.EncryptionCertificate, err = normalizeEncryptionCertificate(in.EncryptionCertificate); err != nil {
+		return nil, err
+	}
+
 	out.AttributeMappings = map[string]interface{}{}
 	for from, to := range in.AttributeMappings {
 		from, to = strings.TrimSpace(from), strings.TrimSpace(to)
@@ -328,6 +336,22 @@ func NormalizeSAMLClient(in SAMLClientInput) (*NormalizedSAMLClient, error) {
 		out.AttributeMappings[from] = to
 	}
 	return out, nil
+}
+
+// normalizeEncryptionCertificate returns the certificate as PEM, "" for
+// none. XML Encryption key transport (RSA-OAEP) needs an RSA key.
+func normalizeEncryptionCertificate(text string) (string, error) {
+	if strings.TrimSpace(text) == "" {
+		return "", nil
+	}
+	cert, err := ParseCertificate(text)
+	if err != nil {
+		return "", newTextError(ErrInvalidClientConfig, i18n.M("admin.error.encryption_cert_detail", "encryption certificate: {detail}", "detail", err))
+	}
+	if _, ok := cert.PublicKey.(*rsa.PublicKey); !ok {
+		return "", newTextError(ErrInvalidClientConfig, i18n.M("admin.error.encryption_cert_key_type", "encryption certificate: only RSA keys are supported"))
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw})), nil
 }
 
 // NormalizeNameIDFormat accepts a URI or a short name.

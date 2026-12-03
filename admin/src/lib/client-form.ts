@@ -39,6 +39,7 @@ export type ClientDraft = {
   wantResponseSigned: boolean;
   relayState: string;
   certificatePem: string;
+  encryptionCertificate: string;
   // both
   requireConsent: boolean;
   mfaPolicy: "inherit" | "required";
@@ -79,6 +80,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     wantResponseSigned: true,
     relayState: "",
     certificatePem: "",
+    encryptionCertificate: "",
     requireConsent: false,
     mfaPolicy: "inherit",
     mfaMethods: [],
@@ -119,6 +121,7 @@ export function draftFromClient(c: Client): ClientDraft {
     nameIdFormat: c.saml?.name_id_format || d.nameIdFormat,
     wantResponseSigned: c.saml?.want_response_signed ?? true,
     relayState: c.saml?.default_relay_state ?? "",
+    encryptionCertificate: c.saml?.encryption_certificate ?? "",
     requireConsent: c.require_consent,
     mfaPolicy: c.mfa_policy === "required" ? "required" : "inherit",
     mfaMethods: c.mfa_methods ?? [],
@@ -177,6 +180,7 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       name_id_format: d.nameIdFormat,
       want_response_signed: d.wantResponseSigned,
       default_relay_state: d.relayState.trim(),
+      encryption_certificate: d.encryptionCertificate.trim(),
     } satisfies ClientBody);
   }
   if (mode === "create") {

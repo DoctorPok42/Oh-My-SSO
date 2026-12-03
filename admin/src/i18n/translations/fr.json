@@ -472,6 +472,8 @@
   "clients.saml.advanced": "Paramètres SAML avancés",
   "clients.saml.always": "Toujours",
   "clients.saml.assertion_signed": "Assertion signée",
+  "clients.saml.encryption_cert": "Certificat de chiffrement (PEM)",
+  "clients.saml.encryption_cert_hint": "Certificat RSA du fournisseur de service : les assertions lui sont alors envoyées chiffrées (AES-256-GCM). Vide : pas de chiffrement.",
   "clients.saml.relay_state": "RelayState par défaut",
   "clients.saml.response_signed": "Réponse signée",
   "clients.saml.slo": "URL SLO",

@@ -55,7 +55,8 @@ type assertionInput struct {
 }
 
 // assertionResponse builds and signs a successful response. The assertion
-// is always signed; the response too when the client asks for it.
+// is always signed, then encrypted when the client has an encryption
+// certificate; the response is signed too when the client asks for it.
 func (a *Adapter) assertionResponse(ctx context.Context, key *signingKey, in assertionInput) ([]byte, error) {
 	now := a.now().UTC()
 	issuer := a.entityID(in.realm)
@@ -110,7 +111,11 @@ func (a *Adapter) assertionResponse(ctx context.Context, key *signingKey, in ass
 	assertion.Signature = sig
 
 	resp := a.newResponse(in.realm, in.req, now)
-	resp.Assertion = assertion
+	if in.app.EncryptionCertificate == "" {
+		resp.Assertion = assertion
+	} else if resp.EncryptedAssertion, err = encryptAssertion(assertion.Element(), in.app.EncryptionCertificate); err != nil {
+		return nil, wrap(err, "encrypt assertion")
+	}
 	return a.serializeResponse(ctx, key, resp, in.app.WantResponseSigned)
 }
 

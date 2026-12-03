@@ -2,6 +2,9 @@ package saml
 
 import (
 	"bytes"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -25,6 +28,10 @@ type SPMetadata struct {
 	// Certificates (base64 DER) of the signing keys: KeyDescriptors with
 	// use="signing" or no use. Encryption-only ones are skipped.
 	Certificates []string
+	// EncryptionCertificate (base64 DER): the first KeyDescriptor with
+	// use="encryption". One without use is not taken: turning encryption
+	// on is the administrator's choice.
+	EncryptionCertificate string
 	// NameIDFormat: the first listed format we support, if any.
 	NameIDFormat        string
 	AuthnRequestsSigned bool
@@ -101,6 +108,13 @@ func ParseSPMetadata(data []byte) (*SPMetadata, error) {
 	}
 
 	for _, kd := range sp.KeyDescriptors {
+		if kd.Use == "encryption" && out.EncryptionCertificate == "" {
+			if cert, why := encryptionCertificate(kd); why != "" {
+				out.Warnings = append(out.Warnings, "encryption certificate not used ("+why+"): assertions will not be encrypted")
+			} else {
+				out.EncryptionCertificate = cert
+			}
+		}
 		if kd.Use != "" && kd.Use != "signing" {
 			continue
 		}
@@ -119,4 +133,39 @@ func ParseSPMetadata(data []byte) (*SPMetadata, error) {
 		}
 	}
 	return out, nil
+}
+
+// encryptionCertificate returns the first certificate of an encryption
+// KeyDescriptor (base64 DER), or why we cannot encrypt for it.
+func encryptionCertificate(kd samllib.KeyDescriptor) (cert, why string) {
+	// Only content ciphers (*-cbc, *-gcm) matter here: key transport
+	// algorithms (rsa-oaep...) say nothing about what the provider decrypts.
+	var ciphers []string
+	for _, m := range kd.EncryptionMethods {
+		if strings.HasSuffix(m.Algorithm, "-cbc") || strings.HasSuffix(m.Algorithm, "-gcm") {
+			ciphers = append(ciphers, m.Algorithm)
+		}
+	}
+	if len(ciphers) > 0 && !slices.Contains(ciphers, algAES256GCM) {
+		return "", "the provider does not list " + algAES256GCM
+	}
+	for _, c := range kd.KeyInfo.X509Data.X509Certificates {
+		data := strings.Join(strings.Fields(c.Data), "")
+		if data == "" {
+			continue
+		}
+		der, err := base64.StdEncoding.DecodeString(data)
+		if err != nil {
+			return "", "unreadable certificate"
+		}
+		x, err := x509.ParseCertificate(der)
+		if err != nil {
+			return "", "unreadable certificate"
+		}
+		if _, ok := x.PublicKey.(*rsa.PublicKey); !ok {
+			return "", "not an RSA key"
+		}
+		return data, ""
+	}
+	return "", ""
 }

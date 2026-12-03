@@ -63,14 +63,15 @@ type UpdateClientAppParams struct {
 	IDTokenTTL                *int
 	RequirePKCE               *bool
 
-	EntityID            *string
-	ACSURL              *string
-	SLOURL              *string
-	ClientCertificates  []map[string]interface{}
-	NameIDFormat        *string
-	WantAssertionSigned *bool
-	WantResponseSigned  *bool
-	DefaultRelayState   *string
+	EntityID              *string
+	ACSURL                *string
+	SLOURL                *string
+	ClientCertificates    []map[string]interface{}
+	EncryptionCertificate *string
+	NameIDFormat          *string
+	WantAssertionSigned   *bool
+	WantResponseSigned    *bool
+	DefaultRelayState     *string
 
 	AttributeMappings map[string]interface{}
 	RequireConsent    *bool

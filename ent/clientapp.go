@@ -84,6 +84,8 @@ type ClientApp struct {
 	SloURL string `json:"slo_url,omitempty"`
 	// ClientCertificates holds the value of the "client_certificates" field.
 	ClientCertificates []map[string]interface{} `json:"client_certificates,omitempty"`
+	// EncryptionCertificate holds the value of the "encryption_certificate" field.
+	EncryptionCertificate string `json:"encryption_certificate,omitempty"`
 	// NameIDFormat holds the value of the "name_id_format" field.
 	NameIDFormat string `json:"name_id_format,omitempty"`
 	// WantAssertionSigned holds the value of the "want_assertion_signed" field.
@@ -246,7 +248,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldRefreshTokenReuseInterval, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
 			values[i] = new(sql.NullInt64)
-		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldBackchannelLogoutURI, clientapp.FieldFrontchannelLogoutURI, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
+		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldBackchannelLogoutURI, clientapp.FieldFrontchannelLogoutURI, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldEncryptionCertificate, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
 			values[i] = new(sql.NullString)
 		case clientapp.FieldCreatedAt, clientapp.FieldUpdatedAt, clientapp.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -474,6 +476,12 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.ClientCertificates); err != nil {
 					return fmt.Errorf("unmarshal field client_certificates: %w", err)
 				}
+			}
+		case clientapp.FieldEncryptionCertificate:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field encryption_certificate", values[i])
+			} else if value.Valid {
+				_m.EncryptionCertificate = value.String
 			}
 		case clientapp.FieldNameIDFormat:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -740,6 +748,9 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("client_certificates=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ClientCertificates))
+	builder.WriteString(", ")
+	builder.WriteString("encryption_certificate=")
+	builder.WriteString(_m.EncryptionCertificate)
 	builder.WriteString(", ")
 	builder.WriteString("name_id_format=")
 	builder.WriteString(_m.NameIDFormat)

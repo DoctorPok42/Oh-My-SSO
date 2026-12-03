@@ -134,6 +134,7 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	if p.ClientCertificates != nil {
 		builder = builder.SetClientCertificates(p.ClientCertificates)
 	}
+	builder = builder.SetNillableEncryptionCertificate(p.EncryptionCertificate)
 	builder = builder.SetNillableNameIDFormat(p.NameIDFormat)
 	builder = builder.SetNillableWantAssertionSigned(p.WantAssertionSigned)
 	builder = builder.SetNillableWantResponseSigned(p.WantResponseSigned)
@@ -272,14 +273,15 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		IDTokenTTL:                e.IDTokenTTL,
 		RequirePKCE:               e.RequirePkce,
 
-		EntityID:            e.EntityID,
-		ACSURL:              e.AcsURL,
-		SLOURL:              e.SloURL,
-		ClientCertificates:  e.ClientCertificates,
-		NameIDFormat:        e.NameIDFormat,
-		WantAssertionSigned: e.WantAssertionSigned,
-		WantResponseSigned:  e.WantResponseSigned,
-		DefaultRelayState:   e.DefaultRelayState,
+		EntityID:              e.EntityID,
+		ACSURL:                e.AcsURL,
+		SLOURL:                e.SloURL,
+		ClientCertificates:    e.ClientCertificates,
+		EncryptionCertificate: e.EncryptionCertificate,
+		NameIDFormat:          e.NameIDFormat,
+		WantAssertionSigned:   e.WantAssertionSigned,
+		WantResponseSigned:    e.WantResponseSigned,
+		DefaultRelayState:     e.DefaultRelayState,
 
 		AttributeMappings: e.AttributeMappings,
 		RequireConsent:    e.RequireConsent,

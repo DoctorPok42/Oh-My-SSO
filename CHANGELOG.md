@@ -5,6 +5,12 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains an `encryption_certificate` column on `client_apps`: the `migrate` image applies it.
+### Added
+- Encrypted SAML assertions: a SAML client given the service provider's encryption certificate (console, CLI or its
+  metadata) receives its assertions as `<EncryptedAssertion>` (AES-256-GCM, RSA-OAEP).
+
 ## [1.1.0-rc.3] - 2026-12-03
 
 ### Manual steps

@@ -200,6 +200,11 @@ func SloURL(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldSloURL, v))
 }
 
+// EncryptionCertificate applies equality check predicate on the "encryption_certificate" field. It's identical to EncryptionCertificateEQ.
+func EncryptionCertificate(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldEncryptionCertificate, v))
+}
+
 // NameIDFormat applies equality check predicate on the "name_id_format" field. It's identical to NameIDFormatEQ.
 func NameIDFormat(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldNameIDFormat, v))
@@ -1991,6 +1996,81 @@ func ClientCertificatesIsNil() predicate.ClientApp {
 // ClientCertificatesNotNil applies the NotNil predicate on the "client_certificates" field.
 func ClientCertificatesNotNil() predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldNotNull(FieldClientCertificates))
+}
+
+// EncryptionCertificateEQ applies the EQ predicate on the "encryption_certificate" field.
+func EncryptionCertificateEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateNEQ applies the NEQ predicate on the "encryption_certificate" field.
+func EncryptionCertificateNEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateIn applies the In predicate on the "encryption_certificate" field.
+func EncryptionCertificateIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldEncryptionCertificate, vs...))
+}
+
+// EncryptionCertificateNotIn applies the NotIn predicate on the "encryption_certificate" field.
+func EncryptionCertificateNotIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldEncryptionCertificate, vs...))
+}
+
+// EncryptionCertificateGT applies the GT predicate on the "encryption_certificate" field.
+func EncryptionCertificateGT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateGTE applies the GTE predicate on the "encryption_certificate" field.
+func EncryptionCertificateGTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateLT applies the LT predicate on the "encryption_certificate" field.
+func EncryptionCertificateLT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateLTE applies the LTE predicate on the "encryption_certificate" field.
+func EncryptionCertificateLTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateContains applies the Contains predicate on the "encryption_certificate" field.
+func EncryptionCertificateContains(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContains(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateHasPrefix applies the HasPrefix predicate on the "encryption_certificate" field.
+func EncryptionCertificateHasPrefix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasPrefix(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateHasSuffix applies the HasSuffix predicate on the "encryption_certificate" field.
+func EncryptionCertificateHasSuffix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasSuffix(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateIsNil applies the IsNil predicate on the "encryption_certificate" field.
+func EncryptionCertificateIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldEncryptionCertificate))
+}
+
+// EncryptionCertificateNotNil applies the NotNil predicate on the "encryption_certificate" field.
+func EncryptionCertificateNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldEncryptionCertificate))
+}
+
+// EncryptionCertificateEqualFold applies the EqualFold predicate on the "encryption_certificate" field.
+func EncryptionCertificateEqualFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEqualFold(FieldEncryptionCertificate, v))
+}
+
+// EncryptionCertificateContainsFold applies the ContainsFold predicate on the "encryption_certificate" field.
+func EncryptionCertificateContainsFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContainsFold(FieldEncryptionCertificate, v))
 }
 
 // NameIDFormatEQ applies the EQ predicate on the "name_id_format" field.

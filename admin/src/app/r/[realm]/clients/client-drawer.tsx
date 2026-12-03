@@ -905,6 +905,24 @@ function SamlAdvanced({ draft, set }: Readonly<{ draft: ClientDraft; set: SetFn 
       <Field label={t("clients.saml.relay_state", "Default RelayState")} htmlFor="c-relay" optional>
         <Input id="c-relay" value={draft.relayState} onChange={(e) => set("relayState", e.target.value)} />
       </Field>
+      <Field
+        label={t("clients.saml.encryption_cert", "Encryption certificate (PEM)")}
+        htmlFor="c-enc-cert"
+        optional
+        hint={t(
+          "clients.saml.encryption_cert_hint",
+          "RSA certificate of the service provider: assertions are then encrypted for it (AES-256-GCM). Empty: not encrypted.",
+        )}
+      >
+        <Textarea
+          id="c-enc-cert"
+          className="font-mono text-[12px]"
+          rows={4}
+          value={draft.encryptionCertificate}
+          onChange={(e) => set("encryptionCertificate", e.target.value)}
+          placeholder="-----BEGIN CERTIFICATE-----"
+        />
+      </Field>
       <div className="flex flex-wrap gap-6 text-[13px]">
         <span className="flex items-center gap-2">
           {t("clients.saml.assertion_signed", "Assertion signed")}{" "}

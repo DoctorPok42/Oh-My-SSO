@@ -406,6 +406,20 @@ func (_c *ClientAppCreate) SetClientCertificates(v []map[string]interface{}) *Cl
 	return _c
 }
 
+// SetEncryptionCertificate sets the "encryption_certificate" field.
+func (_c *ClientAppCreate) SetEncryptionCertificate(v string) *ClientAppCreate {
+	_c.mutation.SetEncryptionCertificate(v)
+	return _c
+}
+
+// SetNillableEncryptionCertificate sets the "encryption_certificate" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableEncryptionCertificate(v *string) *ClientAppCreate {
+	if v != nil {
+		_c.SetEncryptionCertificate(*v)
+	}
+	return _c
+}
+
 // SetNameIDFormat sets the "name_id_format" field.
 func (_c *ClientAppCreate) SetNameIDFormat(v string) *ClientAppCreate {
 	_c.mutation.SetNameIDFormat(v)
@@ -1067,6 +1081,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ClientCertificates(); ok {
 		_spec.SetField(clientapp.FieldClientCertificates, field.TypeJSON, value)
 		_node.ClientCertificates = value
+	}
+	if value, ok := _c.mutation.EncryptionCertificate(); ok {
+		_spec.SetField(clientapp.FieldEncryptionCertificate, field.TypeString, value)
+		_node.EncryptionCertificate = value
 	}
 	if value, ok := _c.mutation.NameIDFormat(); ok {
 		_spec.SetField(clientapp.FieldNameIDFormat, field.TypeString, value)

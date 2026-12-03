@@ -419,6 +419,9 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `docker compose run --rm idp keys rotate --realm <realm> [--bits 3072]`, wait for tokens to expire, then
   `keys retire`. SAML: `keys rotate --purpose saml_signing`, share the new metadata with service providers, then
   `keys activate --purpose saml_signing`.
+- **Encrypted SAML assertions**: set the service provider's RSA encryption certificate (console: Advanced SAML
+  settings; CLI: `--encryption-cert-file`; or its metadata, `KeyDescriptor use="encryption"`). Assertions are then
+  sent encrypted with AES-256-GCM, which the provider must support. Empty the field to stop.
 - **Clients without a secret** (`private_key_jwt`, RFC 7523): a confidential client can prove itself with a short JWT
   signed by its own key instead of a secret (console: client > Token endpoint auth method; CLI: `idp oidc clients
   create --auth-method private_key_jwt --jwks-file keys.json` or `--jwks-uri https://...`). Give either its public
