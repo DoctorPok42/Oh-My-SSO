@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"slices"
+	"time"
 
 	"sso.internal/sso/internal/core"
 	"sso.internal/sso/internal/core/domain"
@@ -17,6 +18,20 @@ func participantType(p domain.ClientAppProtocol) domain.TokenType {
 		return domain.TokenOIDCSession
 	}
 	return domain.TokenSAMLSession
+}
+
+// sameParticipant: t is the live record of that client for that subject.
+func sameParticipant(t *domain.Token, typ domain.TokenType, clientID string, p core.SessionParticipant, now time.Time) bool {
+	if t.Type != typ || t.Revoked || t.ClientRefID != clientID || !t.ExpiresAt.After(now) {
+		return false
+	}
+	// A changed SubjectFormat means the client's configuration changed: a new record.
+	if t.SubjectFormat != p.SubjectFormat {
+		return false
+	}
+	// A transient NameID is random (SAML Core §8.3.8): keep the first one
+	// for the whole session. Any other format must give the same value.
+	return p.SubjectFormat == domain.NameIDFormatTransient || t.Subject == p.Subject
 }
 
 func (s *IdentityCoreService) RegisterSessionParticipant(ctx context.Context, p core.SessionParticipant) (*domain.Token, error) {
@@ -42,15 +57,7 @@ func (s *IdentityCoreService) RegisterSessionParticipant(ctx context.Context, p 
 	}
 	now := s.now()
 	for _, t := range toks {
-		if t.Type != typ || t.Revoked || t.ClientRefID != client.ID || !t.ExpiresAt.After(now) {
-			continue
-		}
-		if t.SubjectFormat != p.SubjectFormat {
-			continue // the client's configuration changed: a new record
-		}
-		// A transient NameID is random (SAML Core §8.3.8): keep the first one
-		// for the whole session. Any other format must give the same value.
-		if p.SubjectFormat == domain.NameIDFormatTransient || t.Subject == p.Subject {
+		if sameParticipant(t, typ, client.ID, p, now) {
 			return t, nil
 		}
 	}

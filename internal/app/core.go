@@ -199,6 +199,7 @@ func BuildCore() *Core {
 		service.WithAuditLog(c.Audit),
 		service.WithRevocationObserver(c.TrustedDevices),
 		service.WithLogoutOutbox(logouts, c.BackChannelLogout.Wake),
+		service.WithTransactor(c.Tx),
 	)
 
 	c.Erasure = service.NewErasureService(service.ErasureDeps{

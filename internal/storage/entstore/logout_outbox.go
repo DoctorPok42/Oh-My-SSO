@@ -72,10 +72,11 @@ func (r *entLogoutOutboxRepository) reachableClients(ctx context.Context, partic
 
 // enqueueOne adds the row of one participant unless it is already there.
 // A second pass over the same session (a revocation retried, two at once)
-// adds nothing. Inside a revocation's transaction the session's row lock
-// keeps another one out until it commits, so the unique index only catches
-// two revocations outside a transaction: the loser's insert fails alone, it
-// is not an error.
+// adds nothing. A revocation runs in a transaction that locks the session's
+// row first, so a second one waits for the commit and finds no live token to
+// queue: the unique index is a last-resort guard. Reached inside a
+// transaction, its error would have aborted it: the caller sees the next
+// statement fail, not this one.
 func (r *entLogoutOutboxRepository) enqueueOne(ctx context.Context, realmID string, p *domain.Token, now, deadline time.Time) (bool, error) {
 	exists, err := r.client.LogoutOutbox.Query().
 		Where(logoutoutbox.SessionID(p.SessionID), logoutoutbox.ClientRefID(p.ClientRefID)).

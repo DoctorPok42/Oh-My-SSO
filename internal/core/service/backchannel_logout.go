@@ -145,7 +145,10 @@ func (s *BackChannelLogoutService) deliver(ctx context.Context, sender core.Back
 	err = sender.SendBackChannelLogout(ctx, realm, client, row.SessionID, row.Subject)
 	if err == nil {
 		log.InfoContext(ctx, "back-channel logout delivered", "client_id", client.ClientID, "attempts", row.Attempts)
-		return s.d.Outbox.Delete(ctx, row.ID)
+		// Even while stopping: a row left behind is sent a second time.
+		dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return s.d.Outbox.Delete(dctx, row.ID)
 	}
 	if ctx.Err() != nil {
 		// Stopping: the row stays claimed until its lease ends, then

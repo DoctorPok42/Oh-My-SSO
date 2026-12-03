@@ -5,6 +5,8 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+## [1.1.0-rc.3] - 2026-12-03
+
 ### Manual steps
 - The database gains three columns on `client_apps` and a `logout_outbox` table: the `migrate` image
   applies them (`scripts/deploy.sh` does it and backs up first). A browser app served from an origin that

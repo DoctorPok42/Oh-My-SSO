@@ -81,7 +81,10 @@ func (f *fakeLogoutOutbox) Retry(_ context.Context, id string, next time.Time, l
 	return nil
 }
 
-func (f *fakeLogoutOutbox) Delete(_ context.Context, id string) error {
+func (f *fakeLogoutOutbox) Delete(ctx context.Context, id string) error {
+	if err := ctx.Err(); err != nil { // like a database call
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	delete(f.rows, id)
@@ -246,6 +249,24 @@ func TestBackChannelLogout_Delivered(t *testing.T) {
 	require.Equal(t, []string{"acme listening-id sess-1 sub-1"}, f.sender.sent)
 	require.Nil(t, f.out.get(id), "delivered: gone from the outbox")
 	require.Empty(t, f.gaveUp(t))
+}
+
+// stopsWhileSending: the server is told to stop while a logout is on the wire,
+// which still arrives.
+type stopsWhileSending struct{ stop context.CancelFunc }
+
+func (s stopsWhileSending) SendBackChannelLogout(context.Context, *domain.Realm, *domain.ClientApp, string, string) error {
+	s.stop()
+	return nil
+}
+
+func TestBackChannelLogout_DeliveredWhileStoppingIsNotSentAgain(t *testing.T) {
+	f := newBackChannelFixture()
+	id := f.queue("listening")
+	ctx, stop := context.WithCancel(context.Background())
+
+	_, _ = f.svc.DeliverDue(ctx, stopsWhileSending{stop}) // stopping: its error is the context's
+	require.Nil(t, f.out.get(id), "gone from the outbox: a restart would send it again")
 }
 
 func TestBackChannelLogout_RetriedWithGrowingDelays(t *testing.T) {
