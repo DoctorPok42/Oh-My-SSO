@@ -640,12 +640,10 @@ func (s *AdminService) groupStep(ctx context.Context, actor AdminActor, realm *d
 	// Removing someone from the administrators of master: the guard
 	// reads, at each item, how many are left.
 	guarded := false
-	if isMaster(realm) && !add {
-		admins, err := s.d.Groups.GetByRealmAndName(ctx, realm.ID, AdminGroupName)
-		if err != nil && !errors.Is(err, repository.ErrNotFound) {
+	if !add {
+		if guarded, err = s.isMasterAdminsGroup(ctx, realm, groupID); err != nil {
 			return nil, err
 		}
-		guarded = err == nil && admins.ID == groupID
 	}
 	// One read for the whole selection tells whom to skip. The write
 	// touches this group's link only: a change made meanwhile stays (an
@@ -669,6 +667,22 @@ func (s *AdminService) groupStep(ctx context.Context, actor AdminActor, realm *d
 			map[string]interface{}{"group_id": groupID, "added": add})
 		return nil
 	}, nil
+}
+
+// isMasterAdminsGroup tells whether groupID is the administrators group of
+// the master realm.
+func (s *AdminService) isMasterAdminsGroup(ctx context.Context, realm *domain.Realm, groupID string) (bool, error) {
+	if !isMaster(realm) {
+		return false, nil
+	}
+	admins, err := s.d.Groups.GetByRealmAndName(ctx, realm.ID, AdminGroupName)
+	if errors.Is(err, repository.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return admins.ID == groupID, nil
 }
 
 func (s *AdminService) writeGroupLink(ctx context.Context, actor AdminActor, realm *domain.Realm, userID, groupID string, add, guarded bool) error {
