@@ -12,7 +12,8 @@ ARG NODE_VERSION=22.22.0
 FROM node:${NODE_VERSION}-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# No dependency needs its install script (unrs-resolver only checks its binding).
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
 # --- 2. build ------------------------------------------------------------------
 FROM node:${NODE_VERSION}-alpine AS build

@@ -191,7 +191,8 @@ jobs:
           cache-dependency-path: admin/package-lock.json
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        # No dependency needs its install script (unrs-resolver only checks its binding).
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Run npm audit
         run: npm audit --omit=dev --audit-level=high
