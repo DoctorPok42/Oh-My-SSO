@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: tree:0 # every commit for merge-base, without their files
           persist-credentials: false
 
       - name: Tag is a semantic version, on main, with changelog notes
