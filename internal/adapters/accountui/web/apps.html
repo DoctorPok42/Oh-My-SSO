@@ -19,7 +19,7 @@
         <strong class="item-title">{{.Name}}</strong>
         {{- with .Host}}<span class="item-meta">{{.}}</span>{{end}}
       </div>
-      <a class="btn btn-secondary btn-xs" href="{{.URL}}" aria-label="{{t "account.portal.open_app" "Open {app}" "app" .Name}}">{{t "account.portal.open" "Open"}}</a>
+      <a class="btn btn-secondary btn-xs" href="{{.URL}}">{{t "account.portal.open_app" "Open {app}" "app" .Name}}</a>
     </li>
     {{- end}}
   </ul>

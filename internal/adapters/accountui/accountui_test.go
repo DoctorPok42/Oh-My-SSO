@@ -78,7 +78,7 @@ func TestRenderPortal(t *testing.T) {
 	pages.RenderPage(w, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusOK, accountui.PageApps, page)
 	body := w.Body.String()
 	require.Contains(t, body, `href="/r/acme/saml/idp-init?entity_id=https%3A%2F%2Fhr.example.test%2Fmetadata&amp;x=1"`)
-	require.Contains(t, body, `aria-label="Open HR &lt;i&gt;"`)
+	require.Contains(t, body, `>Open HR &lt;i&gt;</a>`, "the visible label is the accessible name")
 	require.NotContains(t, body, "HR <i>")
 
 	page.Portal = nil
