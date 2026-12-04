@@ -13,6 +13,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { useT } from "@/i18n/client";
 import type { ApiResource, ClientScope } from "@/lib/types";
+import { sameContent } from "@/lib/utils";
 import { createApiResource, deleteApiResource, updateApiResource, type ApiResourceBody } from "./actions";
 
 type Draft = { identifier: string; name: string; description: string; scopeIds: string[] };
@@ -98,6 +99,7 @@ export function ApiResourceDrawer({
   else if (resource) intent = `edit=${resource.id}`;
   const { locked, banner } = useEditLock({ canWrite: writable, intent });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const dirty = !sameContent(draft, toDraft(resource));
   const err = (field: string) => (error?.field === field ? error.message : undefined);
 
   let submitLabel = t("common.save", "Save");
@@ -130,6 +132,7 @@ export function ApiResourceDrawer({
     <Drawer
       open={mode !== null}
       onClose={close}
+      dirty={dirty}
       title={mode === "create" ? t("api_resources.new", "New API resource") : (resource?.name ?? "")}
       description={t(
         "api_resources.description",

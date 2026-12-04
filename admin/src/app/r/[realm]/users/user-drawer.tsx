@@ -25,7 +25,8 @@ import { useT } from "@/i18n/client";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/format";
 import { EMAIL_KIND_LABELS, MFA_METHOD_LABELS } from "@/lib/labels";
 import type { Access, AttributeKey, OutboxEmail, UserDetail } from "@/lib/types";
-import { NAMED_KEYS, type NamedKey, profileOf, profilePatch, sameSet } from "@/lib/user-form";
+import { attributeText, NAMED_KEYS, type NamedKey, profileOf, profilePatch, sameSet } from "@/lib/user-form";
+import { sameContent } from "@/lib/utils";
 import {
   deleteUser,
   inviteUser,
@@ -92,7 +93,7 @@ function toDraft(u: UserDetail | null, emailEnabled: boolean): Draft {
       sendEmail: emailEnabled,
     };
   const profile = u.profile ?? {};
-  const text = (k: NamedKey) => (typeof profile[k] === "string" ? (profile[k] as string) : "");
+  const text = (k: NamedKey) => attributeText(profile[k]);
   return {
     username: u.username,
     email: u.email,
@@ -107,10 +108,41 @@ function toDraft(u: UserDetail | null, emailEnabled: boolean): Draft {
   };
 }
 
-/** A profile value as the text of an input: objects become JSON, not "[object Object]". */
-function attributeText(v: unknown): string {
-  if (v == null) return "";
-  return typeof v === "object" ? JSON.stringify(v) : String(v);
+/** What Save sends to invite a user: attribute rows left without a key are dropped. */
+function inviteBody(d: Draft): Parameters<typeof inviteUser>[1] {
+  return {
+    username: d.username.trim(),
+    email: d.email.trim(),
+    profile: profileOf(d.named, d.extra),
+    group_ids: d.groupIds,
+    role_ids: d.roleIds,
+    send_email: d.sendEmail,
+  };
+}
+
+/** What Save changes on an existing user: the account fields (null: none), its groups, its roles. */
+function userChanges(d: Draft, u: UserDetail, readAccess: boolean) {
+  const patch: Parameters<typeof updateUser>[2] = {};
+  if (d.username.trim() !== u.username) patch.username = d.username.trim();
+  if (d.email.trim() !== u.email) patch.email = d.email.trim();
+  if (d.status !== u.status) patch.status = d.status;
+  const profile = profilePatch(u.profile ?? {}, d.named, d.extra);
+  if (Object.keys(profile).length) patch.profile = profile;
+  return {
+    patch: Object.keys(patch).length ? patch : null,
+    groups:
+      readAccess &&
+      !sameSet(
+        d.groupIds,
+        u.groups.map((g) => g.id),
+      ),
+    roles:
+      readAccess &&
+      !sameSet(
+        d.roleIds,
+        u.roles.map((r) => r.id),
+      ),
+  };
 }
 
 export function UserDrawer({
@@ -159,24 +191,16 @@ export function UserDrawer({
   });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const err = (f: string) => (error?.field === f ? error.message : undefined);
+  const dirty =
+    mode === "create"
+      ? !sameContent(inviteBody(draft), inviteBody(toDraft(null, emailEnabled)))
+      : !!user && Object.values(userChanges(draft, user, readAccess)).some(Boolean);
   const realmBase = pathname.split("/").slice(0, 3).join("/");
 
   async function save() {
     setError(null);
     if (mode === "create") {
-      const profile = profileOf(draft.named, draft.extra);
-      const r = await run(
-        () =>
-          inviteUser(realm, {
-            username: draft.username.trim(),
-            email: draft.email.trim(),
-            profile,
-            group_ids: draft.groupIds,
-            role_ids: draft.roleIds,
-            send_email: draft.sendEmail,
-          }),
-        { quiet: true, intent: "new=1" },
-      );
+      const r = await run(() => inviteUser(realm, inviteBody(draft)), { quiet: true, intent: "new=1" });
       if (!r.ok) return setError({ field: r.field, message: r.message });
       if (!r.data.activation_url) {
         toast.success(t("users.invited_email", "Invitation e-mailed to {email}", { email: r.data.user.email }));
@@ -196,31 +220,14 @@ export function UserDrawer({
     }
     if (!user) return;
     // Three endpoints; only what changed is sent.
-    const patch: Parameters<typeof updateUser>[2] = {};
-    if (draft.username.trim() !== user.username) patch.username = draft.username.trim();
-    if (draft.email.trim() !== user.email) patch.email = draft.email.trim();
-    if (draft.status !== user.status) patch.status = draft.status;
-    const profile = profilePatch(user.profile ?? {}, draft.named, draft.extra);
-    if (Object.keys(profile).length) patch.profile = profile;
+    const changes = userChanges(draft, user, readAccess);
+    const { patch } = changes;
     const steps: (() => ReturnType<typeof updateUser>)[] = [];
-    if (Object.keys(patch).length) steps.push(() => updateUser(realm, user.id, patch));
-    if (
-      readAccess &&
-      !sameSet(
-        draft.groupIds,
-        user.groups.map((g) => g.id),
-      )
-    )
-      steps.push(() => setUserGroups(realm, user.id, draft.groupIds));
-    if (
-      readAccess &&
-      !sameSet(
-        draft.roleIds,
-        user.roles.map((r) => r.id),
-      )
-    )
-      steps.push(() => setUserRoles(realm, user.id, draft.roleIds));
+    if (patch) steps.push(() => updateUser(realm, user.id, patch));
+    if (changes.groups) steps.push(() => setUserGroups(realm, user.id, draft.groupIds));
+    if (changes.roles) steps.push(() => setUserRoles(realm, user.id, draft.roleIds));
     if (steps.length === 0) return close();
+    let saved = user;
     for (const [i, step] of steps.entries()) {
       const r = await run(step, {
         quiet: true,
@@ -228,7 +235,11 @@ export function UserDrawer({
         success: i === steps.length - 1 ? t("users.saved", "User saved") : undefined,
       });
       if (!r.ok) return setError({ field: r.field, message: r.message });
+      saved = r.data;
     }
+    // The server lowercases the username and e-mail and trims values: the draft takes what it stored,
+    // unless the admin typed meanwhile.
+    setDraft((d) => (d === draft ? toDraft(saved, emailEnabled) : d));
   }
 
   return (
@@ -236,6 +247,7 @@ export function UserDrawer({
       <Drawer
         open={mode !== null}
         onClose={close}
+        dirty={dirty}
         title={
           mode === "create" ? t("users.invite", "Invite user") : user?.name || user?.username || t("users.user", "User")
         }

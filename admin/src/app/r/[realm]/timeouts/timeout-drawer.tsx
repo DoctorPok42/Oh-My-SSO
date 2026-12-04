@@ -31,6 +31,7 @@ import {
   type TimeoutDraft,
 } from "@/lib/timeout-form";
 import type { Timeout, TimeoutTargetType } from "@/lib/types";
+import { sameContent } from "@/lib/utils";
 import { createTimeout, liftTimeout, searchTimeoutTargets, updateTimeout, type TargetOption } from "./actions";
 
 // The URL parameters that pre-fill the form (the "Suspend" links of the
@@ -175,6 +176,10 @@ export function TimeoutDrawer({
   const { locked, banner } = useEditLock({ canWrite: writable && (mode === "create" || current), intent });
   const err = (f: string) => (error?.field === f ? error.message : undefined);
   const set = <K extends keyof TimeoutDraft>(k: K, v: TimeoutDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const dirty =
+    mode === "create"
+      ? !sameContent(draft, emptyTimeoutDraft(prefill))
+      : !!timeout && timeoutPatch(timeout, reason, end, endAt) !== null;
 
   async function create() {
     setError(null);
@@ -250,6 +255,7 @@ export function TimeoutDrawer({
     <Drawer
       open={mode === "create" || (mode === "edit" && !!timeout)}
       onClose={close}
+      dirty={dirty}
       title={title}
       description={
         mode === "create" ? (

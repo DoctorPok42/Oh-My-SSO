@@ -26,6 +26,10 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 ### Fixed
 - Settings > E-mail: the header image preview shows an image hosted on another https origin (the console's CSP
   blocked it).
+- Console drawers: closing one asks to discard only when Save would still change something, including a choice made
+  with buttons. A selection, a search, a running import or an action saved on its own (members added, a certificate,
+  an MFA reset) no longer asks.
+- Console, user drawer: saving no longer turns a profile attribute that is not text (a number, an object) into text.
 
 ## [1.1.0-rc.3] - 2026-12-03
 

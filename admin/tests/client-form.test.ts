@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acsRow, clientBody, draftFromClient, emptyDraft } from "@/lib/client-form";
+import { acsRow, clientBody, draftFromClient, emptyDraft, followMetadata } from "@/lib/client-form";
 import type { Client } from "@/lib/types";
 
 describe("client form <-> Admin API body", () => {
@@ -176,5 +176,34 @@ describe("client form <-> Admin API body", () => {
       "create",
     );
     expect(pub).toMatchObject({ grant_types: ["authorization_code"], service_role_ids: [] });
+  });
+});
+
+describe("metadata refreshed while the drawer is open", () => {
+  const sp = (acs: string) =>
+    ({
+      name: "SP",
+      protocol: "saml2",
+      status: "active",
+      require_consent: false,
+      mfa_policy: "inherit",
+      client_scopes: [],
+      allowed_roles: [],
+      allowed_groups: [],
+      service_roles: [],
+      saml: { entity_id: "https://sp", acs_url: acs, acs_endpoints: [{ index: 1, url: acs }], slo_url: "" },
+    }) as unknown as Client;
+
+  it("takes the endpoints the metadata changed, keeps the rest of the draft", () => {
+    const typed = { ...draftFromClient(sp("https://sp/old")), name: "SP 2" };
+    const d = followMetadata(typed, sp("https://sp/old"), sp("https://sp/new"));
+    expect(d.acsUrl).toBe("https://sp/new");
+    expect(d.acsEndpoints.map((e) => e.url)).toEqual(["https://sp/new"]);
+    expect(d.name).toBe("SP 2");
+  });
+
+  it("keeps what the admin typed when the metadata changed nothing", () => {
+    const typed = { ...draftFromClient(sp("https://sp/old")), acsUrl: "https://sp/typed" };
+    expect(followMetadata(typed, sp("https://sp/old"), sp("https://sp/old"))).toBe(typed);
   });
 });

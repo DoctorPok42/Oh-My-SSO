@@ -317,6 +317,9 @@ test("bulk: a pasted list adds members to a group", async ({ page, baseURL }) =>
   await drawer.getByRole("button", { name: "Add 3 people" }).click();
   await expect(drawer.getByTestId("bulk-result").getByText("2 members added")).toBeVisible();
   await expect(drawer.getByTestId("bulk-result").getByText(/1 user not found/)).toBeVisible();
+  // The members are added on their own: closing loses nothing, so it does not ask.
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
 });
 
 test("bulk: members are removed from a group on a selection", async ({ page, baseURL }) => {
@@ -338,6 +341,37 @@ test("bulk: members are removed from a group on a selection", async ({ page, bas
   await expect(drawer.getByTestId("bulk-result").getByText("1 member removed")).toBeVisible();
   await expect(drawer.getByRole("row", { name: /alice/i })).toBeHidden();
   await expect(drawer.getByRole("row", { name: /carol/i })).toBeVisible();
+  // A selection is not a change to the group: closing does not ask.
+  await drawer.getByRole("row", { name: /carol/i }).getByRole("checkbox").check();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+});
+
+test("closing a drawer asks first only while a change is unsaved", async ({ page, baseURL }) => {
+  await page.goto(r("users?tab=groups"));
+  await clickThenStepUp(page, baseURL!, "New group");
+  const created = page.getByRole("dialog", { name: "New group" });
+  await created.getByLabel("Name").fill("support");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("alertdialog", { name: "Discard your changes?" })
+    .getByRole("button", { name: "Keep editing" })
+    .click();
+  await expect(created.getByLabel("Name")).toHaveValue("support");
+  await created.getByRole("button", { name: "Create group" }).click();
+  await expect(created).toBeHidden();
+
+  await page
+    .getByRole("row", { name: /^Select support/ })
+    .getByRole("button", { name: "Edit" })
+    .click();
+  const drawer = page.getByRole("dialog", { name: "support" });
+  await drawer.getByLabel("Description").fill("Help desk");
+  await drawer.getByRole("button", { name: "Save" }).click();
+  // Saved: once the page has the new values, nothing is left to lose.
+  await expect(page.locator("tr", { hasText: "Help desk" })).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
 });
 
 test("bulk: the MFA policy of a selection of roles", async ({ page, baseURL }) => {

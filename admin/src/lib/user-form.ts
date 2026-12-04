@@ -20,6 +20,12 @@ export function profileOf(
   return next;
 }
 
+/** A profile value as the text of an input: objects become JSON, not "[object Object]". */
+export function attributeText(v: unknown): string {
+  if (v == null) return "";
+  return typeof v === "object" ? JSON.stringify(v) : String(v);
+}
+
 /**
  * Profile changes for PATCH /users/{id}: new and changed keys with their
  * value, removed keys as null (the API merges the profile).
@@ -31,8 +37,9 @@ export function profilePatch(
 ): Record<string, string | null> {
   const next = profileOf(named, extra);
   const patch: Record<string, string | null> = {};
-  for (const [k, v] of Object.entries(next)) if (before[k] !== v) patch[k] = v;
-  for (const k of Object.keys(before)) if (!(k in next)) patch[k] = null;
+  // Compared as the drawer shows them: an untouched 1234 is not the text "1234" sent back.
+  for (const [k, v] of Object.entries(next)) if (!(k in before) || attributeText(before[k]) !== v) patch[k] = v;
+  for (const k of Object.keys(before)) if (!(k in next) && attributeText(before[k]) !== "") patch[k] = null;
   return patch;
 }
 

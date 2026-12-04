@@ -22,10 +22,11 @@ import { Segmented } from "@/components/ui/segmented";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { UriList } from "@/components/ui/uri-list";
 import { useT } from "@/i18n/client";
-import { acsRow, clientBody, draftFromClient, emptyDraft, type ClientDraft } from "@/lib/client-form";
+import { acsRow, clientBody, draftFromClient, emptyDraft, followMetadata, type ClientDraft } from "@/lib/client-form";
 import { formatDate } from "@/lib/format";
 import { EMAIL_NAME_ID, MFA_METHOD_LABELS, NAME_ID_FORMATS, STANDARD_SCOPES } from "@/lib/labels";
 import type { Access, Client, ClientScope, ClientSummary } from "@/lib/types";
+import { sameContent } from "@/lib/utils";
 import {
   addCertificate,
   applyClientMetadata,
@@ -130,6 +131,11 @@ export function ClientDrawer({
   }
 
   const set = <K extends keyof ClientDraft>(k: K, v: ClientDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const bodyMode = mode === "create" ? "create" : "update";
+  const dirty = !sameContent(
+    clientBody(draft, bodyMode),
+    clientBody(client ? draftFromClient(client) : emptyDraft(), bodyMode),
+  );
   const isOidc = draft.protocol === "oidc";
   const scopeChoices = scopes.filter((s) => s.protocol === "both" || s.protocol === draft.protocol);
 
@@ -156,7 +162,9 @@ export function ClientDrawer({
       success: t("clients.saved", "Client saved"),
       intent,
     });
-    if (!r.ok) setFieldError({ field: r.field, message: r.message });
+    if (!r.ok) return setFieldError({ field: r.field, message: r.message });
+    // What the server stored (a re-encoded certificate...) becomes the draft, unless the admin typed meanwhile.
+    setDraft((d) => (d === draft ? draftFromClient(r.data) : d));
   }
 
   const err = (field: string) => (fieldError?.field === field ? fieldError.message : undefined);
@@ -166,6 +174,7 @@ export function ClientDrawer({
       <Drawer
         open={mode !== null}
         onClose={close}
+        dirty={dirty}
         width="lg"
         title={mode === "create" ? t("clients.new", "New client") : (client?.name ?? t("clients.client", "Client"))}
         description={
@@ -411,6 +420,7 @@ export function ClientDrawer({
             realm={realm}
             client={client}
             locked={locked}
+            onMetadata={(c) => setDraft((d) => followMetadata(d, client, c))}
             onSecret={(value) =>
               setSecret({
                 title: t("clients.secret.new", "New client secret"),
@@ -1064,11 +1074,14 @@ function EditOnlySections({
   client,
   locked,
   onSecret,
+  onMetadata,
 }: Readonly<{
   realm: string;
   client: Client;
   locked: boolean;
   onSecret: (secret: string) => void;
+  /** The client as a metadata refresh or apply left it. */
+  onMetadata: (client: Client) => void;
 }>) {
   const { run, pending } = useAction();
   const { t, locale } = useT();
@@ -1126,11 +1139,12 @@ function EditOnlySections({
                 variant="secondary"
                 loading={pending}
                 disabled={pending}
-                onClick={() =>
-                  run(() => refreshClientMetadata(realm, client.id), {
+                onClick={async () => {
+                  const r = await run(() => refreshClientMetadata(realm, client.id), {
                     success: t("clients.metadata.refreshed", "Metadata refreshed"),
-                  })
-                }
+                  });
+                  if (r.ok) onMetadata(r.data);
+                }}
               >
                 <RefreshCw className="size-3.5" />
                 {t("clients.metadata.refresh", "Refresh now")}
@@ -1168,6 +1182,7 @@ function EditOnlySections({
                     )}
                     confirmLabel={t("clients.metadata.apply", "Apply")}
                     action={() => applyClientMetadata(realm, client.id)}
+                    onDone={onMetadata}
                   />
                   <Button
                     size="xs"
