@@ -135,6 +135,10 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	}
 	builder = builder.SetNillableRequireConsent(p.RequireConsent)
 	builder = builder.SetNillableMetadataURL(p.MetadataURL)
+	builder = builder.SetNillableMetadataAutoApply(p.MetadataAutoApply)
+	builder = builder.SetNillableMetadataRefreshedAt(p.MetadataRefreshedAt)
+	builder = builder.SetNillableMetadataError(p.MetadataError)
+	builder = builder.SetNillableMetadataPending(p.MetadataPending)
 
 	if p.SubjectType != nil {
 		builder = builder.SetSubjectType(entschema.ClientAppSubjectType(*p.SubjectType))
@@ -230,6 +234,15 @@ func (r *entClientAppRepository) Delete(ctx context.Context, id string) error {
 	return err
 }
 
+func (r *entClientAppRepository) ClaimMetadataCheck(ctx context.Context, id string, prev *time.Time, now time.Time) (bool, error) {
+	same := clientapp.MetadataCheckedAtIsNil()
+	if prev != nil {
+		same = clientapp.MetadataCheckedAt(*prev)
+	}
+	n, err := r.client.ClientApp.Update().Where(clientapp.ID(id), same).SetMetadataCheckedAt(now).Save(ctx)
+	return n == 1, err
+}
+
 func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 	return &domain.ClientApp{
 		ID:           e.ID,
@@ -278,6 +291,8 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		AttributeMappings: e.AttributeMappings,
 		RequireConsent:    e.RequireConsent,
 		MetadataURL:       e.MetadataURL,
+		MetadataAutoApply: e.MetadataAutoApply, MetadataCheckedAt: e.MetadataCheckedAt,
+		MetadataRefreshedAt: e.MetadataRefreshedAt, MetadataError: e.MetadataError, MetadataPending: e.MetadataPending,
 
 		SubjectType:      domain.ClientAppSubjectType(e.SubjectType),
 		SectorIdentifier: e.SectorIdentifier,

@@ -332,3 +332,9 @@ func publicAddressOnly(_, address string, _ syscall.RawConn) error {
 	}
 	return nil
 }
+
+// NewOutboundHTTPClient is newOutboundHTTPClient for the other adapters
+// (the SAML metadata of a provider is fetched the same way).
+func NewOutboundHTTPClient(timeout time.Duration, allowPrivate bool) *http.Client {
+	return newOutboundHTTPClient(timeout, allowPrivate)
+}

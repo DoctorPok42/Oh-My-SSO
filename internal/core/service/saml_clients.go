@@ -63,6 +63,11 @@ type SAMLClientInput struct {
 	AttributeMappings map[string]string
 	GrantedBy         string // "cli:alice"
 	RequireConsent    bool
+	// MetadataURL: where the provider's metadata is fetched again
+	// periodically ("": never). ManualReview keeps what a refresh finds
+	// until an administrator applies it, instead of applying it.
+	MetadataURL  string
+	ManualReview bool
 }
 
 // SAMLClientService creates and maintains SAML clients.
@@ -134,6 +139,10 @@ func (s *SAMLClientService) Create(ctx context.Context, in SAMLClientInput) (*do
 		SubjectType:           &subjectType,
 		AttributeMappings:     cfg.AttributeMappings,
 		RequireConsent:        &in.RequireConsent,
+	}
+	if in.MetadataURL != "" {
+		autoApply := !in.ManualReview
+		upd.MetadataURL, upd.MetadataAutoApply = &in.MetadataURL, &autoApply
 	}
 	if app, err = s.clients.Update(ctx, app.ID, upd); err != nil {
 		return nil, fmt.Errorf("configure client: %w", err)

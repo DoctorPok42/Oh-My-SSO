@@ -372,6 +372,14 @@ export function SettingsForm({
                       "The key that signs tokens is rotated by itself when it reaches this age. 0: no automatic rotation.",
                     ),
                   )}
+                  {num(
+                    "saml_metadata_refresh_hours",
+                    t("settings.rotation.saml_metadata", "SAML metadata refresh (hours)"),
+                    t(
+                      "settings.rotation.saml_metadata_hint",
+                      "How often SAML clients with a metadata URL fetch it again to follow their provider. 0: never.",
+                    ),
+                  )}
                 </div>
               </Card>
             </div>

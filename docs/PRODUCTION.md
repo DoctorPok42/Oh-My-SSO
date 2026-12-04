@@ -446,6 +446,17 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `docker compose run --rm idp keys rotate --realm <realm> [--bits 3072]`, wait for tokens to expire, then
   `keys retire`. SAML: `keys rotate --purpose saml_signing`, share the new metadata with service providers, then
   `keys activate --purpose saml_signing`.
+- **SAML metadata refresh**: a SAML client given a metadata URL (console, or `--metadata-url` of the CLI) has it fetched
+  again every `saml_metadata_refresh_hours` (Settings > Security; 24 by default, 0 = never), by every instance but once
+  per client. Endpoints (ACS, SLO) and certificates follow the metadata; the certificates mirror it, so one the
+  provider stops publishing is removed. The entity ID and the NameID format never change, and a document for another
+  entity, with no certificate or unreadable is refused (the error shows in the client drawer and the audit log). The
+  encryption certificate is only replaced when encryption is already on. Per client, "Apply changes automatically"
+  (default) applies what the provider published; turned off (`--metadata-review`), the changes wait in the drawer for
+  **Apply** or **Discard**. **Refresh now** fetches at once. Only https URLs on public addresses are fetched, without
+  redirects and up to 1 MiB; `BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true` also allows http and private addresses. When the
+  last certificate of the provider is 30 then 7 days from its end, a `client.certificate_expiring` audit entry and a
+  warning log are written (e-mail comes with the admin alerts).
 - **Encrypted SAML assertions**: set the service provider's RSA encryption certificate (console: Advanced SAML
   settings; CLI: `--encryption-cert-file`; or its metadata, `KeyDescriptor use="encryption"`). Assertions are then
   sent encrypted with AES-256-GCM, which the provider must support. Empty the field to stop.

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"sso.internal/sso/internal/core/domain"
 )
@@ -14,6 +15,10 @@ type ClientRepository interface {
 	ListByRealm(ctx context.Context, realmID string) ([]*domain.ClientApp, error)
 	Update(ctx context.Context, id string, p UpdateClientAppParams) (*domain.ClientApp, error)
 	Delete(ctx context.Context, id string) error
+	// ClaimMetadataCheck records a metadata fetch attempt at now, but only if
+	// the last one is still prev (nil: never): of two instances racing, the
+	// database lets exactly one win.
+	ClaimMetadataCheck(ctx context.Context, id string, prev *time.Time, now time.Time) (bool, error)
 
 	// ListScopes returns the ClientScopes mapped to the client
 	// (ClientScopeMapping): the custom scopes it may ask for.
@@ -78,6 +83,12 @@ type UpdateClientAppParams struct {
 	AttributeMappings map[string]interface{}
 	RequireConsent    *bool
 	MetadataURL       *string
+	MetadataAutoApply *bool
+	// Set after a fetch: the time of the last success, the error ("" clears
+	// it) and the document waiting for review ("" clears it).
+	MetadataRefreshedAt *time.Time
+	MetadataError       *string
+	MetadataPending     *string
 
 	// Changing either value changes every subject this client receives.
 	SubjectType      *domain.ClientAppSubjectType

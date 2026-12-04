@@ -67,6 +67,7 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		SetNillableNotificationEmailEnabled(p.NotificationEmailEnabled).
 		SetNillableKeyRotationGraceHours(p.KeyRotationGraceHours).
 		SetNillableKeyRotationIntervalDays(p.KeyRotationIntervalDays).
+		SetNillableSamlMetadataRefreshHours(p.SAMLMetadataRefreshHours).
 		SetNillableMfaStepUpMaxAgeMinutes(p.MFAStepUpMaxAgeMinutes).
 		SetNillablePasswordResetTTLMinutes(p.PasswordResetTTLMinutes).
 		SetNillableInviteTTLHours(p.InviteTTLHours).
@@ -152,6 +153,7 @@ func toDomainInstanceSettings(e *ent.InstanceSettings) *domain.InstanceSettings 
 		NotificationEmailEnabled:    e.NotificationEmailEnabled,
 		KeyRotationGraceHours:       e.KeyRotationGraceHours,
 		KeyRotationIntervalDays:     e.KeyRotationIntervalDays,
+		SAMLMetadataRefreshHours:    e.SamlMetadataRefreshHours,
 		MFAStepUpMaxAgeMinutes:      e.MfaStepUpMaxAgeMinutes,
 		PasswordResetTTLMinutes:     e.PasswordResetTTLMinutes,
 		InviteTTLHours:              e.InviteTTLHours,

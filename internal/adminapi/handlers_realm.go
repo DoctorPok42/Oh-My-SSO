@@ -550,6 +550,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		MFAStepUpMaxAgeMinutes      *int      `json:"mfa_step_up_max_age_minutes"`
 		KeyRotationGraceHours       *int      `json:"key_rotation_grace_hours"`
 		KeyRotationIntervalDays     *int      `json:"key_rotation_interval_days"`
+		SAMLMetadataRefreshHours    *int      `json:"saml_metadata_refresh_hours"`
 		NotificationEmailEnabled    *bool     `json:"notification_email_enabled"`
 		SuspiciousLoginEmailEnabled *bool     `json:"suspicious_login_email_enabled"`
 		DefaultLocale               *string   `json:"default_locale"`

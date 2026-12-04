@@ -117,6 +117,16 @@ type ClientApp struct {
 	AttributeMappings map[string]interface{}
 	RequireConsent    bool
 	MetadataURL       string
+	// MetadataAutoApply: the periodic refresh of MetadataURL applies what the
+	// provider published; false, it keeps it in MetadataPending for review.
+	MetadataAutoApply bool
+	// MetadataCheckedAt: last attempt; MetadataRefreshedAt: last success;
+	// MetadataError: why the last attempt failed ("": it did not).
+	MetadataCheckedAt   *time.Time
+	MetadataRefreshedAt *time.Time
+	MetadataError       string
+	// MetadataPending: the metadata XML fetched but not applied yet.
+	MetadataPending string
 
 	SubjectType      ClientAppSubjectType
 	SectorIdentifier string // empty: ClientApp.ID is used as the sector

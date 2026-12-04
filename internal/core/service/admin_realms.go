@@ -193,7 +193,8 @@ type SettingsView struct {
 	MFARequiredGlobally         bool      `json:"mfa_required_globally"`
 	MFAStepUpMaxAgeMinutes      int       `json:"mfa_step_up_max_age_minutes"`
 	KeyRotationGraceHours       int       `json:"key_rotation_grace_hours"`
-	KeyRotationIntervalDays     int       `json:"key_rotation_interval_days"` // 0: no automatic rotation
+	KeyRotationIntervalDays     int       `json:"key_rotation_interval_days"`  // 0: no automatic rotation
+	SAMLMetadataRefreshHours    int       `json:"saml_metadata_refresh_hours"` // 0: metadata URLs are not refreshed
 	NotificationEmailEnabled    bool      `json:"notification_email_enabled"`
 	SuspiciousLoginEmailEnabled bool      `json:"suspicious_login_email_enabled"`
 	DefaultLocale               string    `json:"default_locale"`
@@ -217,6 +218,7 @@ func (s *AdminService) settingsOf(ctx context.Context, realmID string) (*domain.
 		st.ManagedBy = domain.InstanceSettingsManagedByUI
 		st.KeyRotationGraceHours = 24
 		st.KeyRotationIntervalDays = DefaultKeyRotationIntervalDays
+		st.SAMLMetadataRefreshHours = DefaultSAMLMetadataRefreshHours
 		st.MFAStepUpMaxAgeMinutes = 10
 		st.InviteTTLHours = defaultInviteTTLHours
 		return st, nil
@@ -240,7 +242,7 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		SessionMaxHours: st.SessionMaxHours, RememberMeEnabled: st.RememberMeEnabled, RememberMeIdleDays: st.RememberMeIdleDays,
 		RememberMeMaxDays: st.RememberMeMaxDays, OfflineSessionIdleDays: st.OfflineSessionIdleDays, OfflineSessionMaxDays: st.OfflineSessionMaxDays, LockoutThreshold: st.LockoutThreshold, LockoutDurationMinutes: st.LockoutDurationMinutes,
 		IPAllowlist: allow, MFARequiredGlobally: st.MFARequiredGlobally, MFAStepUpMaxAgeMinutes: st.MFAStepUpMaxAgeMinutes,
-		KeyRotationGraceHours: st.KeyRotationGraceHours, KeyRotationIntervalDays: st.KeyRotationIntervalDays, NotificationEmailEnabled: st.NotificationEmailEnabled,
+		KeyRotationGraceHours: st.KeyRotationGraceHours, KeyRotationIntervalDays: st.KeyRotationIntervalDays, SAMLMetadataRefreshHours: st.SAMLMetadataRefreshHours, NotificationEmailEnabled: st.NotificationEmailEnabled,
 		SuspiciousLoginEmailEnabled: st.SuspiciousLoginEmailEnabled, DefaultLocale: localeOrEnglish(st.DefaultLocale),
 		MailFromName: st.MailFromName, MailFromAddress: st.MailFromAddress, MailReplyTo: st.MailReplyTo, MailLogoURL: st.MailLogoURL, BulkLimit: effectiveBulkLimit(st),
 		ExpiredDataRetentionDays: EffectiveRetentionDays(st), AuditLogRetentionDays: EffectiveAuditLogRetentionDays(st),
@@ -271,6 +273,7 @@ type SettingsPatch struct {
 	MFAStepUpMaxAgeMinutes      *int
 	KeyRotationGraceHours       *int
 	KeyRotationIntervalDays     *int
+	SAMLMetadataRefreshHours    *int
 	NotificationEmailEnabled    *bool
 	SuspiciousLoginEmailEnabled *bool
 	DefaultLocale               *string
@@ -316,6 +319,7 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		{"mfa_step_up_max_age_minutes", p.MFAStepUpMaxAgeMinutes, int(minMFAStepUpMaxAge / time.Minute), int(maxMFAStepUpMaxAge / time.Minute)},
 		{"key_rotation_grace_hours", p.KeyRotationGraceHours, int(MinKeyRotationGrace / time.Hour), 365 * 24},
 		{"key_rotation_interval_days", p.KeyRotationIntervalDays, 0, MaxKeyRotationIntervalDays},
+		{"saml_metadata_refresh_hours", p.SAMLMetadataRefreshHours, 0, MaxSAMLMetadataRefreshHours},
 		{"bulk_limit", p.BulkLimit, 1, MaxBulkLimit},
 		{"expired_data_retention_days", p.ExpiredDataRetentionDays, MinRetentionDays, MaxRetentionDays},
 	} {
@@ -400,7 +404,7 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		RememberMeIdleDays: p.RememberMeIdleDays, RememberMeMaxDays: p.RememberMeMaxDays, OfflineSessionIdleDays: p.OfflineSessionIdleDays, OfflineSessionMaxDays: p.OfflineSessionMaxDays, LockoutThreshold: p.LockoutThreshold,
 		LockoutDurationMinutes: p.LockoutDurationMinutes, IPAllowlist: allow,
 		MFARequiredGlobally: p.MFARequiredGlobally, MFAStepUpMaxAgeMinutes: p.MFAStepUpMaxAgeMinutes,
-		KeyRotationGraceHours: p.KeyRotationGraceHours, KeyRotationIntervalDays: p.KeyRotationIntervalDays, NotificationEmailEnabled: p.NotificationEmailEnabled,
+		KeyRotationGraceHours: p.KeyRotationGraceHours, KeyRotationIntervalDays: p.KeyRotationIntervalDays, SAMLMetadataRefreshHours: p.SAMLMetadataRefreshHours, NotificationEmailEnabled: p.NotificationEmailEnabled,
 		SuspiciousLoginEmailEnabled: p.SuspiciousLoginEmailEnabled, DefaultLocale: p.DefaultLocale, UpdatedBy: &by,
 		MailFromName: p.MailFromName, MailFromAddress: p.MailFromAddress, MailReplyTo: p.MailReplyTo, MailLogoURL: p.MailLogoURL, BulkLimit: p.BulkLimit,
 		ExpiredDataRetentionDays: p.ExpiredDataRetentionDays, AuditLogRetentionDays: p.AuditLogRetentionDays,
@@ -426,7 +430,7 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"remember_me_max_days": p.RememberMeMaxDays, "lockout_threshold": p.LockoutThreshold,
 		"offline_session_idle_days": p.OfflineSessionIdleDays, "offline_session_max_days": p.OfflineSessionMaxDays,
 		"lockout_duration_minutes": p.LockoutDurationMinutes, "mfa_step_up_max_age_minutes": p.MFAStepUpMaxAgeMinutes,
-		"key_rotation_grace_hours": p.KeyRotationGraceHours, "key_rotation_interval_days": p.KeyRotationIntervalDays, "bulk_limit": p.BulkLimit,
+		"key_rotation_grace_hours": p.KeyRotationGraceHours, "key_rotation_interval_days": p.KeyRotationIntervalDays, "saml_metadata_refresh_hours": p.SAMLMetadataRefreshHours, "bulk_limit": p.BulkLimit,
 		"expired_data_retention_days": p.ExpiredDataRetentionDays, "audit_log_retention_days": p.AuditLogRetentionDays,
 	}
 	for k, v := range ints {

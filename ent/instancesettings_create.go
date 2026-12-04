@@ -328,6 +328,20 @@ func (_c *InstanceSettingsCreate) SetNillableKeyRotationClaimedUntil(v *time.Tim
 	return _c
 }
 
+// SetSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field.
+func (_c *InstanceSettingsCreate) SetSamlMetadataRefreshHours(v int) *InstanceSettingsCreate {
+	_c.mutation.SetSamlMetadataRefreshHours(v)
+	return _c
+}
+
+// SetNillableSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableSamlMetadataRefreshHours(v *int) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetSamlMetadataRefreshHours(*v)
+	}
+	return _c
+}
+
 // SetMfaStepUpMaxAgeMinutes sets the "mfa_step_up_max_age_minutes" field.
 func (_c *InstanceSettingsCreate) SetMfaStepUpMaxAgeMinutes(v int) *InstanceSettingsCreate {
 	_c.mutation.SetMfaStepUpMaxAgeMinutes(v)
@@ -686,6 +700,10 @@ func (_c *InstanceSettingsCreate) defaults() {
 		v := instancesettings.DefaultKeyRotationIntervalDays
 		_c.mutation.SetKeyRotationIntervalDays(v)
 	}
+	if _, ok := _c.mutation.SamlMetadataRefreshHours(); !ok {
+		v := instancesettings.DefaultSamlMetadataRefreshHours
+		_c.mutation.SetSamlMetadataRefreshHours(v)
+	}
 	if _, ok := _c.mutation.MfaStepUpMaxAgeMinutes(); !ok {
 		v := instancesettings.DefaultMfaStepUpMaxAgeMinutes
 		_c.mutation.SetMfaStepUpMaxAgeMinutes(v)
@@ -821,6 +839,9 @@ func (_c *InstanceSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.KeyRotationIntervalDays(); !ok {
 		return &ValidationError{Name: "key_rotation_interval_days", err: errors.New(`ent: missing required field "InstanceSettings.key_rotation_interval_days"`)}
+	}
+	if _, ok := _c.mutation.SamlMetadataRefreshHours(); !ok {
+		return &ValidationError{Name: "saml_metadata_refresh_hours", err: errors.New(`ent: missing required field "InstanceSettings.saml_metadata_refresh_hours"`)}
 	}
 	if _, ok := _c.mutation.MfaStepUpMaxAgeMinutes(); !ok {
 		return &ValidationError{Name: "mfa_step_up_max_age_minutes", err: errors.New(`ent: missing required field "InstanceSettings.mfa_step_up_max_age_minutes"`)}
@@ -997,6 +1018,10 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 	if value, ok := _c.mutation.KeyRotationClaimedUntil(); ok {
 		_spec.SetField(instancesettings.FieldKeyRotationClaimedUntil, field.TypeTime, value)
 		_node.KeyRotationClaimedUntil = &value
+	}
+	if value, ok := _c.mutation.SamlMetadataRefreshHours(); ok {
+		_spec.SetField(instancesettings.FieldSamlMetadataRefreshHours, field.TypeInt, value)
+		_node.SamlMetadataRefreshHours = value
 	}
 	if value, ok := _c.mutation.MfaStepUpMaxAgeMinutes(); ok {
 		_spec.SetField(instancesettings.FieldMfaStepUpMaxAgeMinutes, field.TypeInt, value)

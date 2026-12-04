@@ -104,6 +104,16 @@ type ClientApp struct {
 	RequireConsent bool `json:"require_consent,omitempty"`
 	// MetadataURL holds the value of the "metadata_url" field.
 	MetadataURL string `json:"metadata_url,omitempty"`
+	// MetadataAutoApply holds the value of the "metadata_auto_apply" field.
+	MetadataAutoApply bool `json:"metadata_auto_apply,omitempty"`
+	// MetadataCheckedAt holds the value of the "metadata_checked_at" field.
+	MetadataCheckedAt *time.Time `json:"metadata_checked_at,omitempty"`
+	// MetadataRefreshedAt holds the value of the "metadata_refreshed_at" field.
+	MetadataRefreshedAt *time.Time `json:"metadata_refreshed_at,omitempty"`
+	// MetadataError holds the value of the "metadata_error" field.
+	MetadataError string `json:"metadata_error,omitempty"`
+	// MetadataPending holds the value of the "metadata_pending" field.
+	MetadataPending string `json:"metadata_pending,omitempty"`
 	// SubjectType holds the value of the "subject_type" field.
 	SubjectType schema.ClientAppSubjectType `json:"subject_type,omitempty"`
 	// SectorIdentifier holds the value of the "sector_identifier" field.
@@ -248,13 +258,13 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldWebOrigins, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldAcsEndpoints, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
 			values[i] = new([]byte)
-		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldIdpInitiatedSSO, clientapp.FieldRequireConsent:
+		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldIdpInitiatedSSO, clientapp.FieldRequireConsent, clientapp.FieldMetadataAutoApply:
 			values[i] = new(sql.NullBool)
 		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldRefreshTokenReuseInterval, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
 			values[i] = new(sql.NullInt64)
-		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldBackchannelLogoutURI, clientapp.FieldFrontchannelLogoutURI, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldEncryptionCertificate, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
+		case clientapp.FieldID, clientapp.FieldRealmID, clientapp.FieldManagedBy, clientapp.FieldName, clientapp.FieldProtocol, clientapp.FieldStatus, clientapp.FieldOwnerAdminID, clientapp.FieldClientID, clientapp.FieldClientSecretHash, clientapp.FieldClientType, clientapp.FieldBackchannelLogoutURI, clientapp.FieldFrontchannelLogoutURI, clientapp.FieldTokenEndpointAuthMethod, clientapp.FieldJwks, clientapp.FieldJwksURI, clientapp.FieldIDTokenSignedAlg, clientapp.FieldEntityID, clientapp.FieldAcsURL, clientapp.FieldSloURL, clientapp.FieldEncryptionCertificate, clientapp.FieldNameIDFormat, clientapp.FieldDefaultRelayState, clientapp.FieldMetadataURL, clientapp.FieldMetadataError, clientapp.FieldMetadataPending, clientapp.FieldSubjectType, clientapp.FieldSectorIdentifier, clientapp.FieldMfaPolicy:
 			values[i] = new(sql.NullString)
-		case clientapp.FieldCreatedAt, clientapp.FieldUpdatedAt, clientapp.FieldDeletedAt:
+		case clientapp.FieldCreatedAt, clientapp.FieldUpdatedAt, clientapp.FieldDeletedAt, clientapp.FieldMetadataCheckedAt, clientapp.FieldMetadataRefreshedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -545,6 +555,38 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MetadataURL = value.String
 			}
+		case clientapp.FieldMetadataAutoApply:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_auto_apply", values[i])
+			} else if value.Valid {
+				_m.MetadataAutoApply = value.Bool
+			}
+		case clientapp.FieldMetadataCheckedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_checked_at", values[i])
+			} else if value.Valid {
+				_m.MetadataCheckedAt = new(time.Time)
+				*_m.MetadataCheckedAt = value.Time
+			}
+		case clientapp.FieldMetadataRefreshedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_refreshed_at", values[i])
+			} else if value.Valid {
+				_m.MetadataRefreshedAt = new(time.Time)
+				*_m.MetadataRefreshedAt = value.Time
+			}
+		case clientapp.FieldMetadataError:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_error", values[i])
+			} else if value.Valid {
+				_m.MetadataError = value.String
+			}
+		case clientapp.FieldMetadataPending:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field metadata_pending", values[i])
+			} else if value.Valid {
+				_m.MetadataPending = value.String
+			}
 		case clientapp.FieldSubjectType:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field subject_type", values[i])
@@ -796,6 +838,25 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("metadata_url=")
 	builder.WriteString(_m.MetadataURL)
+	builder.WriteString(", ")
+	builder.WriteString("metadata_auto_apply=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MetadataAutoApply))
+	builder.WriteString(", ")
+	if v := _m.MetadataCheckedAt; v != nil {
+		builder.WriteString("metadata_checked_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.MetadataRefreshedAt; v != nil {
+		builder.WriteString("metadata_refreshed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("metadata_error=")
+	builder.WriteString(_m.MetadataError)
+	builder.WriteString(", ")
+	builder.WriteString("metadata_pending=")
+	builder.WriteString(_m.MetadataPending)
 	builder.WriteString(", ")
 	builder.WriteString("subject_type=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SubjectType))

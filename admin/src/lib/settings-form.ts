@@ -24,6 +24,7 @@ export type SettingsPatch = Partial<
     | "ip_allowlist"
     | "key_rotation_grace_hours"
     | "key_rotation_interval_days"
+    | "saml_metadata_refresh_hours"
     | "notification_email_enabled"
     | "suspicious_login_email_enabled"
     | "default_locale"
@@ -90,6 +91,7 @@ export const NUMBERS = [
   "lockout_duration_minutes",
   "key_rotation_grace_hours",
   "key_rotation_interval_days",
+  "saml_metadata_refresh_hours",
   "bulk_limit",
   "expired_data_retention_days",
   "audit_log_retention_days",
@@ -124,6 +126,7 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "ip_allowlist",
     "key_rotation_grace_hours",
     "key_rotation_interval_days",
+    "saml_metadata_refresh_hours",
   ],
   sessions: [
     "session_idle_minutes",

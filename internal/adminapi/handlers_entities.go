@@ -73,6 +73,8 @@ type clientJSON struct {
 	IdPInitiatedSSO       *bool                 `json:"idp_initiated_sso"`      // unsolicited responses, portal
 	EncryptionCertificate *string               `json:"encryption_certificate"` // PEM; "": not encrypted
 	Pairwise              *bool                 `json:"pairwise"`               // POST only
+	MetadataURL           *string               `json:"metadata_url"`           // "": never refreshed
+	MetadataAutoApply     *bool                 `json:"metadata_auto_apply"`    // false: a refresh waits for review
 	Certificates          []certificateJSON     `json:"certificates"`           // POST only
 
 	ClientScopes    *[]scopeChoiceJSON `json:"client_scopes"`
@@ -97,6 +99,7 @@ func (c clientJSON) input() service.ClientInput {
 		EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 		WantResponseSigned: c.WantResponseSigned, DefaultRelayState: c.DefaultRelayState, IdPInitiatedSSO: c.IdPInitiatedSSO, Pairwise: c.Pairwise,
 		EncryptionCertificate: c.EncryptionCertificate, ACSEndpoints: c.ACSEndpoints,
+		MetadataURL: c.MetadataURL, MetadataAutoApply: c.MetadataAutoApply,
 		AllowedRoleIDs: c.AllowedRoleIDs, AllowedGroupIDs: c.AllowedGroupIDs, RequireConsent: c.RequireConsent,
 		MFAPolicy: c.MFAPolicy, MFAMethods: c.MFAMethods,
 	}
@@ -226,6 +229,17 @@ func (s *Server) handleRemoveCertificate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) handleClientMetadata(act func(*service.AdminService, *http.Request) (service.ClientView, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v, err := act(s.d.Admin, r)
+		if err != nil {
+			writeServiceError(w, r, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, v)
+	}
 }
 
 type scopeJSON struct {

@@ -61,6 +61,8 @@ const (
 	FieldKeyRotationIntervalDays = "key_rotation_interval_days"
 	// FieldKeyRotationClaimedUntil holds the string denoting the key_rotation_claimed_until field in the database.
 	FieldKeyRotationClaimedUntil = "key_rotation_claimed_until"
+	// FieldSamlMetadataRefreshHours holds the string denoting the saml_metadata_refresh_hours field in the database.
+	FieldSamlMetadataRefreshHours = "saml_metadata_refresh_hours"
 	// FieldMfaStepUpMaxAgeMinutes holds the string denoting the mfa_step_up_max_age_minutes field in the database.
 	FieldMfaStepUpMaxAgeMinutes = "mfa_step_up_max_age_minutes"
 	// FieldMfaTrustedDeviceEnabled holds the string denoting the mfa_trusted_device_enabled field in the database.
@@ -132,6 +134,7 @@ var Columns = []string{
 	FieldKeyRotationGraceHours,
 	FieldKeyRotationIntervalDays,
 	FieldKeyRotationClaimedUntil,
+	FieldSamlMetadataRefreshHours,
 	FieldMfaStepUpMaxAgeMinutes,
 	FieldMfaTrustedDeviceEnabled,
 	FieldMfaTrustedDeviceDays,
@@ -203,6 +206,8 @@ var (
 	DefaultKeyRotationGraceHours int
 	// DefaultKeyRotationIntervalDays holds the default value on creation for the "key_rotation_interval_days" field.
 	DefaultKeyRotationIntervalDays int
+	// DefaultSamlMetadataRefreshHours holds the default value on creation for the "saml_metadata_refresh_hours" field.
+	DefaultSamlMetadataRefreshHours int
 	// DefaultMfaStepUpMaxAgeMinutes holds the default value on creation for the "mfa_step_up_max_age_minutes" field.
 	DefaultMfaStepUpMaxAgeMinutes int
 	// DefaultMfaTrustedDeviceEnabled holds the default value on creation for the "mfa_trusted_device_enabled" field.
@@ -357,6 +362,11 @@ func ByKeyRotationIntervalDays(opts ...sql.OrderTermOption) OrderOption {
 // ByKeyRotationClaimedUntil orders the results by the key_rotation_claimed_until field.
 func ByKeyRotationClaimedUntil(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldKeyRotationClaimedUntil, opts...).ToFunc()
+}
+
+// BySamlMetadataRefreshHours orders the results by the saml_metadata_refresh_hours field.
+func BySamlMetadataRefreshHours(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSamlMetadataRefreshHours, opts...).ToFunc()
 }
 
 // ByMfaStepUpMaxAgeMinutes orders the results by the mfa_step_up_max_age_minutes field.
