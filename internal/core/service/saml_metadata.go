@@ -278,23 +278,9 @@ func (s *SAMLMetadataService) plan(app *domain.ClientApp, md *domain.SPMetadata)
 	if len(md.Certificates) == 0 && len(current) > 0 {
 		return nil, upd, errors.New("the metadata has no signing certificate")
 	}
-	known := map[string]domain.ClientCertificate{}
-	for _, c := range current {
-		if fp, err := CertificateFingerprint(c.PEM); err == nil {
-			known[fp] = c
-		}
-	}
-	certs := make([]domain.ClientCertificate, 0, len(md.Certificates))
-	for _, text := range md.Certificates {
-		fp, err := CertificateFingerprint(text)
-		if err != nil {
-			return nil, upd, fmt.Errorf("certificate in the metadata: %w", err)
-		}
-		if c, ok := known[fp]; ok {
-			certs = append(certs, c)
-		} else {
-			certs = append(certs, domain.ClientCertificate{PEM: text})
-		}
+	certs, err := mirrorCertificates(md.Certificates, current)
+	if err != nil {
+		return nil, upd, err
 	}
 	enc := app.EncryptionCertificate
 	if enc != "" && md.EncryptionCertificate != "" {
@@ -309,27 +295,57 @@ func (s *SAMLMetadataService) plan(app *domain.ClientApp, md *domain.SPMetadata)
 		return nil, upd, err
 	}
 
-	var changed []string
-	if norm.ACSURL != app.ACSURL {
-		changed = append(changed, "acs_url")
-	}
-	if !slices.Equal(norm.ACSEndpoints, app.ACSEndpoints) && !(len(norm.ACSEndpoints) == 0 && len(app.ACSEndpoints) == 0) {
-		changed = append(changed, "acs_endpoints")
-	}
-	if norm.SLOURL != app.SLOURL {
-		changed = append(changed, "slo_url")
-	}
-	if !sameFingerprints(norm.Certificates, current) {
-		changed = append(changed, "certificates")
-	}
-	if norm.EncryptionCertificate != app.EncryptionCertificate {
-		changed = append(changed, "encryption_certificate")
-	}
+	changed := changedMetadataFields(app, norm, current)
 	upd = repository.UpdateClientAppParams{
 		ACSURL: &norm.ACSURL, ACSEndpoints: norm.ACSEndpoints, SLOURL: &norm.SLOURL,
 		ClientCertificates: certificateMaps(norm.Certificates), EncryptionCertificate: &norm.EncryptionCertificate,
 	}
 	return changed, upd, nil
+}
+
+// mirrorCertificates returns the published certificates; one already stored
+// keeps its dates.
+func mirrorCertificates(published []string, current []domain.ClientCertificate) ([]domain.ClientCertificate, error) {
+	known := map[string]domain.ClientCertificate{}
+	for _, c := range current {
+		if fp, err := CertificateFingerprint(c.PEM); err == nil {
+			known[fp] = c
+		}
+	}
+	certs := make([]domain.ClientCertificate, 0, len(published))
+	for _, text := range published {
+		fp, err := CertificateFingerprint(text)
+		if err != nil {
+			return nil, fmt.Errorf("certificate in the metadata: %w", err)
+		}
+		if c, ok := known[fp]; ok {
+			certs = append(certs, c)
+		} else {
+			certs = append(certs, domain.ClientCertificate{PEM: text})
+		}
+	}
+	return certs, nil
+}
+
+// changedMetadataFields names the fields where the normalized metadata differs
+// from the client.
+func changedMetadataFields(app *domain.ClientApp, norm *NormalizedSAMLClient, current []domain.ClientCertificate) []string {
+	var changed []string
+	for _, f := range []struct {
+		name string
+		diff bool
+	}{
+		{"acs_url", norm.ACSURL != app.ACSURL},
+		{"acs_endpoints", !slices.Equal(norm.ACSEndpoints, app.ACSEndpoints) && (len(norm.ACSEndpoints) > 0 || len(app.ACSEndpoints) > 0)},
+		{"slo_url", norm.SLOURL != app.SLOURL},
+		{"certificates", !sameFingerprints(norm.Certificates, current)},
+		{"encryption_certificate", norm.EncryptionCertificate != app.EncryptionCertificate},
+	} {
+		if f.diff {
+			changed = append(changed, f.name)
+		}
+	}
+	return changed
 }
 
 func sameFingerprints(a, b []domain.ClientCertificate) bool {

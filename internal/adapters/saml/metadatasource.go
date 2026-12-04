@@ -35,7 +35,7 @@ func NewMetadataSource(allowPrivate bool) *MetadataSource {
 
 func (m *MetadataSource) Fetch(ctx context.Context, rawURL string) ([]byte, error) {
 	u, err := url.Parse(rawURL)
-	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && m.allowPrivate)) {
+	if err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || !m.allowPrivate)) {
 		return nil, errors.New("fetch metadata: the URL must be https")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)

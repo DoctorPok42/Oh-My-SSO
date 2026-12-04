@@ -165,8 +165,8 @@ func TestSAMLMetadataRefreshFetchError(t *testing.T) {
 func TestSAMLMetadataRefreshDue(t *testing.T) {
 	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	t.Run("never fetched: fetched, then not again before the interval", func(t *testing.T) {
-		svc, repo, src, _ := newMetaFixture(t, 24)
-		svc = service.NewSAMLMetadataService(repo, metaSettings{hours: 24}, src, service.WithSAMLMetadataClock(func() time.Time { return now }))
+		_, repo, src, _ := newMetaFixture(t, 24)
+		svc := service.NewSAMLMetadataService(repo, metaSettings{hours: 24}, src, service.WithSAMLMetadataClock(func() time.Time { return now }))
 		require.NoError(t, svc.RefreshDue(context.Background(), "r1"))
 		require.Equal(t, 1, src.fetched)
 		require.Equal(t, "https://sp.test/acs2", repo.apps["c1"].ACSURL)
@@ -179,11 +179,11 @@ func TestSAMLMetadataRefreshDue(t *testing.T) {
 		require.Zero(t, src.fetched)
 	})
 	t.Run("lost claim: another instance has it", func(t *testing.T) {
-		svc, repo, src, _ := newMetaFixture(t, 24)
+		_, repo, src, _ := newMetaFixture(t, 24)
 		stale := now.Add(-48 * time.Hour)
 		repo.apps["c1"].MetadataCheckedAt = &stale
 		// the listing is read, then another instance claims before us
-		svc = service.NewSAMLMetadataService(&claimedElsewhere{repo}, metaSettings{hours: 24}, src, service.WithSAMLMetadataClock(func() time.Time { return now }))
+		svc := service.NewSAMLMetadataService(&claimedElsewhere{repo}, metaSettings{hours: 24}, src, service.WithSAMLMetadataClock(func() time.Time { return now }))
 		require.NoError(t, svc.RefreshDue(context.Background(), "r1"))
 		require.Zero(t, src.fetched)
 	})
