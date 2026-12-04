@@ -136,6 +136,9 @@ func (ClientApp) Fields() []ent.Field {
 		field.Bool("want_assertion_signed").Default(true),
 		field.Bool("want_response_signed").Default(false),
 		field.String("default_relay_state").Optional(),
+		// The IdP may send unsolicited responses to the default ACS
+		// (/saml/idp-init), and the account console's portal lists it.
+		field.Bool("idp_initiated_sso").Default(false),
 
 		field.JSON("attribute_mappings", map[string]interface{}{}).Optional(),
 		field.Bool("require_consent").Default(false),

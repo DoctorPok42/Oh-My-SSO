@@ -67,6 +67,26 @@ func TestRenderEveryPage(t *testing.T) {
 	}
 }
 
+// The portal links start the sign-in; the names are escaped.
+func TestRenderPortal(t *testing.T) {
+	pages, err := accountui.New(nil, nil)
+	require.NoError(t, err)
+	page := accountui.AppsPage{Layout: layout("apps"), Portal: []accountui.PortalRow{
+		{Name: "HR <i>", Initial: "H", Host: "hr.example.test", URL: "/r/acme/saml/idp-init?entity_id=https%3A%2F%2Fhr.example.test%2Fmetadata&x=1"},
+	}}
+	w := httptest.NewRecorder()
+	pages.RenderPage(w, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusOK, accountui.PageApps, page)
+	body := w.Body.String()
+	require.Contains(t, body, `href="/r/acme/saml/idp-init?entity_id=https%3A%2F%2Fhr.example.test%2Fmetadata&amp;x=1"`)
+	require.Contains(t, body, `aria-label="Open HR &lt;i&gt;"`)
+	require.NotContains(t, body, "HR <i>")
+
+	page.Portal = nil
+	w = httptest.NewRecorder()
+	pages.RenderPage(w, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusOK, accountui.PageApps, page)
+	require.NotContains(t, w.Body.String(), `id="portal"`, "no portal section without applications")
+}
+
 func TestRenderPartial(t *testing.T) {
 	pages, err := accountui.New(nil, nil)
 	require.NoError(t, err)

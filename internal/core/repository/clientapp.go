@@ -73,6 +73,7 @@ type UpdateClientAppParams struct {
 	WantAssertionSigned   *bool
 	WantResponseSigned    *bool
 	DefaultRelayState     *string
+	IdPInitiatedSSO       *bool
 
 	AttributeMappings map[string]interface{}
 	RequireConsent    *bool

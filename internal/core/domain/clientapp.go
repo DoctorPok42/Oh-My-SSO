@@ -110,6 +110,9 @@ type ClientApp struct {
 	WantAssertionSigned   bool
 	WantResponseSigned    bool
 	DefaultRelayState     string
+	// IdPInitiatedSSO: the IdP may sign the user in without an AuthnRequest
+	// (unsolicited response to ACSURL), from the account console's portal.
+	IdPInitiatedSSO bool
 
 	AttributeMappings map[string]interface{}
 	RequireConsent    bool

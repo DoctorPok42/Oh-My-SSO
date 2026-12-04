@@ -188,6 +188,7 @@ var (
 		{Name: "want_assertion_signed", Type: field.TypeBool, Default: true},
 		{Name: "want_response_signed", Type: field.TypeBool, Default: false},
 		{Name: "default_relay_state", Type: field.TypeString, Nullable: true},
+		{Name: "idp_initiated_sso", Type: field.TypeBool, Default: false},
 		{Name: "attribute_mappings", Type: field.TypeJSON, Nullable: true},
 		{Name: "require_consent", Type: field.TypeBool, Default: false},
 		{Name: "metadata_url", Type: field.TypeString, Nullable: true},
@@ -207,7 +208,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[47]},
+				Columns:    []*schema.Column{ClientAppsColumns[48]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -216,12 +217,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[47], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[48], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[47], ClientAppsColumns[28]},
+				Columns: []*schema.Column{ClientAppsColumns[48], ClientAppsColumns[28]},
 			},
 		},
 	}

@@ -325,6 +325,7 @@ func BuildCore() *Core {
 		TrustedDevices: c.TrustedDevices,
 		Policy:         passwordPolicy,
 		Erasure:        c.Erasure,
+		RBAC:           c.RBAC,
 		Notifier:       c.Notifier,
 		GeoIP:          geo,
 	})

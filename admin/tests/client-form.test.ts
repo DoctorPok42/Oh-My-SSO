@@ -72,7 +72,12 @@ describe("client form <-> Admin API body", () => {
       },
       "create",
     );
-    expect(body).toMatchObject({ protocol: "saml2", entity_id: "https://sp/md", pairwise: true });
+    expect(body).toMatchObject({
+      protocol: "saml2",
+      entity_id: "https://sp/md",
+      pairwise: true,
+      idp_initiated_sso: false,
+    });
     expect(body.certificates).toEqual([{ pem: "PEM", not_before: null, not_after: null }]);
     expect(body).not.toHaveProperty("redirect_uris");
     expect(body.acs_endpoints).toEqual([]);

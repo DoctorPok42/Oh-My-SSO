@@ -678,6 +678,20 @@ func (_u *ClientAppUpdate) ClearDefaultRelayState() *ClientAppUpdate {
 	return _u
 }
 
+// SetIdpInitiatedSSO sets the "idp_initiated_sso" field.
+func (_u *ClientAppUpdate) SetIdpInitiatedSSO(v bool) *ClientAppUpdate {
+	_u.mutation.SetIdpInitiatedSSO(v)
+	return _u
+}
+
+// SetNillableIdpInitiatedSSO sets the "idp_initiated_sso" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableIdpInitiatedSSO(v *bool) *ClientAppUpdate {
+	if v != nil {
+		_u.SetIdpInitiatedSSO(*v)
+	}
+	return _u
+}
+
 // SetAttributeMappings sets the "attribute_mappings" field.
 func (_u *ClientAppUpdate) SetAttributeMappings(v map[string]interface{}) *ClientAppUpdate {
 	_u.mutation.SetAttributeMappings(v)
@@ -1467,6 +1481,9 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DefaultRelayStateCleared() {
 		_spec.ClearField(clientapp.FieldDefaultRelayState, field.TypeString)
+	}
+	if value, ok := _u.mutation.IdpInitiatedSSO(); ok {
+		_spec.SetField(clientapp.FieldIdpInitiatedSSO, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.AttributeMappings(); ok {
 		_spec.SetField(clientapp.FieldAttributeMappings, field.TypeJSON, value)
@@ -2652,6 +2669,20 @@ func (_u *ClientAppUpdateOne) ClearDefaultRelayState() *ClientAppUpdateOne {
 	return _u
 }
 
+// SetIdpInitiatedSSO sets the "idp_initiated_sso" field.
+func (_u *ClientAppUpdateOne) SetIdpInitiatedSSO(v bool) *ClientAppUpdateOne {
+	_u.mutation.SetIdpInitiatedSSO(v)
+	return _u
+}
+
+// SetNillableIdpInitiatedSSO sets the "idp_initiated_sso" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableIdpInitiatedSSO(v *bool) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetIdpInitiatedSSO(*v)
+	}
+	return _u
+}
+
 // SetAttributeMappings sets the "attribute_mappings" field.
 func (_u *ClientAppUpdateOne) SetAttributeMappings(v map[string]interface{}) *ClientAppUpdateOne {
 	_u.mutation.SetAttributeMappings(v)
@@ -3471,6 +3502,9 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if _u.mutation.DefaultRelayStateCleared() {
 		_spec.ClearField(clientapp.FieldDefaultRelayState, field.TypeString)
+	}
+	if value, ok := _u.mutation.IdpInitiatedSSO(); ok {
+		_spec.SetField(clientapp.FieldIdpInitiatedSSO, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.AttributeMappings(); ok {
 		_spec.SetField(clientapp.FieldAttributeMappings, field.TypeJSON, value)

@@ -188,6 +188,13 @@ func (a *Adapter) sendError(w http.ResponseWriter, r *http.Request, req *pending
 	if err := a.store.Delete(ctx, pendingKey(req.ID)); err != nil {
 		a.logger.WarnContext(ctx, "saml: delete pending request", "error", err)
 	}
+	// IdP-initiated: the service provider asked nothing, an error response
+	// would mean nothing to it. The user, who started here, is told here.
+	if req.RequestID == "" {
+		a.logger.InfoContext(ctx, "saml: IdP-initiated sign-in stopped", "entity_id", req.EntityID, "status", top, "detail", second, "reason", text)
+		a.renderMessage(w, r, http.StatusForbidden, msgIdPInitStopped)
+		return
+	}
 	key, err := a.signingKey(ctx, realm)
 	if err != nil {
 		a.logger.ErrorContext(ctx, "saml: no key to sign an error response", "error", err)

@@ -125,9 +125,17 @@ func setupSAMLTestEnv(t *testing.T) *samlTestEnv {
 	require.NoError(t, err)
 	samlA, err := samladapter.New(samladapter.Config{PublicURL: ts.URL, SessionCookieName: httpserver.SessionCookieName}, idp, store)
 	require.NoError(t, err)
+	// The account console, for its portal (IdP-initiated sign-in).
+	account := service.NewAccountService(service.AccountDeps{
+		Users: users, Admin: entstore.NewAdminRepository(client), Settings: settings, Clients: clients,
+		ClientScopes: entstore.NewClientScopeRepository(client), Tokens: tokens, LoginAttempts: attempts, Audit: audit,
+		Sessions: sessions, Consents: consent, Policy: service.NewPasswordPolicyService(settings), RBAC: rbac,
+		TrustedDevices: service.NewTrustedDeviceService(service.TrustedDeviceDeps{
+			Devices: entstore.NewTrustedDeviceRepository(client), Settings: settings, Audit: audit}),
+	})
 	router = httpserver.New(auth, sessions, rbac, realms, clients, limiter,
 		httpserver.WithMFA(mfa), httpserver.WithJWKS(idp), httpserver.WithOIDC(oidcA), httpserver.WithSAML(samlA),
-		httpserver.WithKnownAccounts(known)).Router()
+		httpserver.WithKnownAccounts(known), httpserver.WithAccountConsole(account)).Router()
 
 	realm, err := realms.Create(ctx, repository.CreateRealmParams{Name: samlRealm, DisplayName: "Acme Corp"})
 	require.NoError(t, err)
@@ -989,4 +997,123 @@ func sessionOf(t *testing.T, env *samlTestEnv, a *samllib.Assertion) string {
 	tok, err := env.tokens.GetByJTI(context.Background(), a.AuthnStatements[0].SessionIndex)
 	require.NoError(t, err)
 	return tok.SessionID
+}
+
+func TestSAMLIdPInitiatedIntegration(t *testing.T) {
+	env := setupSAMLTestEnv(t)
+	portalSP := env.newSP(t, spOpts{name: "payroll", allow: true, mutateApp: func(u *repository.UpdateClientAppParams) {
+		u.IdPInitiatedSSO, u.DefaultRelayState = ptr(true), ptr("https://payroll.example.test/home")
+	}})
+	closedSP := env.newSP(t, spOpts{name: "wiki", allow: true}) // not in the portal
+	portalSP.sp.AllowIDPInitiated = true
+	launch := func(entityID string, relay ...string) string {
+		q := url.Values{"entity_id": {entityID}}
+		if len(relay) > 0 {
+			q["RelayState"] = relay
+		}
+		return env.realmURL + "/saml/idp-init?" + q.Encode()
+	}
+
+	t.Run("login, then an unsolicited response to the default ACS", func(t *testing.T) {
+		b := env.browser(t)
+		action, fields := b.signIn(func() (*http.Response, string) { return b.get(launch(portalSP.sp.EntityID)) }, "alice")
+
+		require.Equal(t, "https://payroll.example.test/acs", action)
+		require.Equal(t, "https://payroll.example.test/home", fields["RelayState"], "the default RelayState")
+		raw, err := base64.StdEncoding.DecodeString(fields["SAMLResponse"])
+		require.NoError(t, err)
+		require.NotContains(t, string(raw), "InResponseTo", "Profiles §4.1.5: an unsolicited response names no request")
+		a, err := portalSP.assertion(fields["SAMLResponse"], "")
+		require.NoError(t, err, "a service provider that accepts IdP-initiated sign-ins accepts it")
+		require.Equal(t, env.alice.ID, a.Subject.NameID.Value)
+	})
+
+	aliceB := env.browser(t)
+	aliceB.login("alice")
+
+	t.Run("RelayState: a page of the application, nothing else", func(t *testing.T) {
+		for _, relay := range []string{"/reports?year=2026", "https://payroll.example.test/reports", "HTTPS://PAYROLL.example.test/x"} {
+			resp, body := aliceB.get(launch(portalSP.sp.EntityID, relay))
+			require.Equal(t, http.StatusOK, resp.StatusCode, relay)
+			_, fields := autoPost(t, body)
+			require.Equal(t, relay, fields["RelayState"])
+		}
+		for _, relay := range []string{"https://evil.example.test/", "//evil.example.test/", `/\evil.example.test`,
+			"https://payroll.example.test@evil.example.test/", "javascript:alert(1)", "/a\nb", "https://payroll.example.test:8443/"} {
+			resp, body := aliceB.get(launch(portalSP.sp.EntityID, relay))
+			require.Equal(t, http.StatusBadRequest, resp.StatusCode, relay)
+			require.NotContains(t, body, "SAMLResponse", relay)
+		}
+		resp, _ := aliceB.get(env.realmURL + "/saml/idp-init?entity_id=" + url.QueryEscape(portalSP.sp.EntityID) + "&RelayState=/a&RelayState=/b")
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode, "two RelayState")
+	})
+
+	t.Run("the account console lists it for the users allowed, and its link opens it", func(t *testing.T) {
+		resp, page := aliceB.get(env.realmURL + "/account/apps")
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		links := regexp.MustCompile(`href="(/r/acme/saml/idp-init\?[^"]+)"`).FindAllStringSubmatch(page, -1)
+		require.Len(t, links, 1, "payroll only, wiki is not in the portal: %.500s", page)
+		require.Contains(t, page, "payroll.example.test")
+		_, body := aliceB.get(env.ts.URL + html.UnescapeString(links[0][1]))
+		action, fields := autoPost(t, body)
+		require.Equal(t, "https://payroll.example.test/acs", action)
+		_, err := portalSP.assertion(fields["SAMLResponse"], "")
+		require.NoError(t, err)
+
+		bob := env.browser(t)
+		bob.login("bob") // not in the employees role
+		resp, page = bob.get(env.realmURL + "/account/apps")
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.NotContains(t, page, "idp-init", "not listed for a user who may not use it")
+	})
+
+	t.Run("refused alike: not in the portal, unknown, disabled", func(t *testing.T) {
+		resp, body := aliceB.get(launch(closedSP.sp.EntityID))
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+		require.Contains(t, body, "Unknown application")
+		require.NotContains(t, body, "SAMLResponse")
+		resp, _ = aliceB.get(launch("https://nobody.example.test/metadata"))
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+		resp, _ = aliceB.get(env.realmURL + "/saml/idp-init")
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode, "no entity_id")
+
+		app, err := env.clients.GetByRealmAndEntityID(context.Background(), env.realm.ID, portalSP.sp.EntityID)
+		require.NoError(t, err)
+		inactive, active := domain.ClientAppInactive, domain.ClientAppActive
+		_, err = env.clients.Update(context.Background(), app.ID, repository.UpdateClientAppParams{Status: &inactive})
+		require.NoError(t, err)
+		resp, _ = aliceB.get(launch(portalSP.sp.EntityID))
+		_, err = env.clients.Update(context.Background(), app.ID, repository.UpdateClientAppParams{Status: &active})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+	})
+
+	t.Run("errors stay here: nothing is posted to the service provider", func(t *testing.T) {
+		bob := env.browser(t)
+		bob.login("bob") // not in the employees role
+		resp, body := bob.get(launch(portalSP.sp.EntityID))
+		require.Equal(t, http.StatusForbidden, resp.StatusCode)
+		require.Contains(t, body, "The application was not opened")
+		require.NotContains(t, body, "SAMLResponse")
+
+		b := env.browser(t)
+		resp, body = b.get(launch(portalSP.sp.EntityID))
+		require.Contains(t, body, `data-mode="login"`)
+		resp, body = b.get(resp.Request.URL.String() + "&cancel=1")
+		require.Equal(t, http.StatusForbidden, resp.StatusCode, "the user cancels")
+		require.NotContains(t, body, "SAMLResponse")
+	})
+
+	t.Run("bound to the browser, used once", func(t *testing.T) {
+		b := env.browser(t)
+		resp, _ := b.get(launch(portalSP.sp.EntityID))
+		loginURL := resp.Request.URL.String()
+		_, body := aliceB.get(loginURL) // signed in, but not the browser that started
+		require.NotContains(t, body, "SAMLResponse")
+
+		resp, body = aliceB.get(launch(portalSP.sp.EntityID))
+		autoPost(t, body)
+		_, body = aliceB.get(resp.Request.URL.String())
+		require.NotContains(t, body, "SAMLResponse", "a reload issues no second assertion")
+	})
 }

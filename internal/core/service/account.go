@@ -64,6 +64,7 @@ type AccountDeps struct {
 	TrustedDevices *TrustedDeviceService
 	Policy         *PasswordPolicyService
 	Erasure        *ErasureService // optional: without it, no account deletion
+	RBAC           *RBACService    // optional: without it, the portal lists nothing
 
 	Notifier Notifier      // optional: "password changed" e-mail
 	GeoIP    GeoIPResolver // optional: country of an IP address
@@ -584,6 +585,44 @@ func (s *AccountService) Apps(ctx context.Context, user *domain.User) ([]Account
 		out = append(out, *app)
 	}
 	slices.SortFunc(out, func(a, b AccountApp) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return out, nil
+}
+
+// PortalApp is an application of the portal: opened with an IdP-initiated
+// sign-in (SAML adapter, /saml/idp-init).
+type PortalApp struct {
+	Name     string
+	Host     string
+	EntityID string
+}
+
+// PortalApps lists the applications the administrators put in the portal
+// that the user may use, by name.
+func (s *AccountService) PortalApps(ctx context.Context, user *domain.User) ([]PortalApp, error) {
+	if s.d.RBAC == nil {
+		return nil, nil
+	}
+	clients, err := s.d.Clients.ListByRealm(ctx, user.RealmID)
+	if err != nil {
+		return nil, fmt.Errorf("list portal apps: %w", err)
+	}
+	var out []PortalApp
+	for _, c := range clients {
+		if c.Protocol != domain.ClientAppProtocolSAML2 || !c.IdPInitiatedSSO || c.ACSURL == "" ||
+			c.Status != domain.ClientAppActive || c.IsDeleted() {
+			continue
+		}
+		// shortcut: two queries per portal application; batch the check if a realm puts hundreds in its portal.
+		ok, err := s.d.RBAC.CanAccessClient(ctx, user.ID, c.ID)
+		if err != nil {
+			return nil, fmt.Errorf("list portal apps: %w", err)
+		}
+		if ok {
+			app := s.appOf(c)
+			out = append(out, PortalApp{Name: app.Name, Host: app.Host, EntityID: c.EntityID})
+		}
+	}
+	slices.SortFunc(out, func(a, b PortalApp) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	return out, nil
 }
 

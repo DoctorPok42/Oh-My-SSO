@@ -7,7 +7,7 @@ and a TLS reverse proxy (nginx) on the host. Read [GETTING-STARTED.md](GETTING-S
 
 ```
 internet ──443──▶ nginx on the host (TLS) ──▶ 127.0.0.1:8080  idp    https://sso.example.com
-                                         └──▶ 127.0.0.1:3000  admin  https://admin.example.com  (VPN / IP allow-list)
+                                         └──▶ 127.0.0.1:3000  admin  https://admin.example.com  (VPN / IP allow-list, or private network: section 4)
 
 networks of compose.yml:
   edge   172.30.20.0/24  idp, idp-admin, admin: egress (OVH KMS, SMTP, api.pwnedpasswords.com, clients' jwks_uri). Gateway 172.30.20.1 = TRUSTED_PROXIES
@@ -229,6 +229,33 @@ Then:
 `PUBLIC_URL` on `edge` (in the commented service), lets the console reach the IdP through it. In its configuration,
 `proxy_pass http://idp:8080;` and `proxy_pass http://admin:3000;`.
 
+**Console on a private network only** (Twingate, Tailscale…) instead of `allow`/`deny`. Example: Twingate connector
+in Docker on `bridge`, host gateway `172.17.0.1` (`docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}'`).
+
+```nginx
+# Port 80 block: server_name sso.example.com only.
+# IdP server block: add listen 172.17.0.1:443 ssl; (the console reaches it through host-gateway, 172.17.0.1).
+server {                        # any other name on 443: TLS refused (nginx 1.19.4+)
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+}
+server {
+    listen 172.17.0.1:443 ssl;  # no [::] listener, no allow/deny; the rest as above
+    server_name admin.example.com;
+}
+```
+
+- Twingate Resource: `172.17.0.1`, TCP 443, alias `admin.example.com` (or the name, with
+  `extra_hosts: ["admin.example.com:172.17.0.1"]` on the connector), for the administrators' group.
+- `ufw allow from 172.17.0.0/16 to any port 443 proto tcp`; `systemctl edit nginx`: `After=docker.service`,
+  `Wants=docker.service` (Docker creates `172.17.0.1`). `ss` shows only `0.0.0.0:443`: expected.
+- Certificate by DNS challenge (`certbot --dns-cloudflare`, …), then delete the name's public DNS record.
+- Check: `curl -sI --resolve admin.example.com:443:172.17.0.1 https://admin.example.com` answers; with the public
+  address, the TLS handshake fails.
+- Sign-in stays on `PUBLIC_URL`: the master realm's IP allowlist (section 7) lists public addresses. Console audit
+  entries show the connector's address (`172.17.0.x`).
+
 ## 5. First deployment
 
 ```bash
@@ -427,6 +454,14 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   An AuthnRequest naming one of them, by URL or by `AssertionConsumerServiceIndex`, is answered there; an ACS that is
   not registered is refused. Without either, the response goes to the default ACS URL; given both, the URL decides.
   A client without indexed ACS answers any index at its ACS URL, as before.
+- **IdP-initiated SAML sign-in (application portal)**: a SAML client with Open from the application portal (Advanced
+  SAML settings, off by default) is listed, for the users its roles and groups allow, in their account (Connected
+  apps > Open an application); a portal of your own links to the launch URL shown under the box
+  (`/r/<realm>/saml/idp-init?entity_id=<entity ID>`). The user signs in as usual, then an unsolicited response (no
+  `InResponseTo`) goes to the default ACS with the default RelayState. A `RelayState` parameter of the link is only
+  accepted for a page of the application: a path, or a URL on the origin of its ACS or default RelayState. Errors
+  (cancelled, access refused) stay on the IdP's page, nothing is posted to the provider. Turn it on only for a service
+  provider that accepts unsolicited responses.
 - **Clients without a secret** (`private_key_jwt`, RFC 7523): a confidential client can prove itself with a short JWT
   signed by its own key instead of a secret (console: client > Token endpoint auth method; CLI: `idp oidc clients
   create --auth-method private_key_jwt --jwks-file keys.json` or `--jwks-uri https://...`). Give either its public

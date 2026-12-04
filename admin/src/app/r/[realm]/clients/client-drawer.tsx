@@ -399,7 +399,7 @@ export function ClientDrawer({
         )}
         {!isOidc && showAdvanced && (
           <fieldset disabled={locked}>
-            <SamlAdvanced draft={draft} set={set} />
+            <SamlAdvanced draft={draft} set={set} launchUrl={client?.saml?.idp_initiated_url} />
           </fieldset>
         )}
 
@@ -942,7 +942,7 @@ function SamlFields({
   );
 }
 
-function SamlAdvanced({ draft, set }: Readonly<{ draft: ClientDraft; set: SetFn }>) {
+function SamlAdvanced({ draft, set, launchUrl }: Readonly<{ draft: ClientDraft; set: SetFn; launchUrl?: string }>) {
   const { t } = useT();
   return (
     <div className="space-y-4 rounded-lg border border-border p-4">
@@ -962,6 +962,27 @@ function SamlAdvanced({ draft, set }: Readonly<{ draft: ClientDraft; set: SetFn 
       <Field label={t("clients.saml.relay_state", "Default RelayState")} htmlFor="c-relay" optional>
         <Input id="c-relay" value={draft.relayState} onChange={(e) => set("relayState", e.target.value)} />
       </Field>
+      <CheckboxField
+        id="c-idp-init"
+        label={t("clients.saml.idp_initiated", "Open from the application portal")}
+        hint={t(
+          "clients.saml.idp_initiated_hint",
+          "IdP-initiated sign-in: the users allowed to use it open it from their account, without an AuthnRequest. The response goes to the default ACS with the default RelayState. Turn on only if the service provider accepts unsolicited responses.",
+        )}
+        checked={draft.idpInitiated}
+        onCheckedChange={(v) => set("idpInitiated", v === true)}
+      />
+      {draft.idpInitiated && launchUrl && (
+        <Field
+          label={t("clients.saml.idp_initiated_url", "Launch URL")}
+          hint={t(
+            "clients.saml.idp_initiated_url_hint",
+            "For a portal outside this server. A RelayState parameter may name a page of the application (same origin as its ACS or default RelayState).",
+          )}
+        >
+          <CopyField value={launchUrl} />
+        </Field>
+      )}
       <Field
         label={t("clients.saml.encryption_cert", "Encryption certificate (PEM)")}
         htmlFor="c-enc-cert"

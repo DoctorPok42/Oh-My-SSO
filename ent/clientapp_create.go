@@ -482,6 +482,20 @@ func (_c *ClientAppCreate) SetNillableDefaultRelayState(v *string) *ClientAppCre
 	return _c
 }
 
+// SetIdpInitiatedSSO sets the "idp_initiated_sso" field.
+func (_c *ClientAppCreate) SetIdpInitiatedSSO(v bool) *ClientAppCreate {
+	_c.mutation.SetIdpInitiatedSSO(v)
+	return _c
+}
+
+// SetNillableIdpInitiatedSSO sets the "idp_initiated_sso" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableIdpInitiatedSSO(v *bool) *ClientAppCreate {
+	if v != nil {
+		_c.SetIdpInitiatedSSO(*v)
+	}
+	return _c
+}
+
 // SetAttributeMappings sets the "attribute_mappings" field.
 func (_c *ClientAppCreate) SetAttributeMappings(v map[string]interface{}) *ClientAppCreate {
 	_c.mutation.SetAttributeMappings(v)
@@ -825,6 +839,10 @@ func (_c *ClientAppCreate) defaults() {
 		v := clientapp.DefaultWantResponseSigned
 		_c.mutation.SetWantResponseSigned(v)
 	}
+	if _, ok := _c.mutation.IdpInitiatedSSO(); !ok {
+		v := clientapp.DefaultIdpInitiatedSSO
+		_c.mutation.SetIdpInitiatedSSO(v)
+	}
 	if _, ok := _c.mutation.RequireConsent(); !ok {
 		v := clientapp.DefaultRequireConsent
 		_c.mutation.SetRequireConsent(v)
@@ -901,6 +919,9 @@ func (_c *ClientAppCreate) check() error {
 	}
 	if _, ok := _c.mutation.WantResponseSigned(); !ok {
 		return &ValidationError{Name: "want_response_signed", err: errors.New(`ent: missing required field "ClientApp.want_response_signed"`)}
+	}
+	if _, ok := _c.mutation.IdpInitiatedSSO(); !ok {
+		return &ValidationError{Name: "idp_initiated_sso", err: errors.New(`ent: missing required field "ClientApp.idp_initiated_sso"`)}
 	}
 	if _, ok := _c.mutation.RequireConsent(); !ok {
 		return &ValidationError{Name: "require_consent", err: errors.New(`ent: missing required field "ClientApp.require_consent"`)}
@@ -1111,6 +1132,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DefaultRelayState(); ok {
 		_spec.SetField(clientapp.FieldDefaultRelayState, field.TypeString, value)
 		_node.DefaultRelayState = value
+	}
+	if value, ok := _c.mutation.IdpInitiatedSSO(); ok {
+		_spec.SetField(clientapp.FieldIdpInitiatedSSO, field.TypeBool, value)
+		_node.IdpInitiatedSSO = value
 	}
 	if value, ok := _c.mutation.AttributeMappings(); ok {
 		_spec.SetField(clientapp.FieldAttributeMappings, field.TypeJSON, value)

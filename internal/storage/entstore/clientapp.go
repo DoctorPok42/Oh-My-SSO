@@ -273,6 +273,7 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		WantAssertionSigned:   e.WantAssertionSigned,
 		WantResponseSigned:    e.WantResponseSigned,
 		DefaultRelayState:     e.DefaultRelayState,
+		IdPInitiatedSSO:       e.IdpInitiatedSSO,
 
 		AttributeMappings: e.AttributeMappings,
 		RequireConsent:    e.RequireConsent,
@@ -301,6 +302,7 @@ func setSAMLFields(builder *ent.ClientAppUpdateOne, p repository.UpdateClientApp
 	builder = builder.SetNillableNameIDFormat(p.NameIDFormat)
 	builder = builder.SetNillableWantAssertionSigned(p.WantAssertionSigned)
 	builder = builder.SetNillableWantResponseSigned(p.WantResponseSigned)
+	builder = builder.SetNillableIdpInitiatedSSO(p.IdPInitiatedSSO)
 	return builder.SetNillableDefaultRelayState(p.DefaultRelayState)
 }
 

@@ -236,24 +236,28 @@ func init() {
 	clientappDescWantResponseSigned := clientappFields[37].Descriptor()
 	// clientapp.DefaultWantResponseSigned holds the default value on creation for the want_response_signed field.
 	clientapp.DefaultWantResponseSigned = clientappDescWantResponseSigned.Default.(bool)
+	// clientappDescIdpInitiatedSSO is the schema descriptor for idp_initiated_sso field.
+	clientappDescIdpInitiatedSSO := clientappFields[39].Descriptor()
+	// clientapp.DefaultIdpInitiatedSSO holds the default value on creation for the idp_initiated_sso field.
+	clientapp.DefaultIdpInitiatedSSO = clientappDescIdpInitiatedSSO.Default.(bool)
 	// clientappDescRequireConsent is the schema descriptor for require_consent field.
-	clientappDescRequireConsent := clientappFields[40].Descriptor()
+	clientappDescRequireConsent := clientappFields[41].Descriptor()
 	// clientapp.DefaultRequireConsent holds the default value on creation for the require_consent field.
 	clientapp.DefaultRequireConsent = clientappDescRequireConsent.Default.(bool)
 	// clientappDescSubjectType is the schema descriptor for subject_type field.
-	clientappDescSubjectType := clientappFields[42].Descriptor()
+	clientappDescSubjectType := clientappFields[43].Descriptor()
 	// clientapp.DefaultSubjectType holds the default value on creation for the subject_type field.
 	clientapp.DefaultSubjectType = schema.ClientAppSubjectType(clientappDescSubjectType.Default.(string))
 	// clientappDescSessionIdleMinutes is the schema descriptor for session_idle_minutes field.
-	clientappDescSessionIdleMinutes := clientappFields[44].Descriptor()
+	clientappDescSessionIdleMinutes := clientappFields[45].Descriptor()
 	// clientapp.SessionIdleMinutesValidator is a validator for the "session_idle_minutes" field. It is called by the builders before save.
 	clientapp.SessionIdleMinutesValidator = clientappDescSessionIdleMinutes.Validators[0].(func(int) error)
 	// clientappDescSessionMaxMinutes is the schema descriptor for session_max_minutes field.
-	clientappDescSessionMaxMinutes := clientappFields[45].Descriptor()
+	clientappDescSessionMaxMinutes := clientappFields[46].Descriptor()
 	// clientapp.SessionMaxMinutesValidator is a validator for the "session_max_minutes" field. It is called by the builders before save.
 	clientapp.SessionMaxMinutesValidator = clientappDescSessionMaxMinutes.Validators[0].(func(int) error)
 	// clientappDescMfaPolicy is the schema descriptor for mfa_policy field.
-	clientappDescMfaPolicy := clientappFields[46].Descriptor()
+	clientappDescMfaPolicy := clientappFields[47].Descriptor()
 	// clientapp.DefaultMfaPolicy holds the default value on creation for the mfa_policy field.
 	clientapp.DefaultMfaPolicy = schema.ClientAppMFAPolicy(clientappDescMfaPolicy.Default.(string))
 	// clientappDescID is the schema descriptor for id field.

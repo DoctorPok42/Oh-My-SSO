@@ -51,7 +51,7 @@ type pendingRequest struct {
 	RealmID     string    `json:"realm_id"`
 	ClientRef   string    `json:"client_ref"`
 	EntityID    string    `json:"entity_id"`
-	RequestID   string    `json:"request_id"` // AuthnRequest ID -> InResponseTo
+	RequestID   string    `json:"request_id"` // AuthnRequest ID -> InResponseTo; "": IdP-initiated
 	ACSURL      string    `json:"acs_url"`
 	RelayState  string    `json:"relay_state,omitempty"`
 	ForceAuthn  bool      `json:"force_authn,omitempty"`
@@ -126,7 +126,6 @@ func (a *Adapter) getJSON(ctx context.Context, key string, v any, take bool) err
 func (a *Adapter) firstUse(ctx context.Context, clientRef, kind, requestID string) (bool, error) {
 	return a.store.PutIfAbsent(ctx, replayKey(clientRef, kind, requestID), []byte{1}, replayTTL)
 }
-
 
 func (a *Adapter) bindBrowser(w http.ResponseWriter, r *http.Request, realm Realm) string {
 	v := browserCookieValue(r)

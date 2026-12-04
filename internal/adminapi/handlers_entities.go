@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -69,6 +70,7 @@ type clientJSON struct {
 	NameIDFormat          *string               `json:"name_id_format"`
 	WantResponseSigned    *bool                 `json:"want_response_signed"`
 	DefaultRelayState     *string               `json:"default_relay_state"`
+	IdPInitiatedSSO       *bool                 `json:"idp_initiated_sso"`      // unsolicited responses, portal
 	EncryptionCertificate *string               `json:"encryption_certificate"` // PEM; "": not encrypted
 	Pairwise              *bool                 `json:"pairwise"`               // POST only
 	Certificates          []certificateJSON     `json:"certificates"`           // POST only
@@ -93,7 +95,7 @@ func (c clientJSON) input() service.ClientInput {
 		RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
 		BackchannelLogoutURI:      c.BackchannelLogoutURI, FrontchannelLogoutURI: c.FrontchannelLogoutURI,
 		EntityID: c.EntityID, ACSURL: c.ACSURL, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
-		WantResponseSigned: c.WantResponseSigned, DefaultRelayState: c.DefaultRelayState, Pairwise: c.Pairwise,
+		WantResponseSigned: c.WantResponseSigned, DefaultRelayState: c.DefaultRelayState, IdPInitiatedSSO: c.IdPInitiatedSSO, Pairwise: c.Pairwise,
 		EncryptionCertificate: c.EncryptionCertificate, ACSEndpoints: c.ACSEndpoints,
 		AllowedRoleIDs: c.AllowedRoleIDs, AllowedGroupIDs: c.AllowedGroupIDs, RequireConsent: c.RequireConsent,
 		MFAPolicy: c.MFAPolicy, MFAMethods: c.MFAMethods,
@@ -158,7 +160,16 @@ func (s *Server) handleGetClient(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, v)
+	writeJSON(w, http.StatusOK, s.withLaunchURL(realmFrom(r), v))
+}
+
+// withLaunchURL adds the address that opens a SAML application with an
+// IdP-initiated sign-in, for a portal outside the account console.
+func (s *Server) withLaunchURL(realm *domain.Realm, v service.ClientView) service.ClientView {
+	if v.SAML != nil && v.SAML.IdPInitiatedSSO {
+		v.SAML.IdPInitiatedURL = trimSlash(s.cfg.PublicURL) + "/r/" + realm.Name + "/saml/idp-init?entity_id=" + url.QueryEscape(v.SAML.EntityID)
+	}
+	return v
 }
 
 func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
@@ -175,7 +186,7 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, v)
+	writeJSON(w, http.StatusOK, s.withLaunchURL(realmFrom(r), v))
 }
 
 func (s *Server) handleDeleteClient(w http.ResponseWriter, r *http.Request) {

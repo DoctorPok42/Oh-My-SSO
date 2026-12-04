@@ -94,9 +94,13 @@ type ClientSAMLView struct {
 	WantAssertionSigned bool                 `json:"want_assertion_signed"`
 	WantResponseSigned  bool                 `json:"want_response_signed"`
 	DefaultRelayState   string               `json:"default_relay_state"`
+	IdPInitiatedSSO     bool                 `json:"idp_initiated_sso"`
 	Certificates        []CertificateView    `json:"certificates"`
 	// PEM of the provider's encryption key; "": assertions not encrypted.
 	EncryptionCertificate string `json:"encryption_certificate"`
+	// IdPInitiatedURL opens the application (portals); set by the admin
+	// API, which knows the public URL. "": not allowed.
+	IdPInitiatedURL string `json:"idp_initiated_url,omitempty"`
 }
 
 // ScopeChoiceInput: a client scope to map, by id.
@@ -138,6 +142,7 @@ type ClientInput struct {
 	NameIDFormat          *string
 	WantResponseSigned    *bool
 	DefaultRelayState     *string
+	IdPInitiatedSSO       *bool
 	EncryptionCertificate *string                    // "": assertions not encrypted
 	Pairwise              *bool                      // create
 	Certificates          []domain.ClientCertificate // create
@@ -239,7 +244,7 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 	case domain.ClientAppProtocolSAML2:
 		v.SAML = &ClientSAMLView{EntityID: c.EntityID, ACSURL: c.ACSURL, ACSEndpoints: c.ACSEndpoints, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 			WantAssertionSigned: c.WantAssertionSigned, WantResponseSigned: c.WantResponseSigned,
-			DefaultRelayState: c.DefaultRelayState, Certificates: s.certificateViews(c),
+			DefaultRelayState: c.DefaultRelayState, IdPInitiatedSSO: c.IdPInitiatedSSO, Certificates: s.certificateViews(c),
 			EncryptionCertificate: c.EncryptionCertificate}
 	}
 	return v, nil
@@ -458,6 +463,9 @@ func newClientUpdate(in ClientInput) repository.UpdateClientAppParams {
 	upd := repository.UpdateClientAppParams{AccessTokenTTL: in.AccessTokenTTL, RefreshTokenTTL: in.RefreshTokenTTL, IDTokenTTL: in.IDTokenTTL,
 		RefreshTokenReuseInterval: in.RefreshTokenReuseInterval}
 	upd.DefaultRelayState = in.DefaultRelayState
+	if in.Protocol == domain.ClientAppProtocolSAML2 {
+		upd.IdPInitiatedSSO = in.IdPInitiatedSSO
+	}
 	if in.Active != nil && !*in.Active {
 		st := domain.ClientAppInactive
 		upd.Status = &st
@@ -693,11 +701,13 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		upd.ACSEndpoints = norm.ACSEndpoints
 		upd.WantResponseSigned = in.WantResponseSigned
 		upd.DefaultRelayState = in.DefaultRelayState
+		upd.IdPInitiatedSSO = in.IdPInitiatedSSO
 		for f, set := range map[string]bool{"entity_id": in.EntityID != nil, "acs_url": in.ACSURL != nil, "slo_url": in.SLOURL != nil,
 			"name_id_format": in.NameIDFormat != nil, "want_response_signed": in.WantResponseSigned != nil, "default_relay_state": in.DefaultRelayState != nil,
 			// Compared: the console sends it on every save.
 			"encryption_certificate": in.EncryptionCertificate != nil && norm.EncryptionCertificate != app.EncryptionCertificate,
-			"acs_endpoints":          in.ACSEndpoints != nil && !slices.Equal(norm.ACSEndpoints, app.ACSEndpoints)} {
+			"acs_endpoints":          in.ACSEndpoints != nil && !slices.Equal(norm.ACSEndpoints, app.ACSEndpoints),
+			"idp_initiated_sso":      in.IdPInitiatedSSO != nil && *in.IdPInitiatedSSO != app.IdPInitiatedSSO} {
 			if set {
 				changed = append(changed, f)
 			}

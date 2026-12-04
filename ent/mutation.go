@@ -3577,6 +3577,7 @@ type ClientAppMutation struct {
 	want_assertion_signed           *bool
 	want_response_signed            *bool
 	default_relay_state             *string
+	idp_initiated_sso               *bool
 	attribute_mappings              *map[string]interface{}
 	require_consent                 *bool
 	metadata_url                    *string
@@ -5600,6 +5601,42 @@ func (m *ClientAppMutation) ResetDefaultRelayState() {
 	delete(m.clearedFields, clientapp.FieldDefaultRelayState)
 }
 
+// SetIdpInitiatedSSO sets the "idp_initiated_sso" field.
+func (m *ClientAppMutation) SetIdpInitiatedSSO(b bool) {
+	m.idp_initiated_sso = &b
+}
+
+// IdpInitiatedSSO returns the value of the "idp_initiated_sso" field in the mutation.
+func (m *ClientAppMutation) IdpInitiatedSSO() (r bool, exists bool) {
+	v := m.idp_initiated_sso
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdpInitiatedSSO returns the old "idp_initiated_sso" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldIdpInitiatedSSO(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdpInitiatedSSO is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdpInitiatedSSO requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdpInitiatedSSO: %w", err)
+	}
+	return oldValue.IdpInitiatedSSO, nil
+}
+
+// ResetIdpInitiatedSSO resets all changes to the "idp_initiated_sso" field.
+func (m *ClientAppMutation) ResetIdpInitiatedSSO() {
+	m.idp_initiated_sso = nil
+}
+
 // SetAttributeMappings sets the "attribute_mappings" field.
 func (m *ClientAppMutation) SetAttributeMappings(value map[string]interface{}) {
 	m.attribute_mappings = &value
@@ -6607,7 +6644,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 47)
+	fields := make([]string, 0, 48)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6722,6 +6759,9 @@ func (m *ClientAppMutation) Fields() []string {
 	if m.default_relay_state != nil {
 		fields = append(fields, clientapp.FieldDefaultRelayState)
 	}
+	if m.idp_initiated_sso != nil {
+		fields = append(fields, clientapp.FieldIdpInitiatedSSO)
+	}
 	if m.attribute_mappings != nil {
 		fields = append(fields, clientapp.FieldAttributeMappings)
 	}
@@ -6833,6 +6873,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.WantResponseSigned()
 	case clientapp.FieldDefaultRelayState:
 		return m.DefaultRelayState()
+	case clientapp.FieldIdpInitiatedSSO:
+		return m.IdpInitiatedSSO()
 	case clientapp.FieldAttributeMappings:
 		return m.AttributeMappings()
 	case clientapp.FieldRequireConsent:
@@ -6936,6 +6978,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldWantResponseSigned(ctx)
 	case clientapp.FieldDefaultRelayState:
 		return m.OldDefaultRelayState(ctx)
+	case clientapp.FieldIdpInitiatedSSO:
+		return m.OldIdpInitiatedSSO(ctx)
 	case clientapp.FieldAttributeMappings:
 		return m.OldAttributeMappings(ctx)
 	case clientapp.FieldRequireConsent:
@@ -7228,6 +7272,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDefaultRelayState(v)
+		return nil
+	case clientapp.FieldIdpInitiatedSSO:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdpInitiatedSSO(v)
 		return nil
 	case clientapp.FieldAttributeMappings:
 		v, ok := value.(map[string]interface{})
@@ -7712,6 +7763,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldDefaultRelayState:
 		m.ResetDefaultRelayState()
+		return nil
+	case clientapp.FieldIdpInitiatedSSO:
+		m.ResetIdpInitiatedSSO()
 		return nil
 	case clientapp.FieldAttributeMappings:
 		m.ResetAttributeMappings()

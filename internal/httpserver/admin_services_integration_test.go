@@ -422,11 +422,12 @@ func TestAdminService_Integration(t *testing.T) {
 			EntityID: ptr("https://wiki.example.test/saml"), ACSURL: ptr("https://wiki.example.test/acs"),
 			SLOURL: ptr("https://wiki.example.test/slo"), NameIDFormat: ptr("email"), WantResponseSigned: ptr(true),
 			DefaultRelayState: ptr("/home"), Certificates: []domain.ClientCertificate{{PEM: cert}},
-			ClientScopes: &[]service.ScopeChoiceInput{{ID: scopeID}},
+			ClientScopes: &[]service.ScopeChoiceInput{{ID: scopeID}}, IdPInitiatedSSO: ptr(true),
 		})
 		require.NoError(t, err)
 		samlID = saml.Client.ID
 		require.NotNil(t, saml.Client.SAML)
+		require.True(t, saml.Client.SAML.IdPInitiatedSSO, "in the portal from its creation")
 		require.Len(t, saml.Client.SAML.Certificates, 1)
 		_, err = svc.CreateClient(ctx, root, demo, service.ClientInput{Protocol: domain.ClientAppProtocolSAML2, Name: ptr("Dup"),
 			EntityID: ptr("https://wiki.example.test/saml"), ACSURL: ptr("https://wiki.example.test/acs")})
@@ -526,6 +527,18 @@ func TestAdminService_Integration(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.Equal(t, "https://wiki2.example.test/saml", su.SAML.EntityID)
+		require.True(t, su.SAML.IdPInitiatedSSO, "unchanged when not sent")
+		su, err = svc.UpdateClient(ctx, root, demo, samlID, service.ClientInput{IdPInitiatedSSO: ptr(false)})
+		require.NoError(t, err)
+		require.False(t, su.SAML.IdPInitiatedSSO, "taken out of the portal")
+		// The audit names it only when its value changes (the console sends it on every save).
+		_, err = svc.UpdateClient(ctx, root, demo, samlID, service.ClientInput{IdPInitiatedSSO: ptr(false)})
+		require.NoError(t, err)
+		updates, _, err = svc.SearchAudit(ctx, demo, repository.AuditSearch{Action: audit.ClientUpdated, Page: repository.Page{Limit: 2}})
+		require.NoError(t, err)
+		require.Len(t, updates, 2)
+		require.NotContains(t, updates[0].Details["changed"], "idp_initiated_sso", "same value: not a change")
+		require.Contains(t, updates[1].Details["changed"], "idp_initiated_sso")
 		require.Empty(t, su.SAML.EncryptionCertificate)
 		require.NotNil(t, su.SAML.ACSEndpoints, "an empty list, not null, for the console")
 		require.Empty(t, su.SAML.ACSEndpoints)
