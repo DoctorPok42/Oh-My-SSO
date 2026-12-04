@@ -5,6 +5,26 @@
     <p class="page-description">{{t "account.apps.description" "Applications that can use your {org} account: the ones you approved, and the ones you are signed in to now." "org" .Org.Display}}</p>
   </div>
 </div>
+{{- if .Portal}}
+<section class="card" id="portal" aria-labelledby="portal-title">
+  <div class="card-header">
+    <h2 class="card-title" id="portal-title">{{t "account.portal.title" "Open an application"}}</h2>
+    <p class="card-description">{{t "account.portal.description" "Applications your organization opens for you: you are signed in to them with this account."}}</p>
+  </div>
+  <ul class="items">
+    {{- range .Portal}}
+    <li class="item">
+      <span class="app-initial" aria-hidden="true">{{.Initial}}</span>
+      <div class="item-main">
+        <strong class="item-title">{{.Name}}</strong>
+        {{- with .Host}}<span class="item-meta">{{.}}</span>{{end}}
+      </div>
+      <a class="btn btn-secondary btn-xs" href="{{.URL}}">{{t "account.portal.open_app" "Open {app}" "app" .Name}}</a>
+    </li>
+    {{- end}}
+  </ul>
+</section>
+{{- end}}
 {{template "apps-list" .}}
 {{end}}
 

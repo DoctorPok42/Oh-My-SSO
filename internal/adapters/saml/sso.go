@@ -19,7 +19,6 @@ import (
 	"sso.internal/sso/internal/core/domain"
 )
 
-
 const (
 	// clockSkew tolerated between our clock and the service provider's.
 	clockSkew = 90 * time.Second
@@ -113,6 +112,13 @@ func (a *Adapter) handleSSO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	a.startSignIn(w, r, realm, p)
+}
+
+// startSignIn keeps an accepted request, bound to this browser, and sends
+// the browser to the sign-in (handleLogin).
+func (a *Adapter) startSignIn(w http.ResponseWriter, r *http.Request, realm Realm, p *pendingRequest) {
+	ctx := r.Context()
 	p.BrowserHash = a.bindBrowser(w, r, realm)
 	if err := a.putJSON(ctx, pendingKey(p.ID), p, pendingTTL); err != nil {
 		a.logger.ErrorContext(ctx, "saml: store pending request", "error", err)

@@ -152,7 +152,8 @@ func (a *Adapter) handleLogin(w http.ResponseWriter, r *http.Request) {
 		a.renderMessage(w, r, http.StatusInternalServerError, msgBadRequest)
 		return
 	}
-	a.logger.InfoContext(ctx, "saml: assertion issued", "entity_id", app.EntityID, "session_id", sess.ID)
+	a.logger.InfoContext(ctx, "saml: assertion issued", "entity_id", app.EntityID, "session_id", sess.ID,
+		"idp_initiated", p.RequestID == "")
 	a.postToACS(w, r, &p, out)
 }
 

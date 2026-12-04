@@ -432,6 +432,11 @@ func TestSAML_LimitedPerAddress(t *testing.T) {
 	// Metadata and assets: not limited. Another address: its own count.
 	require.Equal(t, http.StatusOK, callSAML(s, "/saml/metadata", "203.0.113.1").Code)
 	require.Equal(t, http.StatusOK, callSAML(s, "/saml/slo", "198.51.100.7").Code)
+
+	// The portal's links (IdP-initiated sign-in) too.
+	require.Equal(t, http.StatusOK, callSAML(s, "/saml/idp-init", "192.0.2.9").Code)
+	require.Equal(t, http.StatusOK, callSAML(s, "/saml/idp-init", "192.0.2.9").Code)
+	require.Equal(t, http.StatusTooManyRequests, callSAML(s, "/saml/idp-init", "192.0.2.9").Code)
 }
 
 // The real page: HTML, translated, 429.

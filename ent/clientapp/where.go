@@ -225,6 +225,11 @@ func DefaultRelayState(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldDefaultRelayState, v))
 }
 
+// IdpInitiatedSSO applies equality check predicate on the "idp_initiated_sso" field. It's identical to IdpInitiatedSSOEQ.
+func IdpInitiatedSSO(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldIdpInitiatedSSO, v))
+}
+
 // RequireConsent applies equality check predicate on the "require_consent" field. It's identical to RequireConsentEQ.
 func RequireConsent(v bool) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldRequireConsent, v))
@@ -2251,6 +2256,16 @@ func DefaultRelayStateEqualFold(v string) predicate.ClientApp {
 // DefaultRelayStateContainsFold applies the ContainsFold predicate on the "default_relay_state" field.
 func DefaultRelayStateContainsFold(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldContainsFold(FieldDefaultRelayState, v))
+}
+
+// IdpInitiatedSSOEQ applies the EQ predicate on the "idp_initiated_sso" field.
+func IdpInitiatedSSOEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldIdpInitiatedSSO, v))
+}
+
+// IdpInitiatedSSONEQ applies the NEQ predicate on the "idp_initiated_sso" field.
+func IdpInitiatedSSONEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldIdpInitiatedSSO, v))
 }
 
 // AttributeMappingsIsNil applies the IsNil predicate on the "attribute_mappings" field.

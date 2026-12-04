@@ -526,6 +526,56 @@ func TestAccount_Apps(t *testing.T) {
 	require.Equal(t, "wiki.example.test", apps[1].Host)
 }
 
+func TestAccount_PortalApps(t *testing.T) {
+	ctx := context.Background()
+	staff := domain.AccessSource{Kind: domain.AccessSourceRole, ID: "r-staff", RealmID: acctRealm, Name: "staff", Active: true}
+	access := &fakeAccessRepo{
+		users: map[string]*domain.UserAccess{
+			"u-dana": {UserID: "u-dana", RealmID: acctRealm, Status: domain.UserActive, Roles: []domain.AccessSource{staff}},
+			"u-eve":  {UserID: "u-eve", RealmID: acctRealm, Status: domain.UserActive},
+		},
+		clients: map[string]*domain.ClientAccessPolicy{},
+	}
+	f := newAcctFixture(t, func(_ *acctFixture, d *service.AccountDeps) { d.RBAC = service.NewRBACService(access, &fakeAuditRepo{}) })
+	add := func(id, name string, edit func(*domain.ClientApp)) {
+		c := &domain.ClientApp{ID: id, RealmID: acctRealm, Name: name, Protocol: domain.ClientAppProtocolSAML2, Status: domain.ClientAppActive,
+			EntityID: "https://" + id + ".example.test/metadata", ACSURL: "https://" + id + ".example.test/acs", IdPInitiatedSSO: true}
+		if edit != nil {
+			edit(c)
+		}
+		f.clients.byID[id] = c
+		access.clients[id] = &domain.ClientAccessPolicy{ClientRef: id, RealmID: c.RealmID, Status: c.Status, RoleIDs: []string{"r-staff"}}
+	}
+	add("hr", "hr portal", nil)
+	add("crm", "CRM", nil)
+	add("locked", "Locked", nil)
+	access.clients["locked"].RoleIDs = nil // Dana has no role for it
+	add("off", "Off", func(c *domain.ClientApp) { c.Status = domain.ClientAppInactive })
+	add("gone", "Gone", func(c *domain.ClientApp) { c.DeletedAt = f.clock.Now() })
+	add("hidden", "Hidden", func(c *domain.ClientApp) { c.IdPInitiatedSSO = false })
+	add("oidc", "OIDC", func(c *domain.ClientApp) { c.Protocol = domain.ClientAppProtocolOIDC })
+	add("foreign", "Foreign", func(c *domain.ClientApp) { c.RealmID = "realm-other" })
+
+	apps, err := f.svc.PortalApps(ctx, f.users.get(f.user.ID))
+	require.NoError(t, err)
+	require.Equal(t, []service.PortalApp{
+		{Name: "CRM", Host: "crm.example.test", EntityID: "https://crm.example.test/metadata"},
+		{Name: "hr portal", Host: "hr.example.test", EntityID: "https://hr.example.test/metadata"},
+	}, apps, "only the SAML applications of the portal the user may use, by name")
+
+	apps, err = f.svc.PortalApps(ctx, f.users.get(f.other.ID))
+	require.NoError(t, err)
+	require.Empty(t, apps, "no role, no application")
+
+	apps, err = newAcctFixture(t).svc.PortalApps(ctx, f.users.get(f.user.ID))
+	require.NoError(t, err)
+	require.Empty(t, apps, "without RBAC, nothing")
+
+	access.err = errors.New("database down")
+	_, err = f.svc.PortalApps(ctx, f.users.get(f.user.ID))
+	require.Error(t, err, "an access check that fails hides nothing silently")
+}
+
 func TestAccount_RevokeApp(t *testing.T) {
 	f := newAcctFixture(t)
 	ctx := context.Background()

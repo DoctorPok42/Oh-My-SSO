@@ -454,3 +454,23 @@ func TestCheckAuthnRequestACS(t *testing.T) {
 		require.Equal(t, app.ACSURL, got)
 	})
 }
+
+func TestRelayStateFor(t *testing.T) {
+	app := &domain.ClientApp{ACSURL: "https://sp.example.test/saml/acs", DefaultRelayState: "https://app.example.test/home"}
+	for _, ok := range []string{"/reports?y=1", "https://sp.example.test/x", "HTTPS://SP.example.test/x", "https://app.example.test/deep"} {
+		got, err := relayStateFor(ok, app)
+		require.NoError(t, err, ok)
+		require.Equal(t, ok, got)
+	}
+	got, err := relayStateFor("", app)
+	require.NoError(t, err)
+	require.Equal(t, "https://app.example.test/home", got, "none asked: the default")
+	for _, bad := range []string{"https://evil.example.test/", "//evil.example.test", `/\evil.example.test`, "http://sp.example.test/",
+		"https://sp.example.test:444/", "https://sp.example.test@evil.example.test/", "javascript:alert(1)", "/a\r\nb", "opaque-token",
+		"/" + strings.Repeat("a", maxRelayState)} {
+		_, err := relayStateFor(bad, app)
+		require.ErrorIs(t, err, errInvalidRequest, bad)
+	}
+	_, err = relayStateFor("https://app.example.test/x", &domain.ClientApp{ACSURL: app.ACSURL, DefaultRelayState: "/home"})
+	require.Error(t, err, "a relative default RelayState allows no other origin")
+}

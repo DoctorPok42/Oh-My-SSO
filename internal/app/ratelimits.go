@@ -20,7 +20,7 @@ import (
 //	                                               client (on /userinfo: no live access token)
 //	RATE_LIMIT_OIDC_CLIENT_FAILURES_PER_IP=10/15m  failed authentications of one client_id
 //	                                               from one address
-//	RATE_LIMIT_SAML_PER_IP=300/1m                  /saml/sso, /login, /consent, /slo: requests
+//	RATE_LIMIT_SAML_PER_IP=300/1m                  /saml/sso, /idp-init, /login, /consent, /slo
 //	                                               per address
 //	RATE_LIMIT_LOGIN_FAILURES_PER_IP=20/15m        failed sign-ins (password or passkey) from
 //	                                               one address

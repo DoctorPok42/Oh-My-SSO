@@ -156,6 +156,10 @@ export type Client = ClientSummary & {
     want_assertion_signed: boolean;
     want_response_signed: boolean;
     default_relay_state: string;
+    /** The IdP may sign users in without an AuthnRequest: the portal lists it. */
+    idp_initiated_sso: boolean;
+    /** Opens the application (portals); absent when idp_initiated_sso is off. */
+    idp_initiated_url?: string;
     certificates: Certificate[];
     /** PEM of the provider's encryption key; "": assertions not encrypted. */
     encryption_certificate: string;
@@ -195,6 +199,7 @@ export type ClientBody = {
   name_id_format?: string;
   want_response_signed?: boolean;
   default_relay_state?: string;
+  idp_initiated_sso?: boolean;
   encryption_certificate?: string;
   pairwise?: boolean;
   certificates?: { pem: string; not_before: string | null; not_after: string | null }[];

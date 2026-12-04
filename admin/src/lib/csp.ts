@@ -15,7 +15,8 @@ export function buildCsp(opts: { nonce: string; idpOrigin: string; dev: boolean;
     // toast library and the top bar's <style> (nextjs-toploader). CSS cannot
     // run code; the risk accepted is small.
     ["style-src", "'self'", "'unsafe-inline'"],
-    ["img-src", "'self'", "data:", "blob:"],
+    // https: the realm's mail header image (any https host) is previewed in Settings.
+    ["img-src", "'self'", "data:", "blob:", "https:"],
     ["font-src", "'self'"],
     ["connect-src", "'self'", ...(dev ? ["ws:"] : [])],
     // Sign-out is a form POST that ends with a redirect to the IdP:

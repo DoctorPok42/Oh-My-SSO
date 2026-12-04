@@ -212,6 +212,16 @@ func (f *fakeClientAppRepo) GetByID(_ context.Context, id string) (*domain.Clien
 	return nil, repository.ErrNotFound
 }
 
+func (f *fakeClientAppRepo) ListByRealm(_ context.Context, realmID string) ([]*domain.ClientApp, error) {
+	var out []*domain.ClientApp
+	for _, c := range f.byID {
+		if c.RealmID == realmID {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
 type fakeTokenRepo struct {
 	repository.TokenRepository
 	mu          sync.Mutex

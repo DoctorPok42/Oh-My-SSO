@@ -40,6 +40,7 @@ export type ClientDraft = {
   nameIdFormat: string;
   wantResponseSigned: boolean;
   relayState: string;
+  idpInitiated: boolean;
   certificatePem: string;
   encryptionCertificate: string;
   // both
@@ -91,6 +92,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     nameIdFormat: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
     wantResponseSigned: true,
     relayState: "",
+    idpInitiated: false,
     certificatePem: "",
     encryptionCertificate: "",
     requireConsent: false,
@@ -134,6 +136,7 @@ export function draftFromClient(c: Client): ClientDraft {
     nameIdFormat: c.saml?.name_id_format || d.nameIdFormat,
     wantResponseSigned: c.saml?.want_response_signed ?? true,
     relayState: c.saml?.default_relay_state ?? "",
+    idpInitiated: c.saml?.idp_initiated_sso ?? false,
     encryptionCertificate: c.saml?.encryption_certificate ?? "",
     requireConsent: c.require_consent,
     mfaPolicy: c.mfa_policy === "required" ? "required" : "inherit",
@@ -202,6 +205,7 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       name_id_format: d.nameIdFormat,
       want_response_signed: d.wantResponseSigned,
       default_relay_state: d.relayState.trim(),
+      idp_initiated_sso: d.idpInitiated,
       encryption_certificate: d.encryptionCertificate.trim(),
     } satisfies ClientBody);
   }

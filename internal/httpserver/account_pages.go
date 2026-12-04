@@ -5,6 +5,7 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"unicode"
@@ -733,6 +734,18 @@ func (s *Server) handleAccountApps(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.accountFailure(w, r, err)
 		return
+	}
+	// The portal: only on the full page (a revoke redraws the list alone).
+	if s.saml != nil { // it opens applications with SAML
+		portal, err := s.account.PortalApps(r.Context(), a.user)
+		if err != nil {
+			s.accountFailure(w, r, err)
+			return
+		}
+		for _, p := range portal {
+			page.Portal = append(page.Portal, accountui.PortalRow{Name: p.Name, Initial: string([]rune(initialsOf(p.Name))[0]), Host: p.Host,
+				URL: "/r/" + url.PathEscape(a.realm.Name) + "/saml/idp-init?entity_id=" + url.QueryEscape(p.EntityID)})
+		}
 	}
 	s.accountPages.RenderPage(w, r, http.StatusOK, accountui.PageApps, page)
 }

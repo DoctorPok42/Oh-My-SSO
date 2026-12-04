@@ -96,6 +96,8 @@ type ClientApp struct {
 	WantResponseSigned bool `json:"want_response_signed,omitempty"`
 	// DefaultRelayState holds the value of the "default_relay_state" field.
 	DefaultRelayState string `json:"default_relay_state,omitempty"`
+	// IdpInitiatedSSO holds the value of the "idp_initiated_sso" field.
+	IdpInitiatedSSO bool `json:"idp_initiated_sso,omitempty"`
 	// AttributeMappings holds the value of the "attribute_mappings" field.
 	AttributeMappings map[string]interface{} `json:"attribute_mappings,omitempty"`
 	// RequireConsent holds the value of the "require_consent" field.
@@ -246,7 +248,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldWebOrigins, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldAcsEndpoints, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
 			values[i] = new([]byte)
-		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldRequireConsent:
+		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldIdpInitiatedSSO, clientapp.FieldRequireConsent:
 			values[i] = new(sql.NullBool)
 		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldRefreshTokenReuseInterval, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
 			values[i] = new(sql.NullInt64)
@@ -517,6 +519,12 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DefaultRelayState = value.String
 			}
+		case clientapp.FieldIdpInitiatedSSO:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field idp_initiated_sso", values[i])
+			} else if value.Valid {
+				_m.IdpInitiatedSSO = value.Bool
+			}
 		case clientapp.FieldAttributeMappings:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field attribute_mappings", values[i])
@@ -776,6 +784,9 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_relay_state=")
 	builder.WriteString(_m.DefaultRelayState)
+	builder.WriteString(", ")
+	builder.WriteString("idp_initiated_sso=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IdpInitiatedSSO))
 	builder.WriteString(", ")
 	builder.WriteString("attribute_mappings=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AttributeMappings))

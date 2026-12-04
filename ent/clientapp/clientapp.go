@@ -91,6 +91,8 @@ const (
 	FieldWantResponseSigned = "want_response_signed"
 	// FieldDefaultRelayState holds the string denoting the default_relay_state field in the database.
 	FieldDefaultRelayState = "default_relay_state"
+	// FieldIdpInitiatedSSO holds the string denoting the idp_initiated_sso field in the database.
+	FieldIdpInitiatedSSO = "idp_initiated_sso"
 	// FieldAttributeMappings holds the string denoting the attribute_mappings field in the database.
 	FieldAttributeMappings = "attribute_mappings"
 	// FieldRequireConsent holds the string denoting the require_consent field in the database.
@@ -236,6 +238,7 @@ var Columns = []string{
 	FieldWantAssertionSigned,
 	FieldWantResponseSigned,
 	FieldDefaultRelayState,
+	FieldIdpInitiatedSSO,
 	FieldAttributeMappings,
 	FieldRequireConsent,
 	FieldMetadataURL,
@@ -303,6 +306,8 @@ var (
 	DefaultWantAssertionSigned bool
 	// DefaultWantResponseSigned holds the default value on creation for the "want_response_signed" field.
 	DefaultWantResponseSigned bool
+	// DefaultIdpInitiatedSSO holds the default value on creation for the "idp_initiated_sso" field.
+	DefaultIdpInitiatedSSO bool
 	// DefaultRequireConsent holds the default value on creation for the "require_consent" field.
 	DefaultRequireConsent bool
 	// DefaultSubjectType holds the default value on creation for the "subject_type" field.
@@ -480,6 +485,11 @@ func ByWantResponseSigned(opts ...sql.OrderTermOption) OrderOption {
 // ByDefaultRelayState orders the results by the default_relay_state field.
 func ByDefaultRelayState(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDefaultRelayState, opts...).ToFunc()
+}
+
+// ByIdpInitiatedSSO orders the results by the idp_initiated_sso field.
+func ByIdpInitiatedSSO(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdpInitiatedSSO, opts...).ToFunc()
 }
 
 // ByRequireConsent orders the results by the require_consent field.

@@ -54,7 +54,7 @@ type ProtocolLimits struct {
 	// alone is never refused by it. There is no limit per client_id alone:
 	// the client_id is public, anyone could lock its application out.
 	ClientFailuresPerIP RateRule
-	// SAMLPerIP: every request to /saml/sso, /login, /consent and /slo from
+	// SAMLPerIP: every request to /saml/sso, /idp-init, /login, /consent and /slo from
 	// one address: each one parses XML, most check a signature. A sign-in
 	// takes three of them.
 	SAMLPerIP RateRule

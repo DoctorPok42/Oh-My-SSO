@@ -324,9 +324,18 @@ type AppRow struct {
 	SignedIn  bool
 }
 
+// PortalRow is an application the user can open from the portal.
+type PortalRow struct {
+	Name    string
+	Initial string
+	Host    string
+	URL     string // starts the sign-in to it (IdP-initiated)
+}
+
 type AppsPage struct {
 	Layout
-	Apps []AppRow
+	Portal []PortalRow
+	Apps   []AppRow
 }
 
 // SignInRow is one sign-in attempt of the "History" page.

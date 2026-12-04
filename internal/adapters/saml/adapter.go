@@ -13,8 +13,8 @@ import (
 
 	"sso.internal/sso/internal/adapters/loginui"
 	"sso.internal/sso/internal/core"
-	"sso.internal/sso/internal/i18n"
 	"sso.internal/sso/internal/core/domain"
+	"sso.internal/sso/internal/i18n"
 	"sso.internal/sso/internal/oidcstore"
 	"sso.internal/sso/internal/ssocookie"
 )
@@ -40,7 +40,7 @@ type Config struct {
 	// AccountConsole links to the Security page of the account console
 	// (/r/{realm}/account/security) when a factor must be enrolled first.
 	AccountConsole bool
-	PasswordReset bool
+	PasswordReset  bool
 	// I18n: the languages of the pages (nil: the embedded ones).
 	I18n *i18n.Bundle
 	// Now is the clock (tests). nil: time.Now.
@@ -102,6 +102,7 @@ func (a *Adapter) routes() http.Handler {
 	r.Get("/saml/metadata", a.handleMetadata)
 	r.Get("/saml/sso", a.handleSSO)
 	r.Post("/saml/sso", a.handleSSO)
+	r.Get("/saml/idp-init", a.handleIdPInit)
 	r.Get("/saml/login", a.handleLogin)
 	r.Post("/saml/consent", a.handleConsent)
 	r.Get("/saml/slo", a.handleSLO)
@@ -112,7 +113,6 @@ func (a *Adapter) routes() http.Handler {
 	})
 	return r
 }
-
 
 func (a *Adapter) realmBase(realm Realm) string {
 	return a.base + "/r/" + url.PathEscape(realm.Name) + "/saml"
@@ -144,7 +144,6 @@ func checkPublicURL(raw string, allowHTTP bool) (string, error) {
 	}
 	return u.String(), nil
 }
-
 
 // Realm is what the adapter needs to know about the realm of a request. The
 // HTTP server resolves it from /r/{realm} and puts it in the context with
@@ -189,7 +188,6 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-
 type message = loginui.Message
 
 // The messages are translated when shown (package i18n). The ones shared
@@ -209,6 +207,8 @@ var (
 		Text: i18n.M("saml.message.logout_refused.text", "The application sent a sign-out request that this server cannot accept. Its administrator can find the reason in the server logs.")}
 	msgLogoutExpired = message{Title: i18n.M("message.logout_expired.title", "This sign-out has expired"),
 		Text: i18n.M("saml.message.logout_expired.text", "You are signed out of this server. Some applications may still have you signed in: sign out of them directly.")}
+	msgIdPInitStopped = message{Title: i18n.M("saml.message.idp_init_stopped.title", "The application was not opened"),
+		Text: i18n.M("saml.message.idp_init_stopped.text", "You were not signed in to this application. If you did not cancel, its administrator can find the reason in the server logs.")}
 	msgNoKey = message{Title: i18n.M("saml.message.no_key.title", "Single sign-on is not ready"),
 		Text: i18n.M("saml.message.no_key.text", "This server has no SAML signing key yet. Its administrator must create one.")}
 )
