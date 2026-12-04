@@ -3581,6 +3581,11 @@ type ClientAppMutation struct {
 	attribute_mappings              *map[string]interface{}
 	require_consent                 *bool
 	metadata_url                    *string
+	metadata_auto_apply             *bool
+	metadata_checked_at             *time.Time
+	metadata_refreshed_at           *time.Time
+	metadata_error                  *string
+	metadata_pending                *string
 	subject_type                    *schema.ClientAppSubjectType
 	sector_identifier               *string
 	session_idle_minutes            *int
@@ -5771,6 +5776,238 @@ func (m *ClientAppMutation) ResetMetadataURL() {
 	delete(m.clearedFields, clientapp.FieldMetadataURL)
 }
 
+// SetMetadataAutoApply sets the "metadata_auto_apply" field.
+func (m *ClientAppMutation) SetMetadataAutoApply(b bool) {
+	m.metadata_auto_apply = &b
+}
+
+// MetadataAutoApply returns the value of the "metadata_auto_apply" field in the mutation.
+func (m *ClientAppMutation) MetadataAutoApply() (r bool, exists bool) {
+	v := m.metadata_auto_apply
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadataAutoApply returns the old "metadata_auto_apply" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldMetadataAutoApply(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadataAutoApply is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadataAutoApply requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadataAutoApply: %w", err)
+	}
+	return oldValue.MetadataAutoApply, nil
+}
+
+// ResetMetadataAutoApply resets all changes to the "metadata_auto_apply" field.
+func (m *ClientAppMutation) ResetMetadataAutoApply() {
+	m.metadata_auto_apply = nil
+}
+
+// SetMetadataCheckedAt sets the "metadata_checked_at" field.
+func (m *ClientAppMutation) SetMetadataCheckedAt(t time.Time) {
+	m.metadata_checked_at = &t
+}
+
+// MetadataCheckedAt returns the value of the "metadata_checked_at" field in the mutation.
+func (m *ClientAppMutation) MetadataCheckedAt() (r time.Time, exists bool) {
+	v := m.metadata_checked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadataCheckedAt returns the old "metadata_checked_at" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldMetadataCheckedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadataCheckedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadataCheckedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadataCheckedAt: %w", err)
+	}
+	return oldValue.MetadataCheckedAt, nil
+}
+
+// ClearMetadataCheckedAt clears the value of the "metadata_checked_at" field.
+func (m *ClientAppMutation) ClearMetadataCheckedAt() {
+	m.metadata_checked_at = nil
+	m.clearedFields[clientapp.FieldMetadataCheckedAt] = struct{}{}
+}
+
+// MetadataCheckedAtCleared returns if the "metadata_checked_at" field was cleared in this mutation.
+func (m *ClientAppMutation) MetadataCheckedAtCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldMetadataCheckedAt]
+	return ok
+}
+
+// ResetMetadataCheckedAt resets all changes to the "metadata_checked_at" field.
+func (m *ClientAppMutation) ResetMetadataCheckedAt() {
+	m.metadata_checked_at = nil
+	delete(m.clearedFields, clientapp.FieldMetadataCheckedAt)
+}
+
+// SetMetadataRefreshedAt sets the "metadata_refreshed_at" field.
+func (m *ClientAppMutation) SetMetadataRefreshedAt(t time.Time) {
+	m.metadata_refreshed_at = &t
+}
+
+// MetadataRefreshedAt returns the value of the "metadata_refreshed_at" field in the mutation.
+func (m *ClientAppMutation) MetadataRefreshedAt() (r time.Time, exists bool) {
+	v := m.metadata_refreshed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadataRefreshedAt returns the old "metadata_refreshed_at" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldMetadataRefreshedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadataRefreshedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadataRefreshedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadataRefreshedAt: %w", err)
+	}
+	return oldValue.MetadataRefreshedAt, nil
+}
+
+// ClearMetadataRefreshedAt clears the value of the "metadata_refreshed_at" field.
+func (m *ClientAppMutation) ClearMetadataRefreshedAt() {
+	m.metadata_refreshed_at = nil
+	m.clearedFields[clientapp.FieldMetadataRefreshedAt] = struct{}{}
+}
+
+// MetadataRefreshedAtCleared returns if the "metadata_refreshed_at" field was cleared in this mutation.
+func (m *ClientAppMutation) MetadataRefreshedAtCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldMetadataRefreshedAt]
+	return ok
+}
+
+// ResetMetadataRefreshedAt resets all changes to the "metadata_refreshed_at" field.
+func (m *ClientAppMutation) ResetMetadataRefreshedAt() {
+	m.metadata_refreshed_at = nil
+	delete(m.clearedFields, clientapp.FieldMetadataRefreshedAt)
+}
+
+// SetMetadataError sets the "metadata_error" field.
+func (m *ClientAppMutation) SetMetadataError(s string) {
+	m.metadata_error = &s
+}
+
+// MetadataError returns the value of the "metadata_error" field in the mutation.
+func (m *ClientAppMutation) MetadataError() (r string, exists bool) {
+	v := m.metadata_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadataError returns the old "metadata_error" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldMetadataError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadataError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadataError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadataError: %w", err)
+	}
+	return oldValue.MetadataError, nil
+}
+
+// ClearMetadataError clears the value of the "metadata_error" field.
+func (m *ClientAppMutation) ClearMetadataError() {
+	m.metadata_error = nil
+	m.clearedFields[clientapp.FieldMetadataError] = struct{}{}
+}
+
+// MetadataErrorCleared returns if the "metadata_error" field was cleared in this mutation.
+func (m *ClientAppMutation) MetadataErrorCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldMetadataError]
+	return ok
+}
+
+// ResetMetadataError resets all changes to the "metadata_error" field.
+func (m *ClientAppMutation) ResetMetadataError() {
+	m.metadata_error = nil
+	delete(m.clearedFields, clientapp.FieldMetadataError)
+}
+
+// SetMetadataPending sets the "metadata_pending" field.
+func (m *ClientAppMutation) SetMetadataPending(s string) {
+	m.metadata_pending = &s
+}
+
+// MetadataPending returns the value of the "metadata_pending" field in the mutation.
+func (m *ClientAppMutation) MetadataPending() (r string, exists bool) {
+	v := m.metadata_pending
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadataPending returns the old "metadata_pending" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldMetadataPending(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadataPending is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadataPending requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadataPending: %w", err)
+	}
+	return oldValue.MetadataPending, nil
+}
+
+// ClearMetadataPending clears the value of the "metadata_pending" field.
+func (m *ClientAppMutation) ClearMetadataPending() {
+	m.metadata_pending = nil
+	m.clearedFields[clientapp.FieldMetadataPending] = struct{}{}
+}
+
+// MetadataPendingCleared returns if the "metadata_pending" field was cleared in this mutation.
+func (m *ClientAppMutation) MetadataPendingCleared() bool {
+	_, ok := m.clearedFields[clientapp.FieldMetadataPending]
+	return ok
+}
+
+// ResetMetadataPending resets all changes to the "metadata_pending" field.
+func (m *ClientAppMutation) ResetMetadataPending() {
+	m.metadata_pending = nil
+	delete(m.clearedFields, clientapp.FieldMetadataPending)
+}
+
 // SetSubjectType sets the "subject_type" field.
 func (m *ClientAppMutation) SetSubjectType(sast schema.ClientAppSubjectType) {
 	m.subject_type = &sast
@@ -6644,7 +6881,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 48)
+	fields := make([]string, 0, 53)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6771,6 +7008,21 @@ func (m *ClientAppMutation) Fields() []string {
 	if m.metadata_url != nil {
 		fields = append(fields, clientapp.FieldMetadataURL)
 	}
+	if m.metadata_auto_apply != nil {
+		fields = append(fields, clientapp.FieldMetadataAutoApply)
+	}
+	if m.metadata_checked_at != nil {
+		fields = append(fields, clientapp.FieldMetadataCheckedAt)
+	}
+	if m.metadata_refreshed_at != nil {
+		fields = append(fields, clientapp.FieldMetadataRefreshedAt)
+	}
+	if m.metadata_error != nil {
+		fields = append(fields, clientapp.FieldMetadataError)
+	}
+	if m.metadata_pending != nil {
+		fields = append(fields, clientapp.FieldMetadataPending)
+	}
 	if m.subject_type != nil {
 		fields = append(fields, clientapp.FieldSubjectType)
 	}
@@ -6881,6 +7133,16 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.RequireConsent()
 	case clientapp.FieldMetadataURL:
 		return m.MetadataURL()
+	case clientapp.FieldMetadataAutoApply:
+		return m.MetadataAutoApply()
+	case clientapp.FieldMetadataCheckedAt:
+		return m.MetadataCheckedAt()
+	case clientapp.FieldMetadataRefreshedAt:
+		return m.MetadataRefreshedAt()
+	case clientapp.FieldMetadataError:
+		return m.MetadataError()
+	case clientapp.FieldMetadataPending:
+		return m.MetadataPending()
 	case clientapp.FieldSubjectType:
 		return m.SubjectType()
 	case clientapp.FieldSectorIdentifier:
@@ -6986,6 +7248,16 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldRequireConsent(ctx)
 	case clientapp.FieldMetadataURL:
 		return m.OldMetadataURL(ctx)
+	case clientapp.FieldMetadataAutoApply:
+		return m.OldMetadataAutoApply(ctx)
+	case clientapp.FieldMetadataCheckedAt:
+		return m.OldMetadataCheckedAt(ctx)
+	case clientapp.FieldMetadataRefreshedAt:
+		return m.OldMetadataRefreshedAt(ctx)
+	case clientapp.FieldMetadataError:
+		return m.OldMetadataError(ctx)
+	case clientapp.FieldMetadataPending:
+		return m.OldMetadataPending(ctx)
 	case clientapp.FieldSubjectType:
 		return m.OldSubjectType(ctx)
 	case clientapp.FieldSectorIdentifier:
@@ -7301,6 +7573,41 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMetadataURL(v)
 		return nil
+	case clientapp.FieldMetadataAutoApply:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadataAutoApply(v)
+		return nil
+	case clientapp.FieldMetadataCheckedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadataCheckedAt(v)
+		return nil
+	case clientapp.FieldMetadataRefreshedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadataRefreshedAt(v)
+		return nil
+	case clientapp.FieldMetadataError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadataError(v)
+		return nil
+	case clientapp.FieldMetadataPending:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadataPending(v)
+		return nil
 	case clientapp.FieldSubjectType:
 		v, ok := value.(schema.ClientAppSubjectType)
 		if !ok {
@@ -7526,6 +7833,18 @@ func (m *ClientAppMutation) ClearedFields() []string {
 	if m.FieldCleared(clientapp.FieldMetadataURL) {
 		fields = append(fields, clientapp.FieldMetadataURL)
 	}
+	if m.FieldCleared(clientapp.FieldMetadataCheckedAt) {
+		fields = append(fields, clientapp.FieldMetadataCheckedAt)
+	}
+	if m.FieldCleared(clientapp.FieldMetadataRefreshedAt) {
+		fields = append(fields, clientapp.FieldMetadataRefreshedAt)
+	}
+	if m.FieldCleared(clientapp.FieldMetadataError) {
+		fields = append(fields, clientapp.FieldMetadataError)
+	}
+	if m.FieldCleared(clientapp.FieldMetadataPending) {
+		fields = append(fields, clientapp.FieldMetadataPending)
+	}
 	if m.FieldCleared(clientapp.FieldSectorIdentifier) {
 		fields = append(fields, clientapp.FieldSectorIdentifier)
 	}
@@ -7629,6 +7948,18 @@ func (m *ClientAppMutation) ClearField(name string) error {
 		return nil
 	case clientapp.FieldMetadataURL:
 		m.ClearMetadataURL()
+		return nil
+	case clientapp.FieldMetadataCheckedAt:
+		m.ClearMetadataCheckedAt()
+		return nil
+	case clientapp.FieldMetadataRefreshedAt:
+		m.ClearMetadataRefreshedAt()
+		return nil
+	case clientapp.FieldMetadataError:
+		m.ClearMetadataError()
+		return nil
+	case clientapp.FieldMetadataPending:
+		m.ClearMetadataPending()
 		return nil
 	case clientapp.FieldSectorIdentifier:
 		m.ClearSectorIdentifier()
@@ -7775,6 +8106,21 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldMetadataURL:
 		m.ResetMetadataURL()
+		return nil
+	case clientapp.FieldMetadataAutoApply:
+		m.ResetMetadataAutoApply()
+		return nil
+	case clientapp.FieldMetadataCheckedAt:
+		m.ResetMetadataCheckedAt()
+		return nil
+	case clientapp.FieldMetadataRefreshedAt:
+		m.ResetMetadataRefreshedAt()
+		return nil
+	case clientapp.FieldMetadataError:
+		m.ResetMetadataError()
+		return nil
+	case clientapp.FieldMetadataPending:
+		m.ResetMetadataPending()
 		return nil
 	case clientapp.FieldSubjectType:
 		m.ResetSubjectType()
@@ -19388,6 +19734,8 @@ type InstanceSettingsMutation struct {
 	key_rotation_interval_days     *int
 	addkey_rotation_interval_days  *int
 	key_rotation_claimed_until     *time.Time
+	saml_metadata_refresh_hours    *int
+	addsaml_metadata_refresh_hours *int
 	mfa_step_up_max_age_minutes    *int
 	addmfa_step_up_max_age_minutes *int
 	mfa_trusted_device_enabled     *bool
@@ -20653,6 +21001,62 @@ func (m *InstanceSettingsMutation) ResetKeyRotationClaimedUntil() {
 	delete(m.clearedFields, instancesettings.FieldKeyRotationClaimedUntil)
 }
 
+// SetSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field.
+func (m *InstanceSettingsMutation) SetSamlMetadataRefreshHours(i int) {
+	m.saml_metadata_refresh_hours = &i
+	m.addsaml_metadata_refresh_hours = nil
+}
+
+// SamlMetadataRefreshHours returns the value of the "saml_metadata_refresh_hours" field in the mutation.
+func (m *InstanceSettingsMutation) SamlMetadataRefreshHours() (r int, exists bool) {
+	v := m.saml_metadata_refresh_hours
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSamlMetadataRefreshHours returns the old "saml_metadata_refresh_hours" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldSamlMetadataRefreshHours(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSamlMetadataRefreshHours is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSamlMetadataRefreshHours requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSamlMetadataRefreshHours: %w", err)
+	}
+	return oldValue.SamlMetadataRefreshHours, nil
+}
+
+// AddSamlMetadataRefreshHours adds i to the "saml_metadata_refresh_hours" field.
+func (m *InstanceSettingsMutation) AddSamlMetadataRefreshHours(i int) {
+	if m.addsaml_metadata_refresh_hours != nil {
+		*m.addsaml_metadata_refresh_hours += i
+	} else {
+		m.addsaml_metadata_refresh_hours = &i
+	}
+}
+
+// AddedSamlMetadataRefreshHours returns the value that was added to the "saml_metadata_refresh_hours" field in this mutation.
+func (m *InstanceSettingsMutation) AddedSamlMetadataRefreshHours() (r int, exists bool) {
+	v := m.addsaml_metadata_refresh_hours
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSamlMetadataRefreshHours resets all changes to the "saml_metadata_refresh_hours" field.
+func (m *InstanceSettingsMutation) ResetSamlMetadataRefreshHours() {
+	m.saml_metadata_refresh_hours = nil
+	m.addsaml_metadata_refresh_hours = nil
+}
+
 // SetMfaStepUpMaxAgeMinutes sets the "mfa_step_up_max_age_minutes" field.
 func (m *InstanceSettingsMutation) SetMfaStepUpMaxAgeMinutes(i int) {
 	m.mfa_step_up_max_age_minutes = &i
@@ -21443,7 +21847,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 39)
+	fields := make([]string, 0, 40)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -21512,6 +21916,9 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	}
 	if m.key_rotation_claimed_until != nil {
 		fields = append(fields, instancesettings.FieldKeyRotationClaimedUntil)
+	}
+	if m.saml_metadata_refresh_hours != nil {
+		fields = append(fields, instancesettings.FieldSamlMetadataRefreshHours)
 	}
 	if m.mfa_step_up_max_age_minutes != nil {
 		fields = append(fields, instancesettings.FieldMfaStepUpMaxAgeMinutes)
@@ -21615,6 +22022,8 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.KeyRotationIntervalDays()
 	case instancesettings.FieldKeyRotationClaimedUntil:
 		return m.KeyRotationClaimedUntil()
+	case instancesettings.FieldSamlMetadataRefreshHours:
+		return m.SamlMetadataRefreshHours()
 	case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 		return m.MfaStepUpMaxAgeMinutes()
 	case instancesettings.FieldMfaTrustedDeviceEnabled:
@@ -21702,6 +22111,8 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldKeyRotationIntervalDays(ctx)
 	case instancesettings.FieldKeyRotationClaimedUntil:
 		return m.OldKeyRotationClaimedUntil(ctx)
+	case instancesettings.FieldSamlMetadataRefreshHours:
+		return m.OldSamlMetadataRefreshHours(ctx)
 	case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 		return m.OldMfaStepUpMaxAgeMinutes(ctx)
 	case instancesettings.FieldMfaTrustedDeviceEnabled:
@@ -21904,6 +22315,13 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetKeyRotationClaimedUntil(v)
 		return nil
+	case instancesettings.FieldSamlMetadataRefreshHours:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSamlMetadataRefreshHours(v)
+		return nil
 	case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 		v, ok := value.(int)
 		if !ok {
@@ -22063,6 +22481,9 @@ func (m *InstanceSettingsMutation) AddedFields() []string {
 	if m.addkey_rotation_interval_days != nil {
 		fields = append(fields, instancesettings.FieldKeyRotationIntervalDays)
 	}
+	if m.addsaml_metadata_refresh_hours != nil {
+		fields = append(fields, instancesettings.FieldSamlMetadataRefreshHours)
+	}
 	if m.addmfa_step_up_max_age_minutes != nil {
 		fields = append(fields, instancesettings.FieldMfaStepUpMaxAgeMinutes)
 	}
@@ -22118,6 +22539,8 @@ func (m *InstanceSettingsMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedKeyRotationGraceHours()
 	case instancesettings.FieldKeyRotationIntervalDays:
 		return m.AddedKeyRotationIntervalDays()
+	case instancesettings.FieldSamlMetadataRefreshHours:
+		return m.AddedSamlMetadataRefreshHours()
 	case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 		return m.AddedMfaStepUpMaxAgeMinutes()
 	case instancesettings.FieldMfaTrustedDeviceDays:
@@ -22231,6 +22654,13 @@ func (m *InstanceSettingsMutation) AddField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddKeyRotationIntervalDays(v)
+		return nil
+	case instancesettings.FieldSamlMetadataRefreshHours:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSamlMetadataRefreshHours(v)
 		return nil
 	case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 		v, ok := value.(int)
@@ -22397,6 +22827,9 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldKeyRotationClaimedUntil:
 		m.ResetKeyRotationClaimedUntil()
+		return nil
+	case instancesettings.FieldSamlMetadataRefreshHours:
+		m.ResetSamlMetadataRefreshHours()
 		return nil
 	case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 		m.ResetMfaStepUpMaxAgeMinutes()

@@ -439,6 +439,27 @@ func (_u *InstanceSettingsUpdate) ClearKeyRotationClaimedUntil() *InstanceSettin
 	return _u
 }
 
+// SetSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field.
+func (_u *InstanceSettingsUpdate) SetSamlMetadataRefreshHours(v int) *InstanceSettingsUpdate {
+	_u.mutation.ResetSamlMetadataRefreshHours()
+	_u.mutation.SetSamlMetadataRefreshHours(v)
+	return _u
+}
+
+// SetNillableSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableSamlMetadataRefreshHours(v *int) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetSamlMetadataRefreshHours(*v)
+	}
+	return _u
+}
+
+// AddSamlMetadataRefreshHours adds value to the "saml_metadata_refresh_hours" field.
+func (_u *InstanceSettingsUpdate) AddSamlMetadataRefreshHours(v int) *InstanceSettingsUpdate {
+	_u.mutation.AddSamlMetadataRefreshHours(v)
+	return _u
+}
+
 // SetMfaStepUpMaxAgeMinutes sets the "mfa_step_up_max_age_minutes" field.
 func (_u *InstanceSettingsUpdate) SetMfaStepUpMaxAgeMinutes(v int) *InstanceSettingsUpdate {
 	_u.mutation.ResetMfaStepUpMaxAgeMinutes()
@@ -886,6 +907,12 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if _u.mutation.KeyRotationClaimedUntilCleared() {
 		_spec.ClearField(instancesettings.FieldKeyRotationClaimedUntil, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SamlMetadataRefreshHours(); ok {
+		_spec.SetField(instancesettings.FieldSamlMetadataRefreshHours, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSamlMetadataRefreshHours(); ok {
+		_spec.AddField(instancesettings.FieldSamlMetadataRefreshHours, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.MfaStepUpMaxAgeMinutes(); ok {
 		_spec.SetField(instancesettings.FieldMfaStepUpMaxAgeMinutes, field.TypeInt, value)
@@ -1388,6 +1415,27 @@ func (_u *InstanceSettingsUpdateOne) ClearKeyRotationClaimedUntil() *InstanceSet
 	return _u
 }
 
+// SetSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field.
+func (_u *InstanceSettingsUpdateOne) SetSamlMetadataRefreshHours(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.ResetSamlMetadataRefreshHours()
+	_u.mutation.SetSamlMetadataRefreshHours(v)
+	return _u
+}
+
+// SetNillableSamlMetadataRefreshHours sets the "saml_metadata_refresh_hours" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableSamlMetadataRefreshHours(v *int) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetSamlMetadataRefreshHours(*v)
+	}
+	return _u
+}
+
+// AddSamlMetadataRefreshHours adds value to the "saml_metadata_refresh_hours" field.
+func (_u *InstanceSettingsUpdateOne) AddSamlMetadataRefreshHours(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.AddSamlMetadataRefreshHours(v)
+	return _u
+}
+
 // SetMfaStepUpMaxAgeMinutes sets the "mfa_step_up_max_age_minutes" field.
 func (_u *InstanceSettingsUpdateOne) SetMfaStepUpMaxAgeMinutes(v int) *InstanceSettingsUpdateOne {
 	_u.mutation.ResetMfaStepUpMaxAgeMinutes()
@@ -1865,6 +1913,12 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if _u.mutation.KeyRotationClaimedUntilCleared() {
 		_spec.ClearField(instancesettings.FieldKeyRotationClaimedUntil, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SamlMetadataRefreshHours(); ok {
+		_spec.SetField(instancesettings.FieldSamlMetadataRefreshHours, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSamlMetadataRefreshHours(); ok {
+		_spec.AddField(instancesettings.FieldSamlMetadataRefreshHours, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.MfaStepUpMaxAgeMinutes(); ok {
 		_spec.SetField(instancesettings.FieldMfaStepUpMaxAgeMinutes, field.TypeInt, value)

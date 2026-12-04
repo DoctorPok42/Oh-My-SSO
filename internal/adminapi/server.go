@@ -170,6 +170,16 @@ func New(cfg Config, d Deps) *Server {
 			r.With(write("client", "write")...).Post("/clients/{id}/secret", s.handleRotateSecret)
 			r.With(write("client", "write")...).Post("/clients/{id}/certificates", s.handleAddCertificate)
 			r.With(write("client", "write")...).Delete("/clients/{id}/certificates/{fingerprint}", s.handleRemoveCertificate)
+			// SAML metadata: fetch it now, apply or drop what waits for review.
+			r.With(write("client", "write")...).Post("/clients/{id}/metadata/refresh", s.handleClientMetadata(func(a *service.AdminService, r *http.Request) (service.ClientView, error) {
+				return a.RefreshClientMetadata(r.Context(), adminFrom(r).actor, realmFrom(r), chi.URLParam(r, "id"))
+			}))
+			r.With(write("client", "write")...).Post("/clients/{id}/metadata/apply", s.handleClientMetadata(func(a *service.AdminService, r *http.Request) (service.ClientView, error) {
+				return a.ApplyClientMetadata(r.Context(), adminFrom(r).actor, realmFrom(r), chi.URLParam(r, "id"))
+			}))
+			r.With(write("client", "write")...).Post("/clients/{id}/metadata/discard", s.handleClientMetadata(func(a *service.AdminService, r *http.Request) (service.ClientView, error) {
+				return a.DiscardClientMetadata(r.Context(), adminFrom(r).actor, realmFrom(r), chi.URLParam(r, "id"))
+			}))
 
 			r.With(read("client_scope")).Get("/client-scopes", s.handleListScopes)
 			r.With(write("client_scope", "write")...).Post("/client-scopes", s.handleCreateScope)

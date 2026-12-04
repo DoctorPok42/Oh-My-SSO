@@ -3,6 +3,7 @@ package entstore_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -86,5 +87,42 @@ func TestClientAppCRUD(t *testing.T) {
 	}
 	if !afterDelete.IsDeleted() {
 		t.Error("GetByID after Delete: attendu IsDeleted() == true (soft delete)")
+	}
+}
+
+// Of two instances that read the same last attempt, the database lets one
+// claim the metadata check; the other one loses.
+func TestClaimMetadataCheck(t *testing.T) {
+	ctx := context.Background()
+	client := newTestClient(t)
+	realm := newTestRealm(t, ctx, client)
+	repo := entstore.NewClientRepository(client)
+	app, err := repo.Create(ctx, repository.CreateClientAppParams{
+		RealmID: realm.ID, Name: "sp-" + uuid.NewString()[:8], Protocol: domain.ClientAppProtocolSAML2,
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if !app.MetadataAutoApply || app.MetadataCheckedAt != nil {
+		t.Fatalf("defaults: auto apply %v, checked at %v", app.MetadataAutoApply, app.MetadataCheckedAt)
+	}
+
+	first := time.Now().UTC().Truncate(time.Microsecond)
+	for i, want := range []bool{true, false} { // never checked: one winner
+		ok, err := repo.ClaimMetadataCheck(ctx, app.ID, nil, first)
+		if err != nil || ok != want {
+			t.Fatalf("claim %d from never: ok=%v err=%v, want %v", i, ok, err, want)
+		}
+	}
+	got, _ := repo.GetByID(ctx, app.ID)
+	if got.MetadataCheckedAt == nil || !got.MetadataCheckedAt.Equal(first) {
+		t.Fatalf("MetadataCheckedAt = %v, want %v", got.MetadataCheckedAt, first)
+	}
+	next := first.Add(time.Hour)
+	if ok, err := repo.ClaimMetadataCheck(ctx, app.ID, got.MetadataCheckedAt, next); err != nil || !ok {
+		t.Fatalf("claim from the last attempt: ok=%v err=%v", ok, err)
+	}
+	if ok, _ := repo.ClaimMetadataCheck(ctx, app.ID, got.MetadataCheckedAt, next.Add(time.Hour)); ok {
+		t.Fatal("a stale previous attempt must lose")
 	}
 }

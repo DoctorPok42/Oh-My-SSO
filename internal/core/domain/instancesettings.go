@@ -33,6 +33,7 @@ type InstanceSettings struct {
 	NotificationEmailEnabled    bool
 	KeyRotationGraceHours       int
 	KeyRotationIntervalDays     int // 0: no automatic rotation
+	SAMLMetadataRefreshHours    int // 0: SAML metadata is never fetched again
 	MFAStepUpMaxAgeMinutes      int
 	PasswordResetTTLMinutes     int
 	InviteTTLHours              int

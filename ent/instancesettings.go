@@ -66,6 +66,8 @@ type InstanceSettings struct {
 	KeyRotationIntervalDays int `json:"key_rotation_interval_days,omitempty"`
 	// KeyRotationClaimedUntil holds the value of the "key_rotation_claimed_until" field.
 	KeyRotationClaimedUntil *time.Time `json:"key_rotation_claimed_until,omitempty"`
+	// SamlMetadataRefreshHours holds the value of the "saml_metadata_refresh_hours" field.
+	SamlMetadataRefreshHours int `json:"saml_metadata_refresh_hours,omitempty"`
 	// MfaStepUpMaxAgeMinutes holds the value of the "mfa_step_up_max_age_minutes" field.
 	MfaStepUpMaxAgeMinutes int `json:"mfa_step_up_max_age_minutes,omitempty"`
 	// MfaTrustedDeviceEnabled holds the value of the "mfa_trusted_device_enabled" field.
@@ -133,7 +135,7 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
 			values[i] = new(sql.NullBool)
-		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
+		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
 		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldUpdatedBy:
 			values[i] = new(sql.NullString)
@@ -300,6 +302,12 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.KeyRotationClaimedUntil = new(time.Time)
 				*_m.KeyRotationClaimedUntil = value.Time
+			}
+		case instancesettings.FieldSamlMetadataRefreshHours:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field saml_metadata_refresh_hours", values[i])
+			} else if value.Valid {
+				_m.SamlMetadataRefreshHours = int(value.Int64)
 			}
 		case instancesettings.FieldMfaStepUpMaxAgeMinutes:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -508,6 +516,9 @@ func (_m *InstanceSettings) String() string {
 		builder.WriteString("key_rotation_claimed_until=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("saml_metadata_refresh_hours=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SamlMetadataRefreshHours))
 	builder.WriteString(", ")
 	builder.WriteString("mfa_step_up_max_age_minutes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MfaStepUpMaxAgeMinutes))

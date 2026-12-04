@@ -76,6 +76,9 @@ func (InstanceSettings) Fields() []ent.Field {
 		// does it (see InstanceSettingsRepository.ClaimKeyRotation). Past
 		// value or nil: free.
 		field.Time("key_rotation_claimed_until").Optional().Nillable(),
+		// How often (hours, 1 to 8760) the metadata of the realm's SAML clients
+		// that have a metadata_url is fetched again; 0 turns the refresh off.
+		field.Int("saml_metadata_refresh_hours").Default(24),
 		// How long a second-factor verification counts as "recent" for
 		// sensitive actions (step-up), e.g. rotating a signing key or
 		// removing an MFA factor.

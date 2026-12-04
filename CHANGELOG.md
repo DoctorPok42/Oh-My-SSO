@@ -5,10 +5,13 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+## [1.1.0-rc.4] - 2026-12-04
+
 ### Manual steps
-- The database gains an `encryption_certificate` column on `client_apps`: the `migrate` image applies it.
-- The database gains an `acs_endpoints` column on `client_apps`: the `migrate` image applies it.
-- The database gains an `idp_initiated_sso` column on `client_apps`: the `migrate` image applies it.
+- The database gains an `encryption_certificate`, an `acs_endpoints` and an `idp_initiated_sso` column on
+  `client_apps`, five metadata columns on `client_apps` and `saml_metadata_refresh_hours` on `instance_settings`: the
+  `migrate` image applies them.
+
 ### Added
 - Encrypted SAML assertions: a SAML client given the service provider's encryption certificate (console, CLI or its
   metadata) receives its assertions as `<EncryptedAssertion>` (AES-256-GCM, RSA-OAEP).
@@ -16,6 +19,10 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
   pick one by URL or by `AssertionConsumerServiceIndex`; any other ACS is still refused.
 - IdP-initiated SAML sign-in: a SAML client put in the application portal (off by default) is listed in the account
   console for the users allowed to use it, and opens with an unsolicited response to its default ACS.
+- SAML metadata refresh: a client with a metadata URL follows what its provider publishes, every
+  `saml_metadata_refresh_hours` (24 by default, 0 = never), applied at once or kept for review per client, with an
+  alert before the provider's last certificate expires.
+
 ### Fixed
 - Settings > E-mail: the header image preview shows an image hosted on another https origin (the console's CSP
   blocked it).

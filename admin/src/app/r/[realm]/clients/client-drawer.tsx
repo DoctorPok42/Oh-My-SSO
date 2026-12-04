@@ -28,8 +28,11 @@ import { EMAIL_NAME_ID, MFA_METHOD_LABELS, NAME_ID_FORMATS, STANDARD_SCOPES } fr
 import type { Access, Client, ClientScope, ClientSummary } from "@/lib/types";
 import {
   addCertificate,
+  applyClientMetadata,
   createClient,
   deleteClient,
+  discardClientMetadata,
+  refreshClientMetadata,
   removeCertificate,
   rotateClientSecret,
   updateClient,
@@ -1001,6 +1004,35 @@ function SamlAdvanced({ draft, set, launchUrl }: Readonly<{ draft: ClientDraft; 
           placeholder="-----BEGIN CERTIFICATE-----"
         />
       </Field>
+      <Field
+        label={t("clients.saml.metadata_url", "Metadata URL")}
+        htmlFor="c-metadata-url"
+        optional
+        hint={t(
+          "clients.saml.metadata_url_hint",
+          "https URL where the provider publishes its metadata. It is fetched again periodically (Settings > Security) to follow its endpoints and certificates. Empty: never.",
+        )}
+      >
+        <Input
+          id="c-metadata-url"
+          className="font-mono text-[13px]"
+          value={draft.metadataUrl}
+          onChange={(e) => set("metadataUrl", e.target.value)}
+          placeholder="https://sp.example.com/saml/metadata"
+        />
+      </Field>
+      {draft.metadataUrl.trim() !== "" && (
+        <span className="flex items-center gap-2 text-[13px]">
+          {t("clients.saml.metadata_auto", "Apply changes automatically")}
+          <TogglePill
+            checked={draft.metadataAutoApply}
+            onCheckedChange={(v) => set("metadataAutoApply", v)}
+            onLabel={t("common.yes", "Yes")}
+            offLabel={t("clients.saml.metadata_review", "No, review them")}
+            label={t("clients.saml.metadata_auto", "Apply changes automatically")}
+          />
+        </span>
+      )}
       <div className="flex flex-wrap gap-6 text-[13px]">
         <span className="flex items-center gap-2">
           {t("clients.saml.assertion_signed", "Assertion signed")}{" "}
@@ -1080,6 +1112,80 @@ function EditOnlySections({
             />
           </div>
         </Field>
+      )}
+
+      {client.saml?.metadata_url && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-semibold text-text-secondary">
+              {t("clients.metadata.title", "Provider metadata")}
+            </p>
+            {!locked && (
+              <Button
+                size="xs"
+                variant="secondary"
+                loading={pending}
+                disabled={pending}
+                onClick={() =>
+                  run(() => refreshClientMetadata(realm, client.id), {
+                    success: t("clients.metadata.refreshed", "Metadata refreshed"),
+                  })
+                }
+              >
+                <RefreshCw className="size-3.5" />
+                {t("clients.metadata.refresh", "Refresh now")}
+              </Button>
+            )}
+          </div>
+          <p className="text-[12px] text-text-muted">
+            {client.saml.metadata_refreshed_at
+              ? t("clients.metadata.last", "Last refresh: {date}", {
+                  date: formatDate(client.saml.metadata_refreshed_at, locale),
+                })
+              : t("clients.metadata.never", "Not fetched yet.")}
+          </p>
+          {client.saml.metadata_error && (
+            <Banner tone="danger">
+              {t("clients.metadata.error", "The last refresh failed: {error}", { error: client.saml.metadata_error })}
+            </Banner>
+          )}
+          {client.saml.metadata_pending && (
+            <Banner tone="warning">
+              <p>
+                {t("clients.metadata.pending", "The provider published changes, waiting for your review: {changes}.", {
+                  changes: (client.saml.metadata_pending_changes ?? []).join(", ") || "-",
+                })}
+              </p>
+              {!locked && (
+                <div className="mt-2 flex gap-2">
+                  <ConfirmAction
+                    trigger={t("clients.metadata.apply", "Apply")}
+                    size="xs"
+                    title={t("clients.metadata.apply_title", "Apply the provider's metadata?")}
+                    description={t(
+                      "clients.metadata.apply_text",
+                      "Endpoints and certificates of this client change at once. Certificates the provider no longer publishes are removed.",
+                    )}
+                    confirmLabel={t("clients.metadata.apply", "Apply")}
+                    action={() => applyClientMetadata(realm, client.id)}
+                  />
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() =>
+                      run(() => discardClientMetadata(realm, client.id), {
+                        success: t("clients.metadata.discarded", "Changes discarded"),
+                      })
+                    }
+                  >
+                    {t("clients.metadata.discard", "Discard")}
+                  </Button>
+                </div>
+              )}
+            </Banner>
+          )}
+        </div>
       )}
 
       {client.saml && (

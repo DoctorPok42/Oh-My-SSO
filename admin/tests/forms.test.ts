@@ -80,6 +80,7 @@ describe("settings form", () => {
     mfa_step_up_max_age_minutes: 10,
     key_rotation_grace_hours: 24,
     key_rotation_interval_days: 90,
+    saml_metadata_refresh_hours: 24,
     bulk_limit: 100,
     expired_data_retention_days: 90,
     audit_log_retention_days: 0,
@@ -114,6 +115,7 @@ describe("settings form", () => {
     lockout_duration_minutes: "15",
     key_rotation_grace_hours: "24",
     key_rotation_interval_days: "90",
+    saml_metadata_refresh_hours: "24",
     bulk_limit: "100",
     expired_data_retention_days: "90",
     audit_log_retention_days: "0",
@@ -255,6 +257,7 @@ describe("settings sub-pages", () => {
     expect(fieldSection("default_locale")).toBe("general");
     expect(fieldSection("key_rotation_grace_hours")).toBe("security");
     expect(fieldSection("key_rotation_interval_days")).toBe("security");
+    expect(fieldSection("saml_metadata_refresh_hours")).toBe("security");
     expect(fieldSection("remember_me_max_days")).toBe("sessions");
     expect(fieldSection("offline_session_max_days")).toBe("sessions");
     expect(fieldSection("mail_reply_to")).toBe("email");

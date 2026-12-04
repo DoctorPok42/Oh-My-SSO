@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -101,6 +103,15 @@ type ClientSAMLView struct {
 	// IdPInitiatedURL opens the application (portals); set by the admin
 	// API, which knows the public URL. "": not allowed.
 	IdPInitiatedURL string `json:"idp_initiated_url,omitempty"`
+	// MetadataURL: where the provider publishes its metadata; "": never
+	// fetched again. MetadataAutoApply: a refresh applies what it finds;
+	// false, it waits for an administrator (MetadataPending lists what).
+	MetadataURL            string     `json:"metadata_url"`
+	MetadataAutoApply      bool       `json:"metadata_auto_apply"`
+	MetadataRefreshedAt    *time.Time `json:"metadata_refreshed_at"`
+	MetadataError          string     `json:"metadata_error"`
+	MetadataPending        bool       `json:"metadata_pending"`
+	MetadataPendingChanges []string   `json:"metadata_pending_changes"`
 }
 
 // ScopeChoiceInput: a client scope to map, by id.
@@ -143,7 +154,9 @@ type ClientInput struct {
 	WantResponseSigned    *bool
 	DefaultRelayState     *string
 	IdPInitiatedSSO       *bool
-	EncryptionCertificate *string                    // "": assertions not encrypted
+	EncryptionCertificate *string // "": assertions not encrypted
+	MetadataURL           *string // "": no refresh
+	MetadataAutoApply     *bool
 	Pairwise              *bool                      // create
 	Certificates          []domain.ClientCertificate // create
 
@@ -245,7 +258,9 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 		v.SAML = &ClientSAMLView{EntityID: c.EntityID, ACSURL: c.ACSURL, ACSEndpoints: c.ACSEndpoints, SLOURL: c.SLOURL, NameIDFormat: c.NameIDFormat,
 			WantAssertionSigned: c.WantAssertionSigned, WantResponseSigned: c.WantResponseSigned,
 			DefaultRelayState: c.DefaultRelayState, IdPInitiatedSSO: c.IdPInitiatedSSO, Certificates: s.certificateViews(c),
-			EncryptionCertificate: c.EncryptionCertificate}
+			EncryptionCertificate: c.EncryptionCertificate,
+			MetadataURL:           c.MetadataURL, MetadataAutoApply: c.MetadataAutoApply, MetadataRefreshedAt: c.MetadataRefreshedAt,
+			MetadataError: c.MetadataError, MetadataPending: c.MetadataPending != "", MetadataPendingChanges: s.pendingMetadataChanges(c)}
 	}
 	return v, nil
 }
@@ -409,7 +424,26 @@ func (s *AdminService) checkNewClient(ctx context.Context, realm *domain.Realm, 
 	if err = checkTTLs(in); err != nil {
 		return c, err
 	}
+	if in.Protocol == domain.ClientAppProtocolOIDC && (in.MetadataURL != nil && *in.MetadataURL != "" || in.MetadataAutoApply != nil) {
+		return c, adminInvalid("metadata_url", i18n.M("admin.error.metadata_saml_only", "only SAML clients have metadata"))
+	}
+	if err = checkMetadataURL(in.MetadataURL); err != nil {
+		return c, err
+	}
 	return c, checkGrantTypes(in.GrantTypes)
+}
+
+// checkMetadataURL: empty (no refresh), or an http(s) URL without credentials.
+// The fetch itself only accepts https, unless the operator allows private networks.
+func checkMetadataURL(v *string) error {
+	if v == nil || *v == "" {
+		return nil
+	}
+	u, err := url.Parse(*v)
+	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || len(*v) > 2048 {
+		return adminInvalid("metadata_url", i18n.M("admin.error.metadata_url_bad", "metadata_url must be an https URL"))
+	}
+	return nil
 }
 
 func checkTTLs(in ClientInput) error {
@@ -466,6 +500,7 @@ func newClientUpdate(in ClientInput) repository.UpdateClientAppParams {
 	if in.Protocol == domain.ClientAppProtocolSAML2 {
 		upd.IdPInitiatedSSO = in.IdPInitiatedSSO
 	}
+	upd.MetadataURL, upd.MetadataAutoApply = in.MetadataURL, in.MetadataAutoApply
 	if in.Active != nil && !*in.Active {
 		st := domain.ClientAppInactive
 		upd.Status = &st
@@ -676,6 +711,10 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		}
 
 	case domain.ClientAppProtocolSAML2:
+		if err := checkMetadataURL(in.MetadataURL); err != nil {
+			return ClientView{}, err
+		}
+		upd.MetadataURL, upd.MetadataAutoApply = in.MetadataURL, in.MetadataAutoApply
 		certs, err := app.Certificates()
 		if err != nil {
 			return ClientView{}, adminInvalid("certificates", i18n.M("admin.error.certs_unreadable", "stored certificates cannot be read: {error}", "error", err))
@@ -707,7 +746,9 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 			// Compared: the console sends it on every save.
 			"encryption_certificate": in.EncryptionCertificate != nil && norm.EncryptionCertificate != app.EncryptionCertificate,
 			"acs_endpoints":          in.ACSEndpoints != nil && !slices.Equal(norm.ACSEndpoints, app.ACSEndpoints),
-			"idp_initiated_sso":      in.IdPInitiatedSSO != nil && *in.IdPInitiatedSSO != app.IdPInitiatedSSO} {
+			"idp_initiated_sso":      in.IdPInitiatedSSO != nil && *in.IdPInitiatedSSO != app.IdPInitiatedSSO,
+			"metadata_url":           in.MetadataURL != nil && *in.MetadataURL != app.MetadataURL,
+			"metadata_auto_apply":    in.MetadataAutoApply != nil && *in.MetadataAutoApply != app.MetadataAutoApply} {
 			if set {
 				changed = append(changed, f)
 			}
@@ -852,4 +893,83 @@ func (s *AdminService) samlClientForCerts(ctx context.Context, realm *domain.Rea
 		return nil, adminInvalid("protocol", i18n.M("admin.error.saml_certs_only", "only SAML clients have certificates"))
 	}
 	return app, nil
+}
+
+// pendingMetadataChanges names what the metadata waiting for review would
+// change (nil: nothing waits, or it can no longer be read).
+func (s *AdminService) pendingMetadataChanges(c *domain.ClientApp) []string {
+	if c.MetadataPending == "" || s.d.SAMLMetadata == nil {
+		return nil
+	}
+	changed, err := s.d.SAMLMetadata.PendingChanges(c)
+	if err != nil {
+		return nil
+	}
+	return changed
+}
+
+// RefreshClientMetadata fetches the metadata of a SAML client now. With
+// manual review on, the changes it finds wait for ApplyClientMetadata.
+func (s *AdminService) RefreshClientMetadata(ctx context.Context, actor AdminActor, realm *domain.Realm, id string) (ClientView, error) {
+	app, err := s.metadataClient(ctx, realm, id)
+	if err != nil {
+		return ClientView{}, err
+	}
+	if _, err := s.d.SAMLMetadata.Refresh(ctx, app, actor.By()); err != nil {
+		// The failure is recorded on the client: show it with the drawer's other data.
+		return ClientView{}, adminInvalid("metadata_url", i18n.M("admin.error.metadata_refresh", "metadata refresh failed: {error}", "error", err))
+	}
+	return s.reloadClientView(ctx, app.ID)
+}
+
+// ApplyClientMetadata applies the metadata that was kept for review.
+func (s *AdminService) ApplyClientMetadata(ctx context.Context, actor AdminActor, realm *domain.Realm, id string) (ClientView, error) {
+	app, err := s.metadataClient(ctx, realm, id)
+	if err != nil {
+		return ClientView{}, err
+	}
+	updated, err := s.d.SAMLMetadata.ApplyPending(ctx, app, actor.By())
+	if err != nil {
+		return ClientView{}, s.metadataPendingError(err)
+	}
+	return s.clientView(ctx, updated)
+}
+
+// DiscardClientMetadata drops the metadata that was kept for review.
+func (s *AdminService) DiscardClientMetadata(ctx context.Context, actor AdminActor, realm *domain.Realm, id string) (ClientView, error) {
+	app, err := s.metadataClient(ctx, realm, id)
+	if err != nil {
+		return ClientView{}, err
+	}
+	updated, err := s.d.SAMLMetadata.DiscardPending(ctx, app, actor.By())
+	if err != nil {
+		return ClientView{}, s.metadataPendingError(err)
+	}
+	return s.clientView(ctx, updated)
+}
+
+func (s *AdminService) metadataPendingError(err error) error {
+	if errors.Is(err, ErrNoPendingMetadata) {
+		return adminConflict("no_pending_metadata", i18n.M("admin.error.no_pending_metadata", "no metadata is waiting for review"))
+	}
+	return adminInvalid("metadata_url", i18n.M("admin.error.metadata_refresh", "metadata refresh failed: {error}", "error", err))
+}
+
+func (s *AdminService) metadataClient(ctx context.Context, realm *domain.Realm, id string) (*domain.ClientApp, error) {
+	app, err := s.samlClientForCerts(ctx, realm, id)
+	if err != nil {
+		return nil, err
+	}
+	if app.MetadataURL == "" || s.d.SAMLMetadata == nil {
+		return nil, adminInvalid("metadata_url", i18n.M("admin.error.metadata_url_missing", "this client has no metadata URL"))
+	}
+	return app, nil
+}
+
+func (s *AdminService) reloadClientView(ctx context.Context, id string) (ClientView, error) {
+	app, err := s.d.Clients.GetByID(ctx, id)
+	if err != nil {
+		return ClientView{}, err
+	}
+	return s.clientView(ctx, app)
 }

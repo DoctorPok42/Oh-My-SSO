@@ -240,6 +240,31 @@ func MetadataURL(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldMetadataURL, v))
 }
 
+// MetadataAutoApply applies equality check predicate on the "metadata_auto_apply" field. It's identical to MetadataAutoApplyEQ.
+func MetadataAutoApply(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataAutoApply, v))
+}
+
+// MetadataCheckedAt applies equality check predicate on the "metadata_checked_at" field. It's identical to MetadataCheckedAtEQ.
+func MetadataCheckedAt(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataCheckedAt, v))
+}
+
+// MetadataRefreshedAt applies equality check predicate on the "metadata_refreshed_at" field. It's identical to MetadataRefreshedAtEQ.
+func MetadataRefreshedAt(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataError applies equality check predicate on the "metadata_error" field. It's identical to MetadataErrorEQ.
+func MetadataError(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataError, v))
+}
+
+// MetadataPending applies equality check predicate on the "metadata_pending" field. It's identical to MetadataPendingEQ.
+func MetadataPending(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataPending, v))
+}
+
 // SubjectType applies equality check predicate on the "subject_type" field. It's identical to SubjectTypeEQ.
 func SubjectType(v schema.ClientAppSubjectType) predicate.ClientApp {
 	vc := string(v)
@@ -2361,6 +2386,266 @@ func MetadataURLEqualFold(v string) predicate.ClientApp {
 // MetadataURLContainsFold applies the ContainsFold predicate on the "metadata_url" field.
 func MetadataURLContainsFold(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldContainsFold(FieldMetadataURL, v))
+}
+
+// MetadataAutoApplyEQ applies the EQ predicate on the "metadata_auto_apply" field.
+func MetadataAutoApplyEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataAutoApply, v))
+}
+
+// MetadataAutoApplyNEQ applies the NEQ predicate on the "metadata_auto_apply" field.
+func MetadataAutoApplyNEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldMetadataAutoApply, v))
+}
+
+// MetadataCheckedAtEQ applies the EQ predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtEQ(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataCheckedAt, v))
+}
+
+// MetadataCheckedAtNEQ applies the NEQ predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtNEQ(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldMetadataCheckedAt, v))
+}
+
+// MetadataCheckedAtIn applies the In predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtIn(vs ...time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldMetadataCheckedAt, vs...))
+}
+
+// MetadataCheckedAtNotIn applies the NotIn predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtNotIn(vs ...time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldMetadataCheckedAt, vs...))
+}
+
+// MetadataCheckedAtGT applies the GT predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtGT(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldMetadataCheckedAt, v))
+}
+
+// MetadataCheckedAtGTE applies the GTE predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtGTE(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldMetadataCheckedAt, v))
+}
+
+// MetadataCheckedAtLT applies the LT predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtLT(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldMetadataCheckedAt, v))
+}
+
+// MetadataCheckedAtLTE applies the LTE predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtLTE(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldMetadataCheckedAt, v))
+}
+
+// MetadataCheckedAtIsNil applies the IsNil predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldMetadataCheckedAt))
+}
+
+// MetadataCheckedAtNotNil applies the NotNil predicate on the "metadata_checked_at" field.
+func MetadataCheckedAtNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldMetadataCheckedAt))
+}
+
+// MetadataRefreshedAtEQ applies the EQ predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtEQ(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataRefreshedAtNEQ applies the NEQ predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtNEQ(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataRefreshedAtIn applies the In predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtIn(vs ...time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldMetadataRefreshedAt, vs...))
+}
+
+// MetadataRefreshedAtNotIn applies the NotIn predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtNotIn(vs ...time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldMetadataRefreshedAt, vs...))
+}
+
+// MetadataRefreshedAtGT applies the GT predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtGT(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataRefreshedAtGTE applies the GTE predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtGTE(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataRefreshedAtLT applies the LT predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtLT(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataRefreshedAtLTE applies the LTE predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtLTE(v time.Time) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldMetadataRefreshedAt, v))
+}
+
+// MetadataRefreshedAtIsNil applies the IsNil predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldMetadataRefreshedAt))
+}
+
+// MetadataRefreshedAtNotNil applies the NotNil predicate on the "metadata_refreshed_at" field.
+func MetadataRefreshedAtNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldMetadataRefreshedAt))
+}
+
+// MetadataErrorEQ applies the EQ predicate on the "metadata_error" field.
+func MetadataErrorEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataError, v))
+}
+
+// MetadataErrorNEQ applies the NEQ predicate on the "metadata_error" field.
+func MetadataErrorNEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldMetadataError, v))
+}
+
+// MetadataErrorIn applies the In predicate on the "metadata_error" field.
+func MetadataErrorIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldMetadataError, vs...))
+}
+
+// MetadataErrorNotIn applies the NotIn predicate on the "metadata_error" field.
+func MetadataErrorNotIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldMetadataError, vs...))
+}
+
+// MetadataErrorGT applies the GT predicate on the "metadata_error" field.
+func MetadataErrorGT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldMetadataError, v))
+}
+
+// MetadataErrorGTE applies the GTE predicate on the "metadata_error" field.
+func MetadataErrorGTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldMetadataError, v))
+}
+
+// MetadataErrorLT applies the LT predicate on the "metadata_error" field.
+func MetadataErrorLT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldMetadataError, v))
+}
+
+// MetadataErrorLTE applies the LTE predicate on the "metadata_error" field.
+func MetadataErrorLTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldMetadataError, v))
+}
+
+// MetadataErrorContains applies the Contains predicate on the "metadata_error" field.
+func MetadataErrorContains(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContains(FieldMetadataError, v))
+}
+
+// MetadataErrorHasPrefix applies the HasPrefix predicate on the "metadata_error" field.
+func MetadataErrorHasPrefix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasPrefix(FieldMetadataError, v))
+}
+
+// MetadataErrorHasSuffix applies the HasSuffix predicate on the "metadata_error" field.
+func MetadataErrorHasSuffix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasSuffix(FieldMetadataError, v))
+}
+
+// MetadataErrorIsNil applies the IsNil predicate on the "metadata_error" field.
+func MetadataErrorIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldMetadataError))
+}
+
+// MetadataErrorNotNil applies the NotNil predicate on the "metadata_error" field.
+func MetadataErrorNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldMetadataError))
+}
+
+// MetadataErrorEqualFold applies the EqualFold predicate on the "metadata_error" field.
+func MetadataErrorEqualFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEqualFold(FieldMetadataError, v))
+}
+
+// MetadataErrorContainsFold applies the ContainsFold predicate on the "metadata_error" field.
+func MetadataErrorContainsFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContainsFold(FieldMetadataError, v))
+}
+
+// MetadataPendingEQ applies the EQ predicate on the "metadata_pending" field.
+func MetadataPendingEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldMetadataPending, v))
+}
+
+// MetadataPendingNEQ applies the NEQ predicate on the "metadata_pending" field.
+func MetadataPendingNEQ(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldMetadataPending, v))
+}
+
+// MetadataPendingIn applies the In predicate on the "metadata_pending" field.
+func MetadataPendingIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIn(FieldMetadataPending, vs...))
+}
+
+// MetadataPendingNotIn applies the NotIn predicate on the "metadata_pending" field.
+func MetadataPendingNotIn(vs ...string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotIn(FieldMetadataPending, vs...))
+}
+
+// MetadataPendingGT applies the GT predicate on the "metadata_pending" field.
+func MetadataPendingGT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGT(FieldMetadataPending, v))
+}
+
+// MetadataPendingGTE applies the GTE predicate on the "metadata_pending" field.
+func MetadataPendingGTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldGTE(FieldMetadataPending, v))
+}
+
+// MetadataPendingLT applies the LT predicate on the "metadata_pending" field.
+func MetadataPendingLT(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLT(FieldMetadataPending, v))
+}
+
+// MetadataPendingLTE applies the LTE predicate on the "metadata_pending" field.
+func MetadataPendingLTE(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldLTE(FieldMetadataPending, v))
+}
+
+// MetadataPendingContains applies the Contains predicate on the "metadata_pending" field.
+func MetadataPendingContains(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContains(FieldMetadataPending, v))
+}
+
+// MetadataPendingHasPrefix applies the HasPrefix predicate on the "metadata_pending" field.
+func MetadataPendingHasPrefix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasPrefix(FieldMetadataPending, v))
+}
+
+// MetadataPendingHasSuffix applies the HasSuffix predicate on the "metadata_pending" field.
+func MetadataPendingHasSuffix(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldHasSuffix(FieldMetadataPending, v))
+}
+
+// MetadataPendingIsNil applies the IsNil predicate on the "metadata_pending" field.
+func MetadataPendingIsNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldIsNull(FieldMetadataPending))
+}
+
+// MetadataPendingNotNil applies the NotNil predicate on the "metadata_pending" field.
+func MetadataPendingNotNil() predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNotNull(FieldMetadataPending))
+}
+
+// MetadataPendingEqualFold applies the EqualFold predicate on the "metadata_pending" field.
+func MetadataPendingEqualFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEqualFold(FieldMetadataPending, v))
+}
+
+// MetadataPendingContainsFold applies the ContainsFold predicate on the "metadata_pending" field.
+func MetadataPendingContainsFold(v string) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldContainsFold(FieldMetadataPending, v))
 }
 
 // SubjectTypeEQ applies the EQ predicate on the "subject_type" field.

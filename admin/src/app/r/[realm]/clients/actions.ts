@@ -65,3 +65,15 @@ export async function removeCertificate(realm: string, id: string, fingerprint: 
     api<Client>(apiPath(["realms", realm, "clients", id, "certificates", fingerprint]), { method: "DELETE" }),
   );
 }
+
+export async function refreshClientMetadata(realm: string, id: string) {
+  return act(() => api<Client>(apiPath(["realms", realm, "clients", id, "metadata", "refresh"]), { method: "POST" }));
+}
+
+export async function applyClientMetadata(realm: string, id: string) {
+  return act(() => api<Client>(apiPath(["realms", realm, "clients", id, "metadata", "apply"]), { method: "POST" }));
+}
+
+export async function discardClientMetadata(realm: string, id: string) {
+  return act(() => api<Client>(apiPath(["realms", realm, "clients", id, "metadata", "discard"]), { method: "POST" }));
+}

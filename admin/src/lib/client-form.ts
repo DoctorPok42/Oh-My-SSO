@@ -43,6 +43,9 @@ export type ClientDraft = {
   idpInitiated: boolean;
   certificatePem: string;
   encryptionCertificate: string;
+  metadataUrl: string;
+  /** true: the periodic refresh applies the provider's changes; false: they wait for review. */
+  metadataAutoApply: boolean;
   // both
   requireConsent: boolean;
   mfaPolicy: "inherit" | "required";
@@ -95,6 +98,8 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     idpInitiated: false,
     certificatePem: "",
     encryptionCertificate: "",
+    metadataUrl: "",
+    metadataAutoApply: true,
     requireConsent: false,
     mfaPolicy: "inherit",
     mfaMethods: [],
@@ -138,6 +143,8 @@ export function draftFromClient(c: Client): ClientDraft {
     relayState: c.saml?.default_relay_state ?? "",
     idpInitiated: c.saml?.idp_initiated_sso ?? false,
     encryptionCertificate: c.saml?.encryption_certificate ?? "",
+    metadataUrl: c.saml?.metadata_url ?? "",
+    metadataAutoApply: c.saml?.metadata_auto_apply ?? true,
     requireConsent: c.require_consent,
     mfaPolicy: c.mfa_policy === "required" ? "required" : "inherit",
     mfaMethods: c.mfa_methods ?? [],
@@ -207,6 +214,8 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       default_relay_state: d.relayState.trim(),
       idp_initiated_sso: d.idpInitiated,
       encryption_certificate: d.encryptionCertificate.trim(),
+      metadata_url: d.metadataUrl.trim(),
+      metadata_auto_apply: d.metadataAutoApply,
     } satisfies ClientBody);
   }
   if (mode === "create") {

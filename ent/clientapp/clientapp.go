@@ -99,6 +99,16 @@ const (
 	FieldRequireConsent = "require_consent"
 	// FieldMetadataURL holds the string denoting the metadata_url field in the database.
 	FieldMetadataURL = "metadata_url"
+	// FieldMetadataAutoApply holds the string denoting the metadata_auto_apply field in the database.
+	FieldMetadataAutoApply = "metadata_auto_apply"
+	// FieldMetadataCheckedAt holds the string denoting the metadata_checked_at field in the database.
+	FieldMetadataCheckedAt = "metadata_checked_at"
+	// FieldMetadataRefreshedAt holds the string denoting the metadata_refreshed_at field in the database.
+	FieldMetadataRefreshedAt = "metadata_refreshed_at"
+	// FieldMetadataError holds the string denoting the metadata_error field in the database.
+	FieldMetadataError = "metadata_error"
+	// FieldMetadataPending holds the string denoting the metadata_pending field in the database.
+	FieldMetadataPending = "metadata_pending"
 	// FieldSubjectType holds the string denoting the subject_type field in the database.
 	FieldSubjectType = "subject_type"
 	// FieldSectorIdentifier holds the string denoting the sector_identifier field in the database.
@@ -242,6 +252,11 @@ var Columns = []string{
 	FieldAttributeMappings,
 	FieldRequireConsent,
 	FieldMetadataURL,
+	FieldMetadataAutoApply,
+	FieldMetadataCheckedAt,
+	FieldMetadataRefreshedAt,
+	FieldMetadataError,
+	FieldMetadataPending,
 	FieldSubjectType,
 	FieldSectorIdentifier,
 	FieldSessionIdleMinutes,
@@ -310,6 +325,8 @@ var (
 	DefaultIdpInitiatedSSO bool
 	// DefaultRequireConsent holds the default value on creation for the "require_consent" field.
 	DefaultRequireConsent bool
+	// DefaultMetadataAutoApply holds the default value on creation for the "metadata_auto_apply" field.
+	DefaultMetadataAutoApply bool
 	// DefaultSubjectType holds the default value on creation for the "subject_type" field.
 	DefaultSubjectType schema.ClientAppSubjectType
 	// SessionIdleMinutesValidator is a validator for the "session_idle_minutes" field. It is called by the builders before save.
@@ -500,6 +517,31 @@ func ByRequireConsent(opts ...sql.OrderTermOption) OrderOption {
 // ByMetadataURL orders the results by the metadata_url field.
 func ByMetadataURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMetadataURL, opts...).ToFunc()
+}
+
+// ByMetadataAutoApply orders the results by the metadata_auto_apply field.
+func ByMetadataAutoApply(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadataAutoApply, opts...).ToFunc()
+}
+
+// ByMetadataCheckedAt orders the results by the metadata_checked_at field.
+func ByMetadataCheckedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadataCheckedAt, opts...).ToFunc()
+}
+
+// ByMetadataRefreshedAt orders the results by the metadata_refreshed_at field.
+func ByMetadataRefreshedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadataRefreshedAt, opts...).ToFunc()
+}
+
+// ByMetadataError orders the results by the metadata_error field.
+func ByMetadataError(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadataError, opts...).ToFunc()
+}
+
+// ByMetadataPending orders the results by the metadata_pending field.
+func ByMetadataPending(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMetadataPending, opts...).ToFunc()
 }
 
 // BySubjectType orders the results by the subject_type field.

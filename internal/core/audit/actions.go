@@ -97,6 +97,18 @@ const (
 	ClientSecretRotated      = "client.secret_rotated"
 	ClientCertificateAdded   = "client.certificate_added"
 	ClientCertificateRemoved = "client.certificate_removed"
+	// ClientMetadataRefreshed: the metadata of a SAML client was applied
+	// (periodic refresh, "Refresh now", or a reviewed proposal).
+	ClientMetadataRefreshed = "client.metadata_refreshed"
+	// ClientMetadataPending: a refresh found changes and keeps them for review.
+	ClientMetadataPending = "client.metadata_pending"
+	// ClientMetadataRefreshFailed: the metadata could not be fetched or was
+	// refused (a different entityID, no certificate...). Written when the
+	// failure starts, not at every retry.
+	ClientMetadataRefreshFailed = "client.metadata_refresh_failed"
+	// ClientCertificateExpiring: the last certificate of a SAML client ends
+	// within 30 then 7 days, and no replacement is published.
+	ClientCertificateExpiring = "client.certificate_expiring"
 	// ClientBackChannelLogoutFailed: an application could not be told that
 	// a session ended (its back-channel logout URI refused or did not
 	// answer for 24 h): the user may still be signed in there.
@@ -230,6 +242,10 @@ var Catalog = []ActionInfo{
 	{ClientSecretRotated, "Applications", "Client secret rotated"},
 	{ClientCertificateAdded, "Applications", "Certificate added"},
 	{ClientCertificateRemoved, "Applications", "Certificate removed"},
+	{ClientMetadataRefreshed, "Applications", "Metadata refreshed"},
+	{ClientMetadataPending, "Applications", "Metadata changes to review"},
+	{ClientMetadataRefreshFailed, "Applications", "Metadata refresh failed"},
+	{ClientCertificateExpiring, "Applications", "Certificate expiring"},
 	{ClientBackChannelLogoutFailed, "Applications", "Application not signed out"},
 	{ClientScopeCreated, "Applications", "Client scope created"},
 	{ClientScopeUpdated, "Applications", "Client scope updated"},

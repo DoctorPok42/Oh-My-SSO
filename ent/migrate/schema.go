@@ -192,6 +192,11 @@ var (
 		{Name: "attribute_mappings", Type: field.TypeJSON, Nullable: true},
 		{Name: "require_consent", Type: field.TypeBool, Default: false},
 		{Name: "metadata_url", Type: field.TypeString, Nullable: true},
+		{Name: "metadata_auto_apply", Type: field.TypeBool, Default: true},
+		{Name: "metadata_checked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "metadata_refreshed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "metadata_error", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "metadata_pending", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "subject_type", Type: field.TypeString, Default: "public"},
 		{Name: "sector_identifier", Type: field.TypeString, Nullable: true},
 		{Name: "session_idle_minutes", Type: field.TypeInt, Nullable: true},
@@ -208,7 +213,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[48]},
+				Columns:    []*schema.Column{ClientAppsColumns[53]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -217,12 +222,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[48], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[53], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[48], ClientAppsColumns[28]},
+				Columns: []*schema.Column{ClientAppsColumns[53], ClientAppsColumns[28]},
 			},
 		},
 	}
@@ -688,6 +693,7 @@ var (
 		{Name: "key_rotation_grace_hours", Type: field.TypeInt, Default: 24},
 		{Name: "key_rotation_interval_days", Type: field.TypeInt, Default: 90},
 		{Name: "key_rotation_claimed_until", Type: field.TypeTime, Nullable: true},
+		{Name: "saml_metadata_refresh_hours", Type: field.TypeInt, Default: 24},
 		{Name: "mfa_step_up_max_age_minutes", Type: field.TypeInt, Default: 10},
 		{Name: "mfa_trusted_device_enabled", Type: field.TypeBool, Default: true},
 		{Name: "mfa_trusted_device_days", Type: field.TypeInt, Default: 30},
@@ -714,7 +720,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "instance_settings_realms_instance_settings",
-				Columns:    []*schema.Column{InstanceSettingsColumns[39]},
+				Columns:    []*schema.Column{InstanceSettingsColumns[40]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},

@@ -177,6 +177,11 @@ func KeyRotationClaimedUntil(v time.Time) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldKeyRotationClaimedUntil, v))
 }
 
+// SamlMetadataRefreshHours applies equality check predicate on the "saml_metadata_refresh_hours" field. It's identical to SamlMetadataRefreshHoursEQ.
+func SamlMetadataRefreshHours(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldSamlMetadataRefreshHours, v))
+}
+
 // MfaStepUpMaxAgeMinutes applies equality check predicate on the "mfa_step_up_max_age_minutes" field. It's identical to MfaStepUpMaxAgeMinutesEQ.
 func MfaStepUpMaxAgeMinutes(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldMfaStepUpMaxAgeMinutes, v))
@@ -1044,6 +1049,46 @@ func KeyRotationClaimedUntilIsNil() predicate.InstanceSettings {
 // KeyRotationClaimedUntilNotNil applies the NotNil predicate on the "key_rotation_claimed_until" field.
 func KeyRotationClaimedUntilNotNil() predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldNotNull(FieldKeyRotationClaimedUntil))
+}
+
+// SamlMetadataRefreshHoursEQ applies the EQ predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldSamlMetadataRefreshHours, v))
+}
+
+// SamlMetadataRefreshHoursNEQ applies the NEQ predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursNEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldSamlMetadataRefreshHours, v))
+}
+
+// SamlMetadataRefreshHoursIn applies the In predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldSamlMetadataRefreshHours, vs...))
+}
+
+// SamlMetadataRefreshHoursNotIn applies the NotIn predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursNotIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldSamlMetadataRefreshHours, vs...))
+}
+
+// SamlMetadataRefreshHoursGT applies the GT predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursGT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldSamlMetadataRefreshHours, v))
+}
+
+// SamlMetadataRefreshHoursGTE applies the GTE predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursGTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldSamlMetadataRefreshHours, v))
+}
+
+// SamlMetadataRefreshHoursLT applies the LT predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursLT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldSamlMetadataRefreshHours, v))
+}
+
+// SamlMetadataRefreshHoursLTE applies the LTE predicate on the "saml_metadata_refresh_hours" field.
+func SamlMetadataRefreshHoursLTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldSamlMetadataRefreshHours, v))
 }
 
 // MfaStepUpMaxAgeMinutesEQ applies the EQ predicate on the "mfa_step_up_max_age_minutes" field.

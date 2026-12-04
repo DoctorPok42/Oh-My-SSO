@@ -27,7 +27,7 @@ const samlUsage = `usage:
                                [--acs-endpoint <index>=<url>...] [--slo-url <url>] [--cert-file <pem>...] [--name <text>]
                                [--name-id-format persistent|transient|email|unspecified] [--pairwise]
                                [--want-response-signed] [--scope <a,b>] [--rename from=to,...]
-                               [--allow-role <name>] [--allow-group <name>] [--require-consent]
+                               [--allow-role <name>] [--allow-group <name>] [--require-consent] [--metadata-review]
   idp saml clients add-cert    --realm <name> --entity-id <id> --cert-file <pem> [--not-before <RFC3339>] [--not-after <RFC3339>]
   idp saml clients remove-cert --realm <name> --entity-id <id> --fingerprint <sha256 hex prefix>
 `
@@ -135,7 +135,8 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	fs := flag.NewFlagSet("saml clients create", flag.ContinueOnError)
 	realmName := fs.String("realm", "", "realm name (required)")
 	metadataFile := fs.String("metadata-file", "", "SAML metadata XML of the service provider")
-	metadataURL := fs.String("metadata-url", "", "URL of the service provider's metadata (fetched once)")
+	metadataURL := fs.String("metadata-url", "", "URL of the service provider's metadata (fetched now, then again periodically: Settings > SAML metadata refresh)")
+	metadataReview := fs.Bool("metadata-review", false, "keep the changes of a periodic refresh for an administrator to apply (default: applied)")
 	name := fs.String("name", "", "display name (default: the entity ID)")
 	entityID := fs.String("entity-id", "", "entity ID of the service provider (default: from the metadata)")
 	acsURL := fs.String("acs-url", "", "Assertion Consumer Service URL, HTTP-POST (default: from the metadata)")
@@ -189,6 +190,7 @@ func samlClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 		if md, err = samladapter.ParseSPMetadata(data); err != nil {
 			return err
 		}
+		in.MetadataURL, in.ManualReview = *metadataURL, *metadataReview
 		in.EntityID, in.ACSURL, in.SLOURL, in.ACSEndpoints = md.EntityID, md.ACSURL, md.SLOURL, md.ACSEndpoints
 		if in.NameIDFormat == "" {
 			in.NameIDFormat = md.NameIDFormat

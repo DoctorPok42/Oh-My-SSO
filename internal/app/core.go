@@ -11,6 +11,7 @@ import (
 	vk "github.com/valkey-io/valkey-go"
 
 	"sso.internal/sso/ent"
+	samladapter "sso.internal/sso/internal/adapters/saml"
 	"sso.internal/sso/internal/cache/fallback"
 	valkeycache "sso.internal/sso/internal/cache/valkey"
 	"sso.internal/sso/internal/core"
@@ -73,6 +74,7 @@ type Core struct {
 	IdentityCore   *service.IdentityCoreService
 	OIDCClients    *service.OIDCClientService
 	SAMLClients    *service.SAMLClientService
+	SAMLMetadata   *service.SAMLMetadataService
 	Timeouts       *service.TimeoutService
 	RateLimiter    ratelimit.Limiter
 	TrustedDevices *service.TrustedDeviceService
@@ -350,6 +352,8 @@ func BuildCore() *Core {
 
 	c.OIDCClients = service.NewOIDCClientService(c.Clients, c.Scopes, c.Roles, c.Groups)
 	c.SAMLClients = service.NewSAMLClientService(c.Clients, c.Scopes, c.Roles, c.Groups)
+	c.SAMLMetadata = service.NewSAMLMetadataService(c.Clients, c.Settings,
+		samladapter.NewMetadataSource(BackChannelLogoutPrivateNetworks()), service.WithSAMLMetadataAudit(c.Audit))
 	return c
 }
 
@@ -374,6 +378,12 @@ func (c *Core) StartTimeoutEnforcer() {
 		// Expired signing keys are retired and removed from the wallet.
 		c.KeyRotation.RunRetirer(ctx, c.Admin.ListRealms, 10*time.Minute)
 	}()
+	metadataDone := make(chan struct{})
+	go func() {
+		defer close(metadataDone)
+		// SAML clients with a metadata URL follow what their provider publishes.
+		c.SAMLMetadata.Run(ctx, c.Admin.ListRealms, service.SAMLMetadataTick)
+	}()
 	purgeDone := make(chan struct{})
 	go func() {
 		defer close(purgeDone)
@@ -383,6 +393,7 @@ func (c *Core) StartTimeoutEnforcer() {
 		cancel()
 		<-done // a sign-out in progress finishes before the database closes
 		<-retirerDone
+		<-metadataDone
 		<-purgeDone // cancelled mid-pass: the next start goes on from there
 	}
 }
@@ -494,7 +505,7 @@ func (c *Core) AdminService(rights service.RightsRecorder) *service.AdminService
 		Permissions: c.Permissions, Settings: c.Settings, Audit: c.Audit,
 		Access: entstore.NewAccessRepository(c.Ent), MfaMethods: entstore.NewMfaMethodRepository(c.Ent), Admin: c.Admin,
 		Sessions: c.Sessions, KeyRotation: c.KeyRotation, MFA: c.MFA, MFAPolicy: c.MFAPolicy,
-		PasswordReset: c.PasswordReset, Lockout: c.Lockout, OIDCClients: c.OIDCClients, SAMLClients: c.SAMLClients,
+		PasswordReset: c.PasswordReset, Lockout: c.Lockout, OIDCClients: c.OIDCClients, SAMLClients: c.SAMLClients, SAMLMetadata: c.SAMLMetadata,
 		Notifier: c.Notifier, PublicURL: c.PublicURL, EmailEnabled: c.EmailEnabled(), KMSBackend: c.KMSBackend,
 		TrustedDevices:    c.TrustedDevices,
 		Erasure:           c.Erasure,

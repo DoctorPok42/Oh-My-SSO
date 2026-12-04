@@ -163,6 +163,15 @@ export type Client = ClientSummary & {
     certificates: Certificate[];
     /** PEM of the provider's encryption key; "": assertions not encrypted. */
     encryption_certificate: string;
+    /** Where the provider publishes its metadata, fetched again periodically; "": never. */
+    metadata_url: string;
+    /** true: a refresh applies what it finds; false: it waits for review (metadata_pending). */
+    metadata_auto_apply: boolean;
+    metadata_refreshed_at: string | null;
+    metadata_error: string;
+    metadata_pending: boolean;
+    /** What the metadata waiting for review would change (acs_url, certificates…). */
+    metadata_pending_changes: string[] | null;
   };
   attribute_mappings: Record<string, unknown> | null;
 };
@@ -201,6 +210,8 @@ export type ClientBody = {
   default_relay_state?: string;
   idp_initiated_sso?: boolean;
   encryption_certificate?: string;
+  metadata_url?: string;
+  metadata_auto_apply?: boolean;
   pairwise?: boolean;
   certificates?: { pem: string; not_before: string | null; not_after: string | null }[];
   client_scopes?: { id: string; required: boolean }[];
@@ -482,6 +493,8 @@ export type Settings = {
   key_rotation_grace_hours: number;
   /** Age (days) at which the signing key is rotated automatically; 0: never. */
   key_rotation_interval_days: number;
+  /** How often (hours) SAML metadata URLs are fetched again; 0: never. */
+  saml_metadata_refresh_hours: number;
   /** The most items one bulk action may touch (1 to 500). */
   bulk_limit: number;
   /** How long ended sessions, tokens, links, sign-in attempts… are kept before they are deleted (7 to 3650 days). */

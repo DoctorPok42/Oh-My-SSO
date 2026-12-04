@@ -143,6 +143,17 @@ func (ClientApp) Fields() []ent.Field {
 		field.JSON("attribute_mappings", map[string]interface{}{}).Optional(),
 		field.Bool("require_consent").Default(false),
 		field.String("metadata_url").Optional(),
+		// SAML: true, the periodic refresh of metadata_url applies what the
+		// provider published; false, it only keeps it in metadata_pending
+		// until an administrator applies or discards it.
+		field.Bool("metadata_auto_apply").Default(true),
+		// Last attempt (the claim that keeps two instances from fetching at
+		// once), last success, and the last error ("" when it worked).
+		field.Time("metadata_checked_at").Optional().Nillable(),
+		field.Time("metadata_refreshed_at").Optional().Nillable(),
+		field.Text("metadata_error").Optional(),
+		// The metadata document fetched but not applied yet (manual review).
+		field.Text("metadata_pending").Optional(),
 
 		// Changing either value changes every subject this client receives.
 		field.String("subject_type").GoType(ClientAppSubjectType("")).Default(string(ClientAppSubjectPublic)),

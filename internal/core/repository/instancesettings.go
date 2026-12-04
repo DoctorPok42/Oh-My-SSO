@@ -44,6 +44,7 @@ type UpdateInstanceSettingsParams struct {
 	NotificationEmailEnabled    *bool
 	KeyRotationGraceHours       *int
 	KeyRotationIntervalDays     *int
+	SAMLMetadataRefreshHours    *int
 	MFAStepUpMaxAgeMinutes      *int
 	PasswordResetTTLMinutes     *int
 	InviteTTLHours              *int

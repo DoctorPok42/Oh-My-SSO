@@ -155,6 +155,7 @@ type AdminDeps struct {
 	Lockout        *LockoutService
 	OIDCClients    *OIDCClientService
 	SAMLClients    *SAMLClientService
+	SAMLMetadata   *SAMLMetadataService
 	Timeouts       *TimeoutService
 	Notifier       Notifier // nil: no e-mail
 	TrustedDevices *TrustedDeviceService

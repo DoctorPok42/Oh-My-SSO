@@ -530,6 +530,76 @@ func (_c *ClientAppCreate) SetNillableMetadataURL(v *string) *ClientAppCreate {
 	return _c
 }
 
+// SetMetadataAutoApply sets the "metadata_auto_apply" field.
+func (_c *ClientAppCreate) SetMetadataAutoApply(v bool) *ClientAppCreate {
+	_c.mutation.SetMetadataAutoApply(v)
+	return _c
+}
+
+// SetNillableMetadataAutoApply sets the "metadata_auto_apply" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableMetadataAutoApply(v *bool) *ClientAppCreate {
+	if v != nil {
+		_c.SetMetadataAutoApply(*v)
+	}
+	return _c
+}
+
+// SetMetadataCheckedAt sets the "metadata_checked_at" field.
+func (_c *ClientAppCreate) SetMetadataCheckedAt(v time.Time) *ClientAppCreate {
+	_c.mutation.SetMetadataCheckedAt(v)
+	return _c
+}
+
+// SetNillableMetadataCheckedAt sets the "metadata_checked_at" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableMetadataCheckedAt(v *time.Time) *ClientAppCreate {
+	if v != nil {
+		_c.SetMetadataCheckedAt(*v)
+	}
+	return _c
+}
+
+// SetMetadataRefreshedAt sets the "metadata_refreshed_at" field.
+func (_c *ClientAppCreate) SetMetadataRefreshedAt(v time.Time) *ClientAppCreate {
+	_c.mutation.SetMetadataRefreshedAt(v)
+	return _c
+}
+
+// SetNillableMetadataRefreshedAt sets the "metadata_refreshed_at" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableMetadataRefreshedAt(v *time.Time) *ClientAppCreate {
+	if v != nil {
+		_c.SetMetadataRefreshedAt(*v)
+	}
+	return _c
+}
+
+// SetMetadataError sets the "metadata_error" field.
+func (_c *ClientAppCreate) SetMetadataError(v string) *ClientAppCreate {
+	_c.mutation.SetMetadataError(v)
+	return _c
+}
+
+// SetNillableMetadataError sets the "metadata_error" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableMetadataError(v *string) *ClientAppCreate {
+	if v != nil {
+		_c.SetMetadataError(*v)
+	}
+	return _c
+}
+
+// SetMetadataPending sets the "metadata_pending" field.
+func (_c *ClientAppCreate) SetMetadataPending(v string) *ClientAppCreate {
+	_c.mutation.SetMetadataPending(v)
+	return _c
+}
+
+// SetNillableMetadataPending sets the "metadata_pending" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableMetadataPending(v *string) *ClientAppCreate {
+	if v != nil {
+		_c.SetMetadataPending(*v)
+	}
+	return _c
+}
+
 // SetSubjectType sets the "subject_type" field.
 func (_c *ClientAppCreate) SetSubjectType(v schema.ClientAppSubjectType) *ClientAppCreate {
 	_c.mutation.SetSubjectType(v)
@@ -847,6 +917,10 @@ func (_c *ClientAppCreate) defaults() {
 		v := clientapp.DefaultRequireConsent
 		_c.mutation.SetRequireConsent(v)
 	}
+	if _, ok := _c.mutation.MetadataAutoApply(); !ok {
+		v := clientapp.DefaultMetadataAutoApply
+		_c.mutation.SetMetadataAutoApply(v)
+	}
 	if _, ok := _c.mutation.SubjectType(); !ok {
 		v := clientapp.DefaultSubjectType
 		_c.mutation.SetSubjectType(v)
@@ -925,6 +999,9 @@ func (_c *ClientAppCreate) check() error {
 	}
 	if _, ok := _c.mutation.RequireConsent(); !ok {
 		return &ValidationError{Name: "require_consent", err: errors.New(`ent: missing required field "ClientApp.require_consent"`)}
+	}
+	if _, ok := _c.mutation.MetadataAutoApply(); !ok {
+		return &ValidationError{Name: "metadata_auto_apply", err: errors.New(`ent: missing required field "ClientApp.metadata_auto_apply"`)}
 	}
 	if _, ok := _c.mutation.SubjectType(); !ok {
 		return &ValidationError{Name: "subject_type", err: errors.New(`ent: missing required field "ClientApp.subject_type"`)}
@@ -1148,6 +1225,26 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.MetadataURL(); ok {
 		_spec.SetField(clientapp.FieldMetadataURL, field.TypeString, value)
 		_node.MetadataURL = value
+	}
+	if value, ok := _c.mutation.MetadataAutoApply(); ok {
+		_spec.SetField(clientapp.FieldMetadataAutoApply, field.TypeBool, value)
+		_node.MetadataAutoApply = value
+	}
+	if value, ok := _c.mutation.MetadataCheckedAt(); ok {
+		_spec.SetField(clientapp.FieldMetadataCheckedAt, field.TypeTime, value)
+		_node.MetadataCheckedAt = &value
+	}
+	if value, ok := _c.mutation.MetadataRefreshedAt(); ok {
+		_spec.SetField(clientapp.FieldMetadataRefreshedAt, field.TypeTime, value)
+		_node.MetadataRefreshedAt = &value
+	}
+	if value, ok := _c.mutation.MetadataError(); ok {
+		_spec.SetField(clientapp.FieldMetadataError, field.TypeString, value)
+		_node.MetadataError = value
+	}
+	if value, ok := _c.mutation.MetadataPending(); ok {
+		_spec.SetField(clientapp.FieldMetadataPending, field.TypeString, value)
+		_node.MetadataPending = value
 	}
 	if value, ok := _c.mutation.SubjectType(); ok {
 		_spec.SetField(clientapp.FieldSubjectType, field.TypeString, value)
