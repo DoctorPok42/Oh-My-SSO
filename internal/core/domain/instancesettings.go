@@ -30,6 +30,7 @@ type InstanceSettings struct {
 	LockoutDurationMinutes      int
 	IPAllowlist                 []string
 	MFARequiredGlobally         bool
+	RequirePAR                  bool // every OIDC client must push its authorization requests (RFC 9126)
 	NotificationEmailEnabled    bool
 	KeyRotationGraceHours       int
 	KeyRotationIntervalDays     int // 0: no automatic rotation

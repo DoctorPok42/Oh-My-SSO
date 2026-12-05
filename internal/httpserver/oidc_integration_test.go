@@ -68,6 +68,8 @@ type discoveryDoc struct {
 	IDTokenAlgs           []string `json:"id_token_signing_alg_values_supported"`
 	TokenAuthMethods      []string `json:"token_endpoint_auth_methods_supported"`
 	TokenAuthAlgs         []string `json:"token_endpoint_auth_signing_alg_values_supported"`
+	PAREndpoint           string   `json:"pushed_authorization_request_endpoint"`
+	RequirePAR            bool     `json:"require_pushed_authorization_requests"`
 }
 
 type oidcTestEnv struct {
@@ -175,7 +177,7 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 	idp := service.NewIdentityCore(service.IdentityCoreDeps{
 		Auth: auth, Sessions: sessions, RBAC: rbac, Users: users, Clients: clients, Realms: realms,
 		Tokens: tokens, SigningKeys: signingKeys, KeyManager: km, MFA: mfa, Consent: consent, Audit: audit,
-		Accounts: known, Timeouts: timeouts, Resources: entstore.NewApiResourceRepository(client),
+		Accounts: known, Timeouts: timeouts, Resources: entstore.NewApiResourceRepository(client), Settings: settings,
 	}, service.WithIdentityCoreClock(clock.Now))
 
 	// The issuer must be the server's own URL, known once it listens.
@@ -653,6 +655,19 @@ func TestOIDC_Integration_CORS(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, pre.StatusCode)
 	require.Equal(t, spaOrigin, allowOrigin(pre))
 	require.Empty(t, allowOrigin(call(http.MethodOptions, e.disc.UserinfoEndpoint, evil, nil, "")))
+
+	// /par is served outside the library, with the same policy.
+	u, err := url.Parse(cfg.AuthCodeURL("s", oauth2.S256ChallengeOption(oauth2.GenerateVerifier())))
+	require.NoError(t, err)
+	resp = call(http.MethodPost, e.disc.PAREndpoint, spaOrigin, u.Query(), "")
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	require.Equal(t, spaOrigin, allowOrigin(resp))
+	require.Empty(t, resp.Header.Get("Access-Control-Allow-Credentials"), "never cookies")
+	require.Empty(t, allowOrigin(call(http.MethodPost, e.disc.PAREndpoint, evil, u.Query(), "")))
+	pre = call(http.MethodOptions, e.disc.PAREndpoint, spaOrigin, nil, "")
+	require.Equal(t, http.StatusNoContent, pre.StatusCode)
+	require.Equal(t, spaOrigin, allowOrigin(pre))
+	require.Empty(t, allowOrigin(call(http.MethodOptions, e.disc.PAREndpoint, evil, nil, "")))
 
 	// Explicit web origins replace those of the redirect URIs.
 	require.NoError(t, e.ent.ClientApp.Update().Where(clientapp.ClientID(spaClientID)).

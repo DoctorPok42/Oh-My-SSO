@@ -348,6 +348,7 @@ func BuildCore() *Core {
 		Audit:       c.Audit,
 		Accounts:    c.KnownAccounts,
 		Resources:   c.Resources,
+		Settings:    c.Settings,
 	})
 
 	c.OIDCClients = service.NewOIDCClientService(c.Clients, c.Scopes, c.Roles, c.Groups)

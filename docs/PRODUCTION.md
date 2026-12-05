@@ -208,7 +208,7 @@ Then:
   `docker network inspect oh-my-sso_edge -f '{{(index .IPAM.Config 0).Gateway}}'`. Because nginx overwrites
   `X-Forwarded-For` with `$remote_addr`, the default header is right; use `CLIENT_IP_HEADER` only if you forward the
   address in another header.
-- **Rate limits** (per client address, so `TRUSTED_PROXIES` must be right): `/token`, `/introspect` and `/revoke`
+- **Rate limits** (per client address, so `TRUSTED_PROXIES` must be right): `/token`, `/par`, `/introspect` and `/revoke`
   count the requests that authenticate no client (600/min per address) and the failed secrets of a client_id
   (10/15 min per address); a client that proves its secret is never limited by them. `/userinfo` counts the calls without a live access token under the same 600/min. A `client_assertion`
   (`private_key_jwt`) counts as a secret. A client's own service account
@@ -489,6 +489,16 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   for an IPv4-only host, is checked as the IPv4 it carries; 6to4 is refused), redirects are not followed, and the
   document is limited to 64 KiB. `idp` needs outbound HTTPS to it. Without that access, paste
   the keys instead.
+- **Pushed authorization requests** (PAR, RFC 9126): a client posts the parameters of its authorization request to
+  `/r/<realm>/oidc/par` (announced as `pushed_authorization_request_endpoint`), authenticated as on `/token` (a public
+  client sends only its `client_id`). The request is checked as `/authorize` would, then the answer (`201`) holds a
+  `request_uri` valid 60 seconds; the browser goes to `/authorize?client_id=...&request_uri=...`, which works once and
+  ignores any other parameter. The parameters thus never travel through the browser. Require it per client (console:
+  client > Require pushed authorization requests; CLI: `idp oidc clients create --require-par`) or for every OIDC
+  client of a realm (Settings > Security; CLI: `idp settings set --require-par=true`, announced by discovery as
+  `require_pushed_authorization_requests`): an `/authorize` request without `request_uri` is then sent back to the
+  application with `invalid_request`. The admin console always signs in through PAR, so the master realm may require
+  it too.
 - **API resources** (RFC 8707, console: Applications > API Resources; API: `/api-resources`): declare each API that
   accepts the realm's access tokens with its identifier (an absolute URI, usually its base URL, which cannot change)
   and its scopes (OIDC client scopes, one at least). A client asks for a token meant for it with `resource=<identifier>`

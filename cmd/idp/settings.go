@@ -23,7 +23,7 @@ const settingsUsage = `usage:
                     [--lockout-threshold <n>] [--lockout-duration <duration>]
                     [--password-reset-ttl <duration>]
                     [--remember-me=true|false] [--remember-me-idle-days <n>] [--remember-me-max-days <n>]
-                    [--account-deletion=true|false] [--email-change=true|false]
+                    [--account-deletion=true|false] [--email-change=true|false] [--require-par=true|false]
 
 --lockout-threshold 0 turns the account lockout off. Durations: 15m, 1h...
 --remember-me offers "Keep me signed in" on the sign-in page (days: 1 to 365).
@@ -36,6 +36,8 @@ article 17): it is deleted 14 days later. Never in the master realm.
 --email-change lets users change their e-mail address from the account console, once
 the new one is confirmed. An application that matches accounts by address (SAML NameID
 emailAddress, or the email claim instead of sub) then sees a new user.
+--require-par: every OIDC client must push its authorization requests to /par first
+(RFC 9126), whatever its own setting.
 `
 
 func runSettingsCommand(args []string) int {
@@ -105,6 +107,7 @@ func printSettings(out io.Writer, s *domain.InstanceSettings) {
 	fmt.Fprintf(out, "password expiry:             %d days (0 = never)\n", s.PasswordExpiryDays)
 	fmt.Fprintf(out, "account deletion by users:   %t\n", s.AccountDeletionEnabled)
 	fmt.Fprintf(out, "e-mail change by users:      %t\n", s.EmailChangeAllowed)
+	fmt.Fprintf(out, "PAR required, every client:  %t (pushed authorization requests)\n", s.RequirePAR)
 	fmt.Fprintf(out, "lockout threshold:           %d (0 = off)\n", s.LockoutThreshold)
 	fmt.Fprintf(out, "lockout duration:            %d min (doubles on repeat, max 24 h)\n", s.LockoutDurationMinutes)
 	allow := "(none: sign-in from any address)"
@@ -155,6 +158,7 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	offlineMax := fs.Int("offline-session-max-days", -1, "an offline session lasts this many days at most")
 	deletion := fs.String("account-deletion", "", "true|false: users may delete their account (account console)")
 	emailChange := fs.String("email-change", "", "true|false: users may change their e-mail address (account console)")
+	requirePAR := fs.String("require-par", "", "true|false: every OIDC client must use pushed authorization requests (RFC 9126)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -212,6 +216,9 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 		return errors.New("--account-deletion: accounts of the master realm cannot delete themselves")
 	}
 	if p.EmailChangeAllowed, err = optionalBool("email-change", *emailChange); err != nil {
+		return err
+	}
+	if p.RequirePAR, err = optionalBool("require-par", *requirePAR); err != nil {
 		return err
 	}
 	// Like UpdateSettings: the new address is confirmed by e-mail. Turning

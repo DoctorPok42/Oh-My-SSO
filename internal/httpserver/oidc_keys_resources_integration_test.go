@@ -192,6 +192,29 @@ func TestOIDC_Integration_PrivateKeyJWT(t *testing.T) {
 			"refresh_token": {out["refresh_token"].(string)}, "client_id": {keyedClient}})
 		require.Contains(t, []int{http.StatusBadRequest, http.StatusUnauthorized}, status)
 		require.Equal(t, "invalid_client", out["error"], out)
+
+		t.Run("pushed authorization request with an assertion", func(t *testing.T) {
+			u, err := url.Parse(cfg.AuthCodeURL("s", oauth2.S256ChallengeOption(oauth2.GenerateVerifier())))
+			require.NoError(t, err)
+			form := assertion()
+			for k, v := range u.Query() {
+				form[k] = v
+			}
+			status, out := e.postForm(t, e.disc.PAREndpoint, form)
+			require.Equal(t, http.StatusCreated, status, out)
+			resp := e.newBrowser(t).get(e.disc.AuthorizationEndpoint + "?" +
+				url.Values{"client_id": {keyedClient}, "request_uri": {out["request_uri"].(string)}}.Encode())
+			require.Equal(t, http.StatusOK, resp.StatusCode, "the login page")
+
+			status, out = e.postForm(t, e.disc.PAREndpoint, form)
+			require.Equal(t, http.StatusUnauthorized, status, "a replayed assertion")
+			require.Equal(t, "invalid_client", out["error"])
+			form.Del("client_assertion")
+			form.Del("client_assertion_type")
+			status, out = e.postForm(t, e.disc.PAREndpoint, form)
+			require.Equal(t, http.StatusUnauthorized, status, "no client authentication")
+			require.Equal(t, "invalid_client", out["error"])
+		})
 	})
 
 	t.Run("introspection with an assertion", func(t *testing.T) {

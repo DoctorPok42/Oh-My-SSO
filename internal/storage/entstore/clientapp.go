@@ -127,6 +127,7 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	builder = builder.SetNillableRefreshTokenReuseInterval(p.RefreshTokenReuseInterval)
 	builder = builder.SetNillableIDTokenTTL(p.IDTokenTTL)
 	builder = builder.SetNillableRequirePkce(p.RequirePKCE)
+	builder = builder.SetNillableRequirePar(p.RequirePAR)
 
 	builder = setSAMLFields(builder, p)
 
@@ -275,6 +276,7 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		RefreshTokenReuseInterval: e.RefreshTokenReuseInterval,
 		IDTokenTTL:                e.IDTokenTTL,
 		RequirePKCE:               e.RequirePkce,
+		RequirePAR:                e.RequirePar,
 
 		EntityID:              e.EntityID,
 		ACSURL:                e.AcsURL,

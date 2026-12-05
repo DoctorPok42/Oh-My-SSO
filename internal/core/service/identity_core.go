@@ -49,6 +49,7 @@ type IdentityCoreService struct {
 	// resources: the API resources (RFC 8707). nil: none, every resource
 	// indicator is refused.
 	resources repository.ApiResourceRepository
+	settings  *settingsCache
 	logger    *slog.Logger
 	now       func() time.Time
 
@@ -81,6 +82,8 @@ type IdentityCoreDeps struct {
 	// Resources: the API resources (RFC 8707). nil: every resource
 	// indicator is refused (invalid_target).
 	Resources repository.ApiResourceRepository
+	// Settings: the realm's require_par. nil: the defaults (not required).
+	Settings repository.InstanceSettingsRepository
 }
 
 type IdentityCoreOption func(*IdentityCoreService)
@@ -122,6 +125,8 @@ func NewIdentityCore(d IdentityCoreDeps, opts ...IdentityCoreOption) *IdentityCo
 	for _, opt := range opts {
 		opt(s)
 	}
+	s.settings = newSettingsCache(d.Settings, s.logger)
+	s.settings.now = s.now // an injected clock (tests) ages the cache too
 	return s
 }
 

@@ -494,6 +494,20 @@ func (_u *ClientAppUpdate) SetNillableRequirePkce(v *bool) *ClientAppUpdate {
 	return _u
 }
 
+// SetRequirePar sets the "require_par" field.
+func (_u *ClientAppUpdate) SetRequirePar(v bool) *ClientAppUpdate {
+	_u.mutation.SetRequirePar(v)
+	return _u
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableRequirePar(v *bool) *ClientAppUpdate {
+	if v != nil {
+		_u.SetRequirePar(*v)
+	}
+	return _u
+}
+
 // SetEntityID sets the "entity_id" field.
 func (_u *ClientAppUpdate) SetEntityID(v string) *ClientAppUpdate {
 	_u.mutation.SetEntityID(v)
@@ -1511,6 +1525,9 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.RequirePkce(); ok {
 		_spec.SetField(clientapp.FieldRequirePkce, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequirePar(); ok {
+		_spec.SetField(clientapp.FieldRequirePar, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.EntityID(); ok {
 		_spec.SetField(clientapp.FieldEntityID, field.TypeString, value)
@@ -2606,6 +2623,20 @@ func (_u *ClientAppUpdateOne) SetNillableRequirePkce(v *bool) *ClientAppUpdateOn
 	return _u
 }
 
+// SetRequirePar sets the "require_par" field.
+func (_u *ClientAppUpdateOne) SetRequirePar(v bool) *ClientAppUpdateOne {
+	_u.mutation.SetRequirePar(v)
+	return _u
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableRequirePar(v *bool) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetRequirePar(*v)
+	}
+	return _u
+}
+
 // SetEntityID sets the "entity_id" field.
 func (_u *ClientAppUpdateOne) SetEntityID(v string) *ClientAppUpdateOne {
 	_u.mutation.SetEntityID(v)
@@ -3653,6 +3684,9 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if value, ok := _u.mutation.RequirePkce(); ok {
 		_spec.SetField(clientapp.FieldRequirePkce, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequirePar(); ok {
+		_spec.SetField(clientapp.FieldRequirePar, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.EntityID(); ok {
 		_spec.SetField(clientapp.FieldEntityID, field.TypeString, value)

@@ -76,7 +76,12 @@ export async function startLogin(returnTo: string, stepUp: boolean): Promise<{ u
     params.prompt = "login";
     params.max_age = "0";
   }
-  return { url: client.buildAuthorizationUrl(config, params), state };
+  // PAR (RFC 9126) when the IdP offers it: the request stays out of the
+  // browser, and a realm or client that requires PAR still lets the console in.
+  const url = config.serverMetadata().pushed_authorization_request_endpoint
+    ? await client.buildAuthorizationUrlWithPAR(config, params)
+    : client.buildAuthorizationUrl(config, params);
+  return { url, state };
 }
 
 /** Ends a sign-in: checks state, nonce and PKCE, exchanges the code for tokens. */

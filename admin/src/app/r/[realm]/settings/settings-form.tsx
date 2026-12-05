@@ -61,6 +61,7 @@ export function SettingsForm({
   const [breach, setBreach] = useState(settings.password_breach_check_enabled);
   const [deletion, setDeletion] = useState(settings.account_deletion_enabled);
   const [emailChange, setEmailChange] = useState(settings.email_change_allowed);
+  const [par, setPar] = useState(settings.require_par);
   const [locale, setLocale] = useState(settings.default_locale || "en");
   const [mail, setMail] = useState(Object.fromEntries(MAIL_FIELDS.map((k) => [k, settings[k] ?? ""])) as MailForm);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
@@ -72,7 +73,7 @@ export function SettingsForm({
     settings,
     form,
     allowlist,
-    { notif, suspicious, remember, breach, deletion, emailChange },
+    { notif, suspicious, remember, breach, deletion, emailChange, par },
     locale,
     mail,
   );
@@ -380,6 +381,21 @@ export function SettingsForm({
                       "How often SAML clients with a metadata URL fetch it again to follow their provider. 0: never.",
                     ),
                   )}
+                </div>
+              </Card>
+              <Card>
+                <CardTitle>{t("settings.par.title", "Pushed authorization requests")}</CardTitle>
+                <div className="mt-4">
+                  <Toggle
+                    label={t("settings.par.required", "Require PAR of every OIDC client")}
+                    hint={t(
+                      "settings.par.required_hint",
+                      "Applications must post their sign-in requests to /par first (RFC 9126): the parameters no longer travel through the browser. A client can also require it on its own.",
+                    )}
+                    checked={par}
+                    onChange={setPar}
+                    locked={locked}
+                  />
                 </div>
               </Card>
             </div>

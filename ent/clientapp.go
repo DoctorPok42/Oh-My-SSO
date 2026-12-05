@@ -76,6 +76,8 @@ type ClientApp struct {
 	IDTokenTTL int `json:"id_token_ttl,omitempty"`
 	// RequirePkce holds the value of the "require_pkce" field.
 	RequirePkce bool `json:"require_pkce,omitempty"`
+	// RequirePar holds the value of the "require_par" field.
+	RequirePar bool `json:"require_par,omitempty"`
 	// EntityID holds the value of the "entity_id" field.
 	EntityID string `json:"entity_id,omitempty"`
 	// AcsURL holds the value of the "acs_url" field.
@@ -258,7 +260,7 @@ func (*ClientApp) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case clientapp.FieldRedirectUris, clientapp.FieldPostLogoutRedirectUris, clientapp.FieldWebOrigins, clientapp.FieldAllowedGrantTypes, clientapp.FieldAllowedScopes, clientapp.FieldAcsEndpoints, clientapp.FieldClientCertificates, clientapp.FieldAttributeMappings, clientapp.FieldMfaAllowedMethods:
 			values[i] = new([]byte)
-		case clientapp.FieldRequirePkce, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldIdpInitiatedSSO, clientapp.FieldRequireConsent, clientapp.FieldMetadataAutoApply:
+		case clientapp.FieldRequirePkce, clientapp.FieldRequirePar, clientapp.FieldWantAssertionSigned, clientapp.FieldWantResponseSigned, clientapp.FieldIdpInitiatedSSO, clientapp.FieldRequireConsent, clientapp.FieldMetadataAutoApply:
 			values[i] = new(sql.NullBool)
 		case clientapp.FieldAccessTokenTTL, clientapp.FieldRefreshTokenTTL, clientapp.FieldRefreshTokenReuseInterval, clientapp.FieldIDTokenTTL, clientapp.FieldSessionIdleMinutes, clientapp.FieldSessionMaxMinutes:
 			values[i] = new(sql.NullInt64)
@@ -464,6 +466,12 @@ func (_m *ClientApp) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field require_pkce", values[i])
 			} else if value.Valid {
 				_m.RequirePkce = value.Bool
+			}
+		case clientapp.FieldRequirePar:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field require_par", values[i])
+			} else if value.Valid {
+				_m.RequirePar = value.Bool
 			}
 		case clientapp.FieldEntityID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -796,6 +804,9 @@ func (_m *ClientApp) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("require_pkce=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RequirePkce))
+	builder.WriteString(", ")
+	builder.WriteString("require_par=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequirePar))
 	builder.WriteString(", ")
 	builder.WriteString("entity_id=")
 	builder.WriteString(_m.EntityID)

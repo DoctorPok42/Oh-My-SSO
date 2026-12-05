@@ -73,6 +73,8 @@ type Adapter struct {
 	provider *op.Provider
 	// clientKeys: the public keys of private_key_jwt clients.
 	clientKeys *clientKeys
+	// cors: the library's CORS policy, for the endpoints it does not serve (/par).
+	cors *cors.Cors
 	// logoutHTTP posts the back-channel logout tokens (backchannel.go).
 	logoutHTTP *http.Client
 	handler    http.Handler
@@ -121,6 +123,17 @@ func New(cfg Config, idp core.IdentityCore, store oidcstore.Store) (*Adapter, er
 	a.clientKeys = newClientKeys(a.now, a.logger)
 	a.logoutHTTP = newOutboundHTTPClient(backChannelTimeout, cfg.BackChannelLogoutPrivateNetworks)
 
+	// The library's default CORS policy reflects any origin WITH
+	// credentials. Ours (cors.go): only the origins of the client the
+	// request names, and never cookies.
+	corsOpts := cors.Options{
+		AllowOriginVaryRequestFunc: a.allowOrigin,
+		AllowedMethods:             []string{http.MethodGet, http.MethodPost, http.MethodHead},
+		AllowedHeaders:             []string{"Accept", "Authorization", "Content-Type"},
+		AllowCredentials:           false,
+		MaxAge:                     600,
+	}
+	a.cors = cors.New(corsOpts)
 	opts := []op.Option{
 		// Codes are random values (see codeCrypto), not encrypted request
 		// ids: no shared secret to configure and rotate across replicas.
@@ -134,16 +147,7 @@ func New(cfg Config, idp core.IdentityCore, store oidcstore.Store) (*Adapter, er
 			op.NewEndpoint(".well-known/jwks.json"),
 		),
 		op.WithCustomIntrospectionEndpoint(op.NewEndpoint("oidc/introspect")),
-		// The library's default CORS policy reflects any origin WITH
-		// credentials. Ours (cors.go): only the origins of the client the
-		// request names, and never cookies.
-		op.WithCORSOptions(&cors.Options{
-			AllowOriginVaryRequestFunc: a.allowOrigin,
-			AllowedMethods:             []string{http.MethodGet, http.MethodPost, http.MethodHead},
-			AllowedHeaders:             []string{"Accept", "Authorization", "Content-Type"},
-			AllowCredentials:           false,
-			MaxAge:                     600,
-		}),
+		op.WithCORSOptions(&corsOpts),
 	}
 	if cfg.AllowInsecureHTTP {
 		opts = append(opts, op.WithAllowInsecure())
@@ -183,7 +187,8 @@ func (a *Adapter) routes() http.Handler {
 	r.Post("/oidc/logout/confirm", a.handleLogoutConfirm)
 	r.Get("/oidc/logout/frontchannel", a.handleFrontChannelPage)
 	r.Get("/oidc/assets/{file}", handleAsset)
-	r.With(a.bindBrowser, readResources, readClaimsParam).Handle("/oidc/authorize", a.provider)
+	r.With(a.pushedRequest, a.bindBrowser, readResources, readClaimsParam).Handle("/oidc/authorize", a.provider)
+	r.With(noStore, a.clientAssertion).Handle("/oidc/par", a.cors.Handler(http.HandlerFunc(a.handlePAR)))
 	r.With(noStore, a.clientAssertion, readResources).Handle("/oidc/token", a.provider)
 	r.With(a.clientAssertion).Handle("/oidc/introspect", a.provider)
 	r.With(a.clientAssertion).Handle("/oidc/revoke", a.provider)
@@ -291,12 +296,20 @@ func (a *Adapter) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 	// (backchannel.go, frontchannel.go).
 	d.BackChannelLogoutSupported = true
 	d.BackChannelLogoutSessionSupported = true
+	requirePAR, err := a.core.RealmRequiresPAR(ctx, realm.ID)
+	if err != nil {
+		a.logger.ErrorContext(ctx, "oidc: discovery", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	doc := struct {
 		*oidc.DiscoveryConfiguration
 		// Not in the library's struct.
-		FrontChannelLogoutSupported        bool `json:"frontchannel_logout_supported"`
-		FrontChannelLogoutSessionSupported bool `json:"frontchannel_logout_session_supported"`
-	}{d, true, true}
+		FrontChannelLogoutSupported        bool   `json:"frontchannel_logout_supported"`
+		FrontChannelLogoutSessionSupported bool   `json:"frontchannel_logout_session_supported"`
+		PushedAuthorizationRequestEndpoint string `json:"pushed_authorization_request_endpoint"`
+		RequirePushedAuthorizationRequests bool   `json:"require_pushed_authorization_requests"`
+	}{d, true, true, a.issuer(realm.Name) + "/oidc/par", requirePAR}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "public, max-age=300")

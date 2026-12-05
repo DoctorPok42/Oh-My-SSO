@@ -743,6 +743,17 @@ function OidcFields({
         </div>
       )}
 
+      <CheckboxField
+        id="c-par"
+        label={t("clients.field.par", "Require pushed authorization requests (PAR)")}
+        hint={t(
+          "clients.field.par_hint",
+          "The application must post its sign-in requests to /par first (RFC 9126). The realm can require it of every client.",
+        )}
+        checked={draft.requirePar}
+        onCheckedChange={(v) => set("requirePar", v === true)}
+      />
+
       {!draft.isPublic && draft.authMethod === "private_key_jwt" && (
         <>
           <Field

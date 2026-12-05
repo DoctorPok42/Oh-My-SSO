@@ -79,6 +79,7 @@ type ClientOIDCView struct {
 	JWKS                    string   `json:"jwks"`     // private_key_jwt: public keys, or
 	JWKSURI                 string   `json:"jwks_uri"` // the URL the client publishes them at
 	RequirePKCE             bool     `json:"require_pkce"`
+	RequirePAR              bool     `json:"require_par"`      // pushed authorization requests only (RFC 9126)
 	AccessTokenTTL          int      `json:"access_token_ttl"` // seconds, 0 = default
 	RefreshTokenTTL         int      `json:"refresh_token_ttl"`
 	// Seconds during which an exchanged refresh token still works (0: never).
@@ -139,6 +140,7 @@ type ClientInput struct {
 	JWKS                      *string // private_key_jwt only, one of the two
 	JWKSURI                   *string
 	RequirePKCE               *bool
+	RequirePAR                *bool
 	GrantTypes                *[]string
 	ServiceRoleIDs            *[]string
 	AccessTokenTTL            *int
@@ -251,6 +253,7 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 			BackchannelLogoutURI: c.BackchannelLogoutURI, FrontchannelLogoutURI: c.FrontchannelLogoutURI,
 			StandardScopes: std, GrantTypes: orEmpty(c.AllowedGrantTypes),
 			TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, JWKS: c.JWKS, JWKSURI: c.JWKSURI, RequirePKCE: c.RequirePKCE,
+			RequirePAR:     c.RequirePAR,
 			AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,
 			RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
 		}
@@ -537,6 +540,7 @@ func (s *AdminService) CreateClient(ctx context.Context, actor AdminActor, realm
 			JWKSURI:                 strOr(in.JWKSURI, ""),
 			DisablePKCE:             !boolOr(in.RequirePKCE, true),
 			RequireConsent:          boolOr(in.RequireConsent, false),
+			RequirePAR:              boolOr(in.RequirePAR, false),
 			GrantedBy:               actor.By(),
 		})
 	case domain.ClientAppProtocolSAML2:
@@ -697,6 +701,7 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		upd.TokenEndpointAuthMethod = &norm.AuthMethod
 		upd.JWKS, upd.JWKSURI = &norm.JWKS, &norm.JWKSURI
 		upd.RequirePKCE = &requirePKCE
+		upd.RequirePAR = in.RequirePAR
 		for f, set := range map[string]bool{"redirect_uris": in.RedirectURIs != nil, "post_logout_redirect_uris": in.PostLogoutRedirectURIs != nil,
 			"web_origins":     in.WebOrigins != nil,
 			"standard_scopes": in.StandardScopes != nil, "token_endpoint_auth_method": in.TokenEndpointAuthMethod != nil, "require_pkce": in.RequirePKCE != nil,
@@ -704,7 +709,8 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 			// Compared, not just sent: the console sends them on every save.
 			"refresh_token_reuse_interval": in.RefreshTokenReuseInterval != nil && *in.RefreshTokenReuseInterval != app.RefreshTokenReuseInterval,
 			"backchannel_logout_uri":       in.BackchannelLogoutURI != nil && norm.BackchannelLogoutURI != app.BackchannelLogoutURI,
-			"frontchannel_logout_uri":      in.FrontchannelLogoutURI != nil && norm.FrontchannelLogoutURI != app.FrontchannelLogoutURI} {
+			"frontchannel_logout_uri":      in.FrontchannelLogoutURI != nil && norm.FrontchannelLogoutURI != app.FrontchannelLogoutURI,
+			"require_par":                  in.RequirePAR != nil && *in.RequirePAR != app.RequirePAR} {
 			if set {
 				changed = append(changed, f)
 			}

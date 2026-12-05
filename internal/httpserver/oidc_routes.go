@@ -15,7 +15,7 @@ func (s *Server) mountOIDC(r chi.Router) {
 		// Called with a client_id, often a secret, or a token: rate limited
 		// (protocol_limits.go).
 		limited := s.limitOIDCClient(s.oidc.Handler())
-		for _, p := range []string{"/oidc/token", "/oidc/introspect", "/oidc/revoke", "/oidc/userinfo"} {
+		for _, p := range []string{"/oidc/token", "/oidc/par", "/oidc/introspect", "/oidc/revoke", "/oidc/userinfo"} {
 			r.Handle(p, limited)
 		}
 		r.Handle("/oidc/*", s.oidc.Handler())

@@ -71,6 +71,8 @@ const (
 	FieldIDTokenTTL = "id_token_ttl"
 	// FieldRequirePkce holds the string denoting the require_pkce field in the database.
 	FieldRequirePkce = "require_pkce"
+	// FieldRequirePar holds the string denoting the require_par field in the database.
+	FieldRequirePar = "require_par"
 	// FieldEntityID holds the string denoting the entity_id field in the database.
 	FieldEntityID = "entity_id"
 	// FieldAcsURL holds the string denoting the acs_url field in the database.
@@ -238,6 +240,7 @@ var Columns = []string{
 	FieldRefreshTokenReuseInterval,
 	FieldIDTokenTTL,
 	FieldRequirePkce,
+	FieldRequirePar,
 	FieldEntityID,
 	FieldAcsURL,
 	FieldAcsEndpoints,
@@ -317,6 +320,8 @@ var (
 	DefaultIDTokenTTL int
 	// DefaultRequirePkce holds the default value on creation for the "require_pkce" field.
 	DefaultRequirePkce bool
+	// DefaultRequirePar holds the default value on creation for the "require_par" field.
+	DefaultRequirePar bool
 	// DefaultWantAssertionSigned holds the default value on creation for the "want_assertion_signed" field.
 	DefaultWantAssertionSigned bool
 	// DefaultWantResponseSigned holds the default value on creation for the "want_response_signed" field.
@@ -462,6 +467,11 @@ func ByIDTokenTTL(opts ...sql.OrderTermOption) OrderOption {
 // ByRequirePkce orders the results by the require_pkce field.
 func ByRequirePkce(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequirePkce, opts...).ToFunc()
+}
+
+// ByRequirePar orders the results by the require_par field.
+func ByRequirePar(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequirePar, opts...).ToFunc()
 }
 
 // ByEntityID orders the results by the entity_id field.

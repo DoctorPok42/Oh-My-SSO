@@ -53,6 +53,8 @@ const (
 	FieldIPAllowlist = "ip_allowlist"
 	// FieldMfaRequiredGlobally holds the string denoting the mfa_required_globally field in the database.
 	FieldMfaRequiredGlobally = "mfa_required_globally"
+	// FieldRequirePar holds the string denoting the require_par field in the database.
+	FieldRequirePar = "require_par"
 	// FieldNotificationEmailEnabled holds the string denoting the notification_email_enabled field in the database.
 	FieldNotificationEmailEnabled = "notification_email_enabled"
 	// FieldKeyRotationGraceHours holds the string denoting the key_rotation_grace_hours field in the database.
@@ -130,6 +132,7 @@ var Columns = []string{
 	FieldLockoutDurationMinutes,
 	FieldIPAllowlist,
 	FieldMfaRequiredGlobally,
+	FieldRequirePar,
 	FieldNotificationEmailEnabled,
 	FieldKeyRotationGraceHours,
 	FieldKeyRotationIntervalDays,
@@ -200,6 +203,8 @@ var (
 	DefaultLockoutDurationMinutes int
 	// DefaultMfaRequiredGlobally holds the default value on creation for the "mfa_required_globally" field.
 	DefaultMfaRequiredGlobally bool
+	// DefaultRequirePar holds the default value on creation for the "require_par" field.
+	DefaultRequirePar bool
 	// DefaultNotificationEmailEnabled holds the default value on creation for the "notification_email_enabled" field.
 	DefaultNotificationEmailEnabled bool
 	// DefaultKeyRotationGraceHours holds the default value on creation for the "key_rotation_grace_hours" field.
@@ -342,6 +347,11 @@ func ByLockoutDurationMinutes(opts ...sql.OrderTermOption) OrderOption {
 // ByMfaRequiredGlobally orders the results by the mfa_required_globally field.
 func ByMfaRequiredGlobally(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMfaRequiredGlobally, opts...).ToFunc()
+}
+
+// ByRequirePar orders the results by the require_par field.
+func ByRequirePar(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequirePar, opts...).ToFunc()
 }
 
 // ByNotificationEmailEnabled orders the results by the notification_email_enabled field.

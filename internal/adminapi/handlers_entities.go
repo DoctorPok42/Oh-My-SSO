@@ -56,6 +56,7 @@ type clientJSON struct {
 	JWKS                      *string   `json:"jwks"`     // private_key_jwt: a JWK set (JSON text), or
 	JWKSURI                   *string   `json:"jwks_uri"` // the https URL the client publishes it at
 	RequirePKCE               *bool     `json:"require_pkce"`
+	RequirePAR                *bool     `json:"require_par"`
 	GrantTypes                *[]string `json:"grant_types"`
 	ServiceRoleIDs            *[]string `json:"service_role_ids"` // replaces the list
 	AccessTokenTTL            *int      `json:"access_token_ttl"`
@@ -90,7 +91,7 @@ func (c clientJSON) input() service.ClientInput {
 		Protocol: domain.ClientAppProtocol(c.Protocol), Name: c.Name, Active: c.Active,
 		ClientID: c.ClientID, Public: c.Public, RedirectURIs: c.RedirectURIs, PostLogoutRedirectURIs: c.PostLogoutRedirectURIs,
 		WebOrigins:     c.WebOrigins,
-		StandardScopes: c.StandardScopes, TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, RequirePKCE: c.RequirePKCE,
+		StandardScopes: c.StandardScopes, TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, RequirePKCE: c.RequirePKCE, RequirePAR: c.RequirePAR,
 		JWKS: c.JWKS, JWKSURI: c.JWKSURI,
 		GrantTypes: c.GrantTypes, ServiceRoleIDs: c.ServiceRoleIDs,
 		AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,

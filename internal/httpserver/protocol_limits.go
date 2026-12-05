@@ -41,7 +41,7 @@ func (r RateRule) String() string { return strconv.FormatInt(r.Max, 10) + "/" + 
 // pass all at once); a request whose client proves its secret gives its
 // hits back.
 type ProtocolLimits struct {
-	// OIDCPerIP: requests to /token, /introspect, /revoke and /userinfo from
+	// OIDCPerIP: requests to /token, /par, /introspect, /revoke and /userinfo from
 	// one address that authenticate no client: a wrong or unknown secret, or
 	// none (a public client), or on /userinfo no live access token. The servers of the applications, which make most of
 	// these calls with their secret (a resource server introspecting every

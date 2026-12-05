@@ -563,6 +563,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		AuditLogRetentionDays       *int      `json:"audit_log_retention_days"`
 		AccountDeletionEnabled      *bool     `json:"account_deletion_enabled"`
 		EmailChangeAllowed          *bool     `json:"email_change_allowed"`
+		RequirePAR                  *bool     `json:"require_par"`
 	}
 	if !decode(w, r, &in) {
 		return

@@ -24,6 +24,7 @@ export type ClientDraft = {
   jwks: string;
   jwksUri: string;
   requirePkce: boolean;
+  requirePar: boolean;
   grantTypes: string[];
   serviceRoleIds: string[];
   accessTtlMinutes: string;
@@ -82,6 +83,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     jwks: "",
     jwksUri: "",
     requirePkce: true,
+    requirePar: false,
     grantTypes: ["authorization_code", "refresh_token"],
     serviceRoleIds: [],
     accessTtlMinutes: "",
@@ -140,6 +142,7 @@ export function draftFromClient(c: Client): ClientDraft {
     jwks: c.oidc?.jwks ?? "",
     jwksUri: c.oidc?.jwks_uri ?? "",
     requirePkce: c.oidc?.require_pkce ?? true,
+    requirePar: c.oidc?.require_par ?? false,
     grantTypes: c.oidc?.grant_types.length ? c.oidc.grant_types : d.grantTypes,
     serviceRoleIds: c.service_roles.map((r) => r.id),
     accessTtlMinutes: secondsTo("minutes", c.oidc?.access_token_ttl ?? 0),
@@ -202,6 +205,7 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
       jwks: keyed ? d.jwks.trim() : "",
       jwks_uri: keyed ? d.jwksUri.trim() : "",
       require_pkce: d.isPublic ? true : d.requirePkce,
+      require_par: d.requirePar,
       access_token_ttl: toSeconds("minutes", d.accessTtlMinutes),
       refresh_token_ttl: toSeconds("days", d.refreshTtlDays),
       // Empty or not a number: 0 (off). The server checks the range.

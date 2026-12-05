@@ -41,7 +41,7 @@ What Oh-My-SSO protects, against whom, and what it leaves to you. It is short on
 
 SAML messages and signatures, the CSV of an import, and OIDC requests are the parts that read bytes an attacker
 controls. The first two have fuzz targets, run weekly in CI. OIDC requests include the `client_assertion` JWTs of
-`private_key_jwt` clients, sent by anyone to `/token`, `/introspect` and `/revoke` and checked by the OIDC library,
+`private_key_jwt` clients, sent by anyone to `/token`, `/par`, `/introspect` and `/revoke` and checked by the OIDC library,
 and the JWK sets read from a client's `jwks_uri` (64 KiB at most).
 
 ## Outbound requests

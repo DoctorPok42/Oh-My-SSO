@@ -170,6 +170,11 @@ func TestAdminService_Integration(t *testing.T) {
 		require.NoError(t, err)
 		_, err = svc.UpdateSettings(ctx, root, demo, service.SettingsPatch{EmailChangeAllowed: ptr(false)})
 		require.NoError(t, err, "turning it off needs no e-mail")
+		withPAR, err := svc.UpdateSettings(ctx, root, demo, service.SettingsPatch{RequirePAR: ptr(true)})
+		require.NoError(t, err)
+		require.True(t, withPAR.RequirePAR)
+		_, err = svc.UpdateSettings(ctx, root, demo, service.SettingsPatch{RequirePAR: ptr(false)})
+		require.NoError(t, err)
 
 		after, err := svc.UpdateSettings(ctx, root, demo, service.SettingsPatch{
 			MinPasswordLength: ptr(14), PasswordExpiryDays: ptr(0), PasswordHistoryCount: ptr(5), PasswordResetTTLMinutes: ptr(20), InviteTTLHours: ptr(48),
@@ -491,6 +496,17 @@ func TestAdminService_Integration(t *testing.T) {
 		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{MFAMethods: &[]string{"totp"}})
 		require.NoError(t, err)
 		require.Equal(t, []string{"totp"}, up.MFAMethods)
+
+		// require_par: stored, shown, and audited when it changes.
+		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{RequirePAR: ptr(true)})
+		require.NoError(t, err)
+		require.True(t, up.OIDC.RequirePAR)
+		updates, _, err = svc.SearchAudit(ctx, demo, repository.AuditSearch{Action: audit.ClientUpdated, Page: repository.Page{Limit: 1}})
+		require.NoError(t, err)
+		require.Contains(t, updates[0].Details["changed"], "require_par")
+		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{RequirePAR: ptr(false)})
+		require.NoError(t, err)
+		require.False(t, up.OIDC.RequirePAR)
 
 		// Logout URIs: the front-channel one on the redirect URI's origin.
 		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{FrontchannelLogoutURI: ptr("https://elsewhere.example.test/fc")})

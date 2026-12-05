@@ -140,6 +140,8 @@ export type Client = ClientSummary & {
     jwks: string;
     jwks_uri: string;
     require_pkce: boolean;
+    /** Authorization requests only through /par (RFC 9126). */
+    require_par: boolean;
     access_token_ttl: number;
     refresh_token_ttl: number;
     /** Seconds during which a used refresh token still works; 0: off. */
@@ -195,6 +197,7 @@ export type ClientBody = {
   jwks?: string;
   jwks_uri?: string;
   require_pkce?: boolean;
+  require_par?: boolean;
   grant_types?: string[];
   service_role_ids?: string[];
   access_token_ttl?: number;
@@ -474,6 +477,8 @@ export type Settings = {
   account_deletion_enabled: boolean;
   /** Users may change their e-mail address, once the new one is confirmed. */
   email_change_allowed: boolean;
+  /** Every OIDC client must use pushed authorization requests (RFC 9126). */
+  require_par: boolean;
   password_reset_ttl_minutes: number;
   invite_ttl_hours: number;
   session_idle_minutes: number;

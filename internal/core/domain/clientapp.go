@@ -95,6 +95,9 @@ type ClientApp struct {
 	RefreshTokenReuseInterval int
 	IDTokenTTL                int
 	RequirePKCE               bool
+	// RequirePAR: /authorize only through a pushed authorization request
+	// (RFC 9126). InstanceSettings.RequirePAR requires it of every client.
+	RequirePAR bool
 
 	EntityID string
 	// ACSURL is the default AssertionConsumerService; ACSEndpoints the

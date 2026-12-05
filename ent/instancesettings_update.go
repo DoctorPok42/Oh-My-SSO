@@ -363,6 +363,20 @@ func (_u *InstanceSettingsUpdate) SetNillableMfaRequiredGlobally(v *bool) *Insta
 	return _u
 }
 
+// SetRequirePar sets the "require_par" field.
+func (_u *InstanceSettingsUpdate) SetRequirePar(v bool) *InstanceSettingsUpdate {
+	_u.mutation.SetRequirePar(v)
+	return _u
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableRequirePar(v *bool) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetRequirePar(*v)
+	}
+	return _u
+}
+
 // SetNotificationEmailEnabled sets the "notification_email_enabled" field.
 func (_u *InstanceSettingsUpdate) SetNotificationEmailEnabled(v bool) *InstanceSettingsUpdate {
 	_u.mutation.SetNotificationEmailEnabled(v)
@@ -887,6 +901,9 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.MfaRequiredGlobally(); ok {
 		_spec.SetField(instancesettings.FieldMfaRequiredGlobally, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.RequirePar(); ok {
+		_spec.SetField(instancesettings.FieldRequirePar, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.NotificationEmailEnabled(); ok {
 		_spec.SetField(instancesettings.FieldNotificationEmailEnabled, field.TypeBool, value)
 	}
@@ -1335,6 +1352,20 @@ func (_u *InstanceSettingsUpdateOne) SetMfaRequiredGlobally(v bool) *InstanceSet
 func (_u *InstanceSettingsUpdateOne) SetNillableMfaRequiredGlobally(v *bool) *InstanceSettingsUpdateOne {
 	if v != nil {
 		_u.SetMfaRequiredGlobally(*v)
+	}
+	return _u
+}
+
+// SetRequirePar sets the "require_par" field.
+func (_u *InstanceSettingsUpdateOne) SetRequirePar(v bool) *InstanceSettingsUpdateOne {
+	_u.mutation.SetRequirePar(v)
+	return _u
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableRequirePar(v *bool) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetRequirePar(*v)
 	}
 	return _u
 }
@@ -1892,6 +1923,9 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if value, ok := _u.mutation.MfaRequiredGlobally(); ok {
 		_spec.SetField(instancesettings.FieldMfaRequiredGlobally, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequirePar(); ok {
+		_spec.SetField(instancesettings.FieldRequirePar, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.NotificationEmailEnabled(); ok {
 		_spec.SetField(instancesettings.FieldNotificationEmailEnabled, field.TypeBool, value)

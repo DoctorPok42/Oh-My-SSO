@@ -56,6 +56,16 @@ func (s *IdentityCoreService) LookupClient(ctx context.Context, realmID string, 
 	return &core.ProtocolClient{App: app, Scopes: scopes}, nil
 }
 
+// RealmRequiresPAR reads the setting through the one-minute cache. Strict: a
+// database error must not turn the realm's rule off.
+func (s *IdentityCoreService) RealmRequiresPAR(ctx context.Context, realmID string) (bool, error) {
+	st, err := s.settings.getStrict(ctx, realmID)
+	if err != nil {
+		return false, fmt.Errorf("realm settings: %w", err)
+	}
+	return st.RequirePAR, nil
+}
+
 func (s *IdentityCoreService) RealmWebOrigins(ctx context.Context, realmID string) ([]string, error) {
 	apps, err := s.clients.ListByRealm(ctx, realmID)
 	if err != nil {
