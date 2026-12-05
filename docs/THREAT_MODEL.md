@@ -32,7 +32,8 @@ What Oh-My-SSO protects, against whom, and what it leaves to you. It is short on
 - **A wrong reverse-proxy setup.** Without TLS, or with a wrong `TRUSTED_PROXIES`, rate limits and the audit log
   see the wrong address, and sessions can be stolen on the wire.
 - **The applications that trust the tokens.** A client that does not check the signature, the issuer, the
-  audience or the expiry of a token is open whatever the IdP does.
+  audience or the expiry of a token is open whatever the IdP does. A DPoP-bound token (`cnf.jkt`) is only safe from
+  theft at an API that checks the proof of its key.
 - **Denial of service by volume.** Rate limits slow guessing, not a flood. Use your proxy or provider for that.
 - **Mail and the user's mailbox.** Password reset and e-mail change are as safe as the mailbox they go to.
 - **Phishing.** Passkeys resist it; passwords and codes do not.
@@ -42,7 +43,8 @@ What Oh-My-SSO protects, against whom, and what it leaves to you. It is short on
 SAML messages and signatures, the CSV of an import, and OIDC requests are the parts that read bytes an attacker
 controls. The first two have fuzz targets, run weekly in CI. OIDC requests include the `client_assertion` JWTs of
 `private_key_jwt` clients, sent by anyone to `/token`, `/par`, `/introspect` and `/revoke` and checked by the OIDC library,
-and the JWK sets read from a client's `jwks_uri` (64 KiB at most).
+and the JWK sets read from a client's `jwks_uri` (64 KiB at most), and the DPoP proofs sent to `/token`, `/par` and
+`/userinfo` (compact JWS only, asymmetric algorithms only, the key in their own header).
 
 ## Outbound requests
 

@@ -26,7 +26,7 @@ const oidcUsage = `usage:
                                  [--auth-method client_secret_basic|client_secret_post|private_key_jwt]
                                  [--jwks-file <path> | --jwks-uri <https url>] (private_key_jwt: the client's public keys)
                                  [--no-pkce] [--allow-role <name>] [--allow-group <name>] [--require-consent]
-                                 [--service-role <name>] [--require-par]
+                                 [--service-role <name>] [--require-par] [--require-dpop]
                                  (--grant client_credentials alone: a machine client, no --redirect-uri)
   idp oidc clients rotate-secret --realm <name> --client-id <id>
 `
@@ -159,6 +159,7 @@ func oidcClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 	noPKCE := fs.Bool("no-pkce", false, "do not require PKCE (confidential clients only, not recommended)")
 	requireConsent := fs.Bool("require-consent", false, "users approve the client on a consent screen first")
 	requirePAR := fs.Bool("require-par", false, "accept authorization requests only through /par (pushed authorization requests, RFC 9126)")
+	requireDPoP := fs.Bool("require-dpop", false, "issue DPoP-bound tokens only: every token request needs a DPoP proof (RFC 9449)")
 	var redirects, postLogout, webOrigins, scopes, grants, roles, groups, serviceRoles listFlag
 	backchannel := fs.String("backchannel-logout-uri", "", "https URL where a logout token is posted when a session of the client ends")
 	frontchannel := fs.String("frontchannel-logout-uri", "", "page of the client loaded in an iframe at sign-out (origin of a redirect URI)")
@@ -213,6 +214,7 @@ func oidcClientsCreate(ctx context.Context, args []string, out io.Writer) error 
 		GrantedBy:               cliActor(),
 		RequireConsent:          *requireConsent,
 		RequirePAR:              *requirePAR,
+		DPoPBoundAccessTokens:   *requireDPoP,
 	})
 	if err != nil {
 		return err

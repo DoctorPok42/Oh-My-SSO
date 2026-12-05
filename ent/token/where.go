@@ -127,6 +127,11 @@ func SubjectFormat(v string) predicate.Token {
 	return predicate.Token(sql.FieldEQ(FieldSubjectFormat, v))
 }
 
+// DpopJkt applies equality check predicate on the "dpop_jkt" field. It's identical to DpopJktEQ.
+func DpopJkt(v string) predicate.Token {
+	return predicate.Token(sql.FieldEQ(FieldDpopJkt, v))
+}
+
 // SessionIDEQ applies the EQ predicate on the "session_id" field.
 func SessionIDEQ(v string) predicate.Token {
 	return predicate.Token(sql.FieldEQ(FieldSessionID, v))
@@ -874,6 +879,81 @@ func SubjectFormatEqualFold(v string) predicate.Token {
 // SubjectFormatContainsFold applies the ContainsFold predicate on the "subject_format" field.
 func SubjectFormatContainsFold(v string) predicate.Token {
 	return predicate.Token(sql.FieldContainsFold(FieldSubjectFormat, v))
+}
+
+// DpopJktEQ applies the EQ predicate on the "dpop_jkt" field.
+func DpopJktEQ(v string) predicate.Token {
+	return predicate.Token(sql.FieldEQ(FieldDpopJkt, v))
+}
+
+// DpopJktNEQ applies the NEQ predicate on the "dpop_jkt" field.
+func DpopJktNEQ(v string) predicate.Token {
+	return predicate.Token(sql.FieldNEQ(FieldDpopJkt, v))
+}
+
+// DpopJktIn applies the In predicate on the "dpop_jkt" field.
+func DpopJktIn(vs ...string) predicate.Token {
+	return predicate.Token(sql.FieldIn(FieldDpopJkt, vs...))
+}
+
+// DpopJktNotIn applies the NotIn predicate on the "dpop_jkt" field.
+func DpopJktNotIn(vs ...string) predicate.Token {
+	return predicate.Token(sql.FieldNotIn(FieldDpopJkt, vs...))
+}
+
+// DpopJktGT applies the GT predicate on the "dpop_jkt" field.
+func DpopJktGT(v string) predicate.Token {
+	return predicate.Token(sql.FieldGT(FieldDpopJkt, v))
+}
+
+// DpopJktGTE applies the GTE predicate on the "dpop_jkt" field.
+func DpopJktGTE(v string) predicate.Token {
+	return predicate.Token(sql.FieldGTE(FieldDpopJkt, v))
+}
+
+// DpopJktLT applies the LT predicate on the "dpop_jkt" field.
+func DpopJktLT(v string) predicate.Token {
+	return predicate.Token(sql.FieldLT(FieldDpopJkt, v))
+}
+
+// DpopJktLTE applies the LTE predicate on the "dpop_jkt" field.
+func DpopJktLTE(v string) predicate.Token {
+	return predicate.Token(sql.FieldLTE(FieldDpopJkt, v))
+}
+
+// DpopJktContains applies the Contains predicate on the "dpop_jkt" field.
+func DpopJktContains(v string) predicate.Token {
+	return predicate.Token(sql.FieldContains(FieldDpopJkt, v))
+}
+
+// DpopJktHasPrefix applies the HasPrefix predicate on the "dpop_jkt" field.
+func DpopJktHasPrefix(v string) predicate.Token {
+	return predicate.Token(sql.FieldHasPrefix(FieldDpopJkt, v))
+}
+
+// DpopJktHasSuffix applies the HasSuffix predicate on the "dpop_jkt" field.
+func DpopJktHasSuffix(v string) predicate.Token {
+	return predicate.Token(sql.FieldHasSuffix(FieldDpopJkt, v))
+}
+
+// DpopJktIsNil applies the IsNil predicate on the "dpop_jkt" field.
+func DpopJktIsNil() predicate.Token {
+	return predicate.Token(sql.FieldIsNull(FieldDpopJkt))
+}
+
+// DpopJktNotNil applies the NotNil predicate on the "dpop_jkt" field.
+func DpopJktNotNil() predicate.Token {
+	return predicate.Token(sql.FieldNotNull(FieldDpopJkt))
+}
+
+// DpopJktEqualFold applies the EqualFold predicate on the "dpop_jkt" field.
+func DpopJktEqualFold(v string) predicate.Token {
+	return predicate.Token(sql.FieldEqualFold(FieldDpopJkt, v))
+}
+
+// DpopJktContainsFold applies the ContainsFold predicate on the "dpop_jkt" field.
+func DpopJktContainsFold(v string) predicate.Token {
+	return predicate.Token(sql.FieldContainsFold(FieldDpopJkt, v))
 }
 
 // HasSession applies the HasEdge predicate on the "session" edge.

@@ -49,6 +49,10 @@ var (
 	// resource of the realm, one the client may not ask for, or one outside
 	// the grant (OAuth error "invalid_target").
 	ErrInvalidTarget = errors.New("core: invalid resource indicator")
+	// ErrDPoPRequired: the client takes DPoP-bound tokens only, or the
+	// refresh token is bound to a DPoP key (RFC 9449), and the request
+	// proved no key, or another one (OAuth error "invalid_dpop_proof").
+	ErrDPoPRequired = errors.New("core: a DPoP proof of the bound key is required")
 
 	ErrConsentNotConfigured = errors.New("core: user consent required but not configured")
 
@@ -308,6 +312,11 @@ type TokenRequest struct {
 	// WithRefreshToken also issues a refresh token, the first of a new
 	// token family.
 	WithRefreshToken bool
+	// DPoPJKT: the thumbprint of the key the request proved (RFC 9449); the
+	// access token is bound to it, and so is a public client's refresh
+	// token. Empty: bearer tokens, refused to a client that takes DPoP-bound
+	// tokens only (ErrDPoPRequired).
+	DPoPJKT string
 }
 
 // IssuedTokens is returned once, when tokens are created.
@@ -486,8 +495,8 @@ type IdentityCore interface {
 	// ErrScopeNotGranted. With resources (RFC 8707), each must share a
 	// scope with the service account (else ErrInvalidTarget): they are the
 	// token's audience and its scopes are narrowed to theirs. Audited as
-	// token.issued.
-	IssueServiceAccountToken(ctx context.Context, clientRef string, requestedScopes, resources []string) (*domain.Token, error)
+	// token.issued. dpopJKT: as TokenRequest.DPoPJKT.
+	IssueServiceAccountToken(ctx context.Context, clientRef string, requestedScopes, resources []string, dpopJKT string) (*domain.Token, error)
 	// InspectRefreshToken returns the record of a raw refresh token without
 	// consuming it. Unknown, expired, revoked or not a refresh token:
 	// ErrTokenInvalid. Already exchanged: it is a replay, the whole family
@@ -499,7 +508,9 @@ type IdentityCore interface {
 	// pair in the same family. nil scopes: the same scopes as before.
 	// audience: as TokenRequest.Audience, among the resources of the grant;
 	// one outside it is ErrInvalidTarget and does not consume the token.
-	RotateRefreshToken(ctx context.Context, rawToken, clientRef string, scopes, audience []string) (*IssuedTokens, error)
+	// dpopJKT: as TokenRequest.DPoPJKT; a refresh token bound to a key
+	// needs that key (else ErrDPoPRequired, the token is not consumed).
+	RotateRefreshToken(ctx context.Context, rawToken, clientRef string, scopes, audience []string, dpopJKT string) (*IssuedTokens, error)
 	// LookupToken returns a token record by its jti. Unknown jti:
 	// ErrTokenInvalid. It does NOT check revocation or expiry: callers do.
 	LookupToken(ctx context.Context, jti string) (*domain.Token, error)

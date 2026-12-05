@@ -3566,6 +3566,7 @@ type ClientAppMutation struct {
 	addid_token_ttl                 *int
 	require_pkce                    *bool
 	require_par                     *bool
+	dpop_bound_access_tokens        *bool
 	entity_id                       *string
 	acs_url                         *string
 	acs_endpoints                   *[]schema.ACSEndpoint
@@ -5145,6 +5146,42 @@ func (m *ClientAppMutation) OldRequirePar(ctx context.Context) (v bool, err erro
 // ResetRequirePar resets all changes to the "require_par" field.
 func (m *ClientAppMutation) ResetRequirePar() {
 	m.require_par = nil
+}
+
+// SetDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field.
+func (m *ClientAppMutation) SetDpopBoundAccessTokens(b bool) {
+	m.dpop_bound_access_tokens = &b
+}
+
+// DpopBoundAccessTokens returns the value of the "dpop_bound_access_tokens" field in the mutation.
+func (m *ClientAppMutation) DpopBoundAccessTokens() (r bool, exists bool) {
+	v := m.dpop_bound_access_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDpopBoundAccessTokens returns the old "dpop_bound_access_tokens" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldDpopBoundAccessTokens(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDpopBoundAccessTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDpopBoundAccessTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDpopBoundAccessTokens: %w", err)
+	}
+	return oldValue.DpopBoundAccessTokens, nil
+}
+
+// ResetDpopBoundAccessTokens resets all changes to the "dpop_bound_access_tokens" field.
+func (m *ClientAppMutation) ResetDpopBoundAccessTokens() {
+	m.dpop_bound_access_tokens = nil
 }
 
 // SetEntityID sets the "entity_id" field.
@@ -6918,7 +6955,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 54)
+	fields := make([]string, 0, 55)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -7005,6 +7042,9 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.require_par != nil {
 		fields = append(fields, clientapp.FieldRequirePar)
+	}
+	if m.dpop_bound_access_tokens != nil {
+		fields = append(fields, clientapp.FieldDpopBoundAccessTokens)
 	}
 	if m.entity_id != nil {
 		fields = append(fields, clientapp.FieldEntityID)
@@ -7147,6 +7187,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.RequirePkce()
 	case clientapp.FieldRequirePar:
 		return m.RequirePar()
+	case clientapp.FieldDpopBoundAccessTokens:
+		return m.DpopBoundAccessTokens()
 	case clientapp.FieldEntityID:
 		return m.EntityID()
 	case clientapp.FieldAcsURL:
@@ -7264,6 +7306,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldRequirePkce(ctx)
 	case clientapp.FieldRequirePar:
 		return m.OldRequirePar(ctx)
+	case clientapp.FieldDpopBoundAccessTokens:
+		return m.OldDpopBoundAccessTokens(ctx)
 	case clientapp.FieldEntityID:
 		return m.OldEntityID(ctx)
 	case clientapp.FieldAcsURL:
@@ -7525,6 +7569,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRequirePar(v)
+		return nil
+	case clientapp.FieldDpopBoundAccessTokens:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDpopBoundAccessTokens(v)
 		return nil
 	case clientapp.FieldEntityID:
 		v, ok := value.(string)
@@ -8118,6 +8169,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldRequirePar:
 		m.ResetRequirePar()
+		return nil
+	case clientapp.FieldDpopBoundAccessTokens:
+		m.ResetDpopBoundAccessTokens()
 		return nil
 	case clientapp.FieldEntityID:
 		m.ResetEntityID()
@@ -39143,6 +39197,7 @@ type TokenMutation struct {
 	used_at           *time.Time
 	subject           *string
 	subject_format    *string
+	dpop_jkt          *string
 	clearedFields     map[string]struct{}
 	session           *string
 	clearedsession    bool
@@ -39897,6 +39952,55 @@ func (m *TokenMutation) ResetSubjectFormat() {
 	delete(m.clearedFields, token.FieldSubjectFormat)
 }
 
+// SetDpopJkt sets the "dpop_jkt" field.
+func (m *TokenMutation) SetDpopJkt(s string) {
+	m.dpop_jkt = &s
+}
+
+// DpopJkt returns the value of the "dpop_jkt" field in the mutation.
+func (m *TokenMutation) DpopJkt() (r string, exists bool) {
+	v := m.dpop_jkt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDpopJkt returns the old "dpop_jkt" field's value of the Token entity.
+// If the Token object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TokenMutation) OldDpopJkt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDpopJkt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDpopJkt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDpopJkt: %w", err)
+	}
+	return oldValue.DpopJkt, nil
+}
+
+// ClearDpopJkt clears the value of the "dpop_jkt" field.
+func (m *TokenMutation) ClearDpopJkt() {
+	m.dpop_jkt = nil
+	m.clearedFields[token.FieldDpopJkt] = struct{}{}
+}
+
+// DpopJktCleared returns if the "dpop_jkt" field was cleared in this mutation.
+func (m *TokenMutation) DpopJktCleared() bool {
+	_, ok := m.clearedFields[token.FieldDpopJkt]
+	return ok
+}
+
+// ResetDpopJkt resets all changes to the "dpop_jkt" field.
+func (m *TokenMutation) ResetDpopJkt() {
+	m.dpop_jkt = nil
+	delete(m.clearedFields, token.FieldDpopJkt)
+}
+
 // ClearSession clears the "session" edge to the Session entity.
 func (m *TokenMutation) ClearSession() {
 	m.clearedsession = true
@@ -39998,7 +40102,7 @@ func (m *TokenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TokenMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.session != nil {
 		fields = append(fields, token.FieldSessionID)
 	}
@@ -40041,6 +40145,9 @@ func (m *TokenMutation) Fields() []string {
 	if m.subject_format != nil {
 		fields = append(fields, token.FieldSubjectFormat)
 	}
+	if m.dpop_jkt != nil {
+		fields = append(fields, token.FieldDpopJkt)
+	}
 	return fields
 }
 
@@ -40077,6 +40184,8 @@ func (m *TokenMutation) Field(name string) (ent.Value, bool) {
 		return m.Subject()
 	case token.FieldSubjectFormat:
 		return m.SubjectFormat()
+	case token.FieldDpopJkt:
+		return m.DpopJkt()
 	}
 	return nil, false
 }
@@ -40114,6 +40223,8 @@ func (m *TokenMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldSubject(ctx)
 	case token.FieldSubjectFormat:
 		return m.OldSubjectFormat(ctx)
+	case token.FieldDpopJkt:
+		return m.OldDpopJkt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Token field %s", name)
 }
@@ -40221,6 +40332,13 @@ func (m *TokenMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubjectFormat(v)
 		return nil
+	case token.FieldDpopJkt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDpopJkt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Token field %s", name)
 }
@@ -40275,6 +40393,9 @@ func (m *TokenMutation) ClearedFields() []string {
 	if m.FieldCleared(token.FieldSubjectFormat) {
 		fields = append(fields, token.FieldSubjectFormat)
 	}
+	if m.FieldCleared(token.FieldDpopJkt) {
+		fields = append(fields, token.FieldDpopJkt)
+	}
 	return fields
 }
 
@@ -40312,6 +40433,9 @@ func (m *TokenMutation) ClearField(name string) error {
 		return nil
 	case token.FieldSubjectFormat:
 		m.ClearSubjectFormat()
+		return nil
+	case token.FieldDpopJkt:
+		m.ClearDpopJkt()
 		return nil
 	}
 	return fmt.Errorf("unknown Token nullable field %s", name)
@@ -40362,6 +40486,9 @@ func (m *TokenMutation) ResetField(name string) error {
 		return nil
 	case token.FieldSubjectFormat:
 		m.ResetSubjectFormat()
+		return nil
+	case token.FieldDpopJkt:
+		m.ResetDpopJkt()
 		return nil
 	}
 	return fmt.Errorf("unknown Token field %s", name)

@@ -75,6 +75,9 @@ func formClient(_ *Adapter, r *http.Request) string {
 // token (a JWT), read as the library reads the token.
 func tokenClient(a *Adapter, r *http.Request) string {
 	tok, err := op.ParseUserinfoRequest(r, a.provider.Decoder())
+	if scheme, dpopToken, _ := strings.Cut(r.Header.Get("Authorization"), " "); strings.EqualFold(scheme, dpopScheme) {
+		tok, err = dpopToken, nil // before dpopUserinfo makes it a bearer one
+	}
 	if err != nil {
 		return ""
 	}

@@ -40,16 +40,19 @@ var errInvalidToken = errors.New("invalid token")
 
 // accessClaims: the claims we rely on.
 type accessClaims struct {
-	Issuer    string       `json:"iss"`
-	Subject   string       `json:"sub"`
-	Audience  audience     `json:"aud"`
-	Expiry    *json.Number `json:"exp"`
-	NotBefore *json.Number `json:"nbf"`
-	IssuedAt  *json.Number `json:"iat"`
-	JTI       string       `json:"jti"`
-	ClientID  string       `json:"client_id"`
-	SessionID string       `json:"sid"`
-	Entitlements []string `json:"entitlements"`
+	Issuer       string       `json:"iss"`
+	Subject      string       `json:"sub"`
+	Audience     audience     `json:"aud"`
+	Expiry       *json.Number `json:"exp"`
+	NotBefore    *json.Number `json:"nbf"`
+	IssuedAt     *json.Number `json:"iat"`
+	JTI          string       `json:"jti"`
+	ClientID     string       `json:"client_id"`
+	SessionID    string       `json:"sid"`
+	Entitlements []string     `json:"entitlements"`
+	// Confirmation: a DPoP-bound token (RFC 9449). This API checks no
+	// proof, so it refuses them rather than take them as bearer tokens.
+	Confirmation json.RawMessage `json:"cnf"`
 }
 
 // audience accepts "aud" as a string or an array of strings (RFC 7519 §4.1.3).
@@ -163,7 +166,7 @@ func (v *tokenVerifier) verify(ctx context.Context, realmID, raw string) (*acces
 	if iat, ok := unix(c.IssuedAt); ok && now.Add(clockSkew).Before(iat) {
 		return nil, errInvalidToken
 	}
-	if c.JTI == "" || c.SessionID == "" {
+	if c.JTI == "" || c.SessionID == "" || c.Confirmation != nil {
 		return nil, errInvalidToken
 	}
 	return &c, nil

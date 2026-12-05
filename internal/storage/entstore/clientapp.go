@@ -128,6 +128,7 @@ func (r *entClientAppRepository) Update(ctx context.Context, id string, p reposi
 	builder = builder.SetNillableIDTokenTTL(p.IDTokenTTL)
 	builder = builder.SetNillableRequirePkce(p.RequirePKCE)
 	builder = builder.SetNillableRequirePar(p.RequirePAR)
+	builder = builder.SetNillableDpopBoundAccessTokens(p.DPoPBoundAccessTokens)
 
 	builder = setSAMLFields(builder, p)
 
@@ -277,6 +278,7 @@ func toDomainClientApp(e *ent.ClientApp) *domain.ClientApp {
 		IDTokenTTL:                e.IDTokenTTL,
 		RequirePKCE:               e.RequirePkce,
 		RequirePAR:                e.RequirePar,
+		DPoPBoundAccessTokens:     e.DpopBoundAccessTokens,
 
 		EntityID:              e.EntityID,
 		ACSURL:                e.AcsURL,

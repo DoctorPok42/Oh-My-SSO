@@ -79,11 +79,11 @@ func TestIdentityCore_TokensForAnAPI(t *testing.T) {
 		require.Equal(t, grant, out.Refresh.Scopes)
 
 		t.Run("a resource outside the grant does not consume the refresh token", func(t *testing.T) {
-			_, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, []string{billingAPI})
+			_, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, []string{billingAPI}, "")
 			require.ErrorIs(t, err, core.ErrInvalidTarget)
 			require.False(t, f.tokens.get(out.Refresh.JTI).IsUsed())
 
-			next, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, []string{ordersAPI})
+			next, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, []string{ordersAPI}, "")
 			require.NoError(t, err)
 			require.Equal(t, []string{ordersAPI}, next.Access.Audience)
 			require.Equal(t, []string{ordersAPI}, next.Refresh.Audience)
@@ -110,7 +110,7 @@ func TestIdentityCore_TokensForAnAPI(t *testing.T) {
 		saved := f.resources.list
 		f.resources.list = nil
 		defer func() { f.resources.list = saved }()
-		_, err = f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil)
+		_, err = f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrInvalidTarget)
 	})
 }

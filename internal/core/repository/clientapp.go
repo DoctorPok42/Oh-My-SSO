@@ -68,6 +68,7 @@ type UpdateClientAppParams struct {
 	IDTokenTTL                *int
 	RequirePKCE               *bool
 	RequirePAR                *bool
+	DPoPBoundAccessTokens     *bool
 
 	EntityID              *string
 	ACSURL                *string
