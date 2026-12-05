@@ -232,6 +232,8 @@ function ImportDrawer({ realm, opened, onClose }: { realm: string; opened?: stri
     <Drawer
       open
       onClose={onClose}
+      // A previewed file is not imported yet; once the import runs, it runs on the server.
+      dirty={view.step === "preview"}
       width="lg"
       title={t("users.import.title", "Import users")}
       description={t(

@@ -16,6 +16,7 @@ import { TogglePill } from "@/components/ui/toggle-pill";
 import { useT } from "@/i18n/client";
 import { TOKEN_LOCATIONS } from "@/lib/labels";
 import type { ClaimMapper, ClientScope } from "@/lib/types";
+import { sameContent } from "@/lib/utils";
 import { createScope, deleteScope, updateScope, type ScopeBody } from "./actions";
 
 type Draft = {
@@ -36,6 +37,17 @@ function toDraft(s: ClientScope | null): Draft {
     protocol: s.protocol,
     isDefault: s.is_default,
     mappers: s.claim_mappers.map((m) => ({ ...m, token_location: [...m.token_location] })),
+  };
+}
+
+/** What Save sends: rows left empty are dropped. */
+function scopeBody(d: Draft): ScopeBody {
+  return {
+    name: d.name.trim(),
+    description: d.description.trim(),
+    protocol: d.protocol,
+    is_default: d.isDefault,
+    claim_mappers: d.mappers.filter((m) => m.source_attribute.trim() || m.claim_name.trim()),
   };
 }
 
@@ -110,6 +122,7 @@ export function ScopeDrawer({
     intent: mode === "create" ? "new=1" : scope ? `edit=${scope.id}` : undefined,
   });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const dirty = !sameContent(scopeBody(draft), scopeBody(toDraft(scope)));
   const setMapper = (i: number, m: Partial<ClaimMapper>) =>
     set(
       "mappers",
@@ -118,13 +131,7 @@ export function ScopeDrawer({
 
   async function save() {
     setError(null);
-    const body: ScopeBody = {
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-      protocol: draft.protocol,
-      is_default: draft.isDefault,
-      claim_mappers: draft.mappers.filter((m) => m.source_attribute.trim() || m.claim_name.trim()),
-    };
+    const body = scopeBody(draft);
     const r =
       mode === "create"
         ? await run(() => createScope(realm, body), {
@@ -143,6 +150,7 @@ export function ScopeDrawer({
     <Drawer
       open={mode !== null}
       onClose={close}
+      dirty={dirty}
       title={mode === "create" ? t("scopes.new", "New client scope") : (scope?.name ?? "")}
       description={t("scopes.description", "A named set of claims. Clients that receive it get these user attributes.")}
       footer={

@@ -10,9 +10,29 @@ import {
   shortensAuditRetention,
 } from "@/lib/settings-form";
 import type { MfaPolicies, Settings } from "@/lib/types";
-import { profileOf, profilePatch, sameSet, suggestKeys } from "@/lib/user-form";
+import { attributeText, profileOf, profilePatch, sameSet, suggestKeys } from "@/lib/user-form";
+import { sameContent } from "@/lib/utils";
 
 describe("user form", () => {
+  it("sends nothing for an untouched profile, whatever the type of its values", () => {
+    const before = {
+      name: "Alice",
+      given_name: "", // stored empty by the API: shown empty, not "removed"
+      employee_number: 1234,
+      admin: true,
+      address: { city: "Lyon" },
+      gone: null,
+    };
+    const extra = Object.entries(before)
+      .filter(([key]) => key !== "name" && key !== "given_name")
+      .map(([key, value]) => ({ key, value: attributeText(value) }));
+    expect(profilePatch(before, { name: "Alice", given_name: "", family_name: "" }, extra)).toEqual({});
+    // A new key is sent even empty, as before.
+    expect(profilePatch({}, { name: "", given_name: "", family_name: "" }, [{ key: "x", value: "" }])).toEqual({
+      x: "",
+    });
+  });
+
   it("sends only profile changes, removed keys as null", () => {
     const none = { name: "", given_name: "", family_name: "" };
     const before = { name: "Alice", department: "R&D", phone: "1" };
@@ -294,5 +314,36 @@ describe("realm MFA form", () => {
     const master = { ...before, required_globally: true, trusted_devices_enabled: false };
     const d = { ...realmMfaDraft(master), required: false, trusted: true, maxAge: "60" };
     expect(realmMfaPatch(master, d, true)).toEqual({ step_up_max_age_minutes: 60 });
+  });
+});
+
+describe("form content", () => {
+  it("ignores surrounding spaces and the order of lists", () => {
+    expect(sameContent({ name: " ops ", ids: ["b", "a"] }, { name: "ops", ids: ["a", "b"] })).toBe(true);
+    expect(
+      sameContent(
+        {
+          scopes: [
+            { id: "x", required: true },
+            { id: "y", required: false },
+          ],
+        },
+        {
+          scopes: [
+            { required: false, id: "y" },
+            { id: "x", required: true },
+          ],
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("sees a changed value, an added item, a nested change", () => {
+    expect(sameContent({ name: "ops" }, { name: "dev" })).toBe(false);
+    expect(sameContent({ ids: ["a"] }, { ids: ["a", "b"] })).toBe(false);
+    expect(sameContent({ scopes: [{ id: "x", required: true }] }, { scopes: [{ id: "x", required: false }] })).toBe(
+      false,
+    );
+    expect(sameContent({ active: true }, { active: false })).toBe(false);
   });
 });

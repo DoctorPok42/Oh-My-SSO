@@ -121,6 +121,7 @@ export function Drawer({
   description,
   width,
   footer,
+  dirty = false,
   children,
 }: {
   open: boolean;
@@ -129,6 +130,8 @@ export function Drawer({
   description?: React.ReactNode;
   width?: "md" | "lg";
   footer?: React.ReactNode;
+  /** What Save would send differs from what is stored: closing asks first. */
+  dirty?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useT();
@@ -137,26 +140,16 @@ export function Drawer({
   const waiting = intent === "open" && !open;
   const shown = intent === "close" ? false : open || intent === "open";
 
-  // Escape, a click outside or the cross would drop what was typed: ask first.
-  // The form is not known here, so "touched" is read from its events: typing
-  // or choosing in a field, a checkbox, a switch, a chip. It starts again when
-  // the drawer closes or its title changes (a created item opens as an edit).
-  // shortcut: removing a row (a button) is not seen; add dirty tracking to the form if that matters.
-  const [touched, setTouched] = useState(false);
+  // Escape, a click outside or the cross would drop unsaved changes: ask first.
+  // The form says what is unsaved (dirty): what it shows (a selection, a
+  // search) and what it saves on its own (adding members) are not changes.
   const [asking, setAsking] = useState(false);
-  const [form, setForm] = useState(`${open}|${title}`);
-  if (form !== `${open}|${title}`) {
-    // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
-    setForm(`${open}|${title}`);
-    setTouched(false);
-  }
-  const touch = () => setTouched(true);
   return (
     <Dialog
       open={shown}
       onOpenChange={(o) => {
         if (o) return;
-        if (touched) setAsking(true);
+        if (dirty) setAsking(true);
         else onClose();
       }}
     >
@@ -172,7 +165,6 @@ export function Drawer({
               variant="destructive"
               onClick={() => {
                 setAsking(false);
-                setTouched(false);
                 onClose();
               }}
             >
@@ -181,14 +173,7 @@ export function Drawer({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <SheetContent
-        width={width}
-        onInputCapture={touch}
-        onClickCapture={(e) => {
-          const control = "[role=checkbox], [role=switch], [aria-pressed], [role=option]";
-          if ((e.target as HTMLElement).closest(control)) touch();
-        }}
-      >
+      <SheetContent width={width}>
         {waiting ? (
           <DrawerSkeleton />
         ) : (

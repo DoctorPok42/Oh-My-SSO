@@ -1,5 +1,6 @@
 import { lines, secondsTo, toSeconds } from "@/lib/format";
 import type { Client, ClientBody, Protocol } from "@/lib/types";
+import { sameContent } from "@/lib/utils";
 
 // The client drawer's form <-> the Admin API's JSON (POST/PATCH /clients).
 // Pure functions: unit-tested in tests/client-form.test.ts.
@@ -107,6 +108,18 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     roleIds: [],
     groupIds: [],
   };
+}
+
+/**
+ * The draft after a metadata refresh or apply: when the provider's metadata
+ * changed the client, its endpoints and encryption certificate replace the
+ * draft's (Save would send the old ones back); otherwise what was typed stays.
+ */
+export function followMetadata(d: ClientDraft, was: Client, now: Client): ClientDraft {
+  const [before, after] = [draftFromClient(was), draftFromClient(now)];
+  if (sameContent(clientBody(before, "update"), clientBody(after, "update"))) return d;
+  const { acsUrl, acsEndpoints, sloUrl, encryptionCertificate } = after;
+  return { ...d, acsUrl, acsEndpoints, sloUrl, encryptionCertificate };
 }
 
 export function draftFromClient(c: Client): ClientDraft {

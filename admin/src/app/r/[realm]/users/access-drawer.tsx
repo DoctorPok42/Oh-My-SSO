@@ -15,6 +15,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useT } from "@/i18n/client";
 import type { Access, ClientScope, Permission, UserSummary } from "@/lib/types";
+import { sameContent } from "@/lib/utils";
 import { deleteAccess, saveAccess } from "./actions";
 import { AddGroupMembers, GroupMembers } from "./group-members";
 
@@ -141,6 +142,7 @@ export function AccessDrawer({
     intent: mode === "create" ? "new=1" : item ? `edit=${item.id}` : undefined,
   });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const dirty = !sameContent(draft, toDraft(item));
   const roles = kind === "roles";
 
   async function save() {
@@ -172,6 +174,7 @@ export function AccessDrawer({
     <Drawer
       open={mode !== null}
       onClose={close}
+      dirty={dirty}
       title={
         mode === "create"
           ? roles
