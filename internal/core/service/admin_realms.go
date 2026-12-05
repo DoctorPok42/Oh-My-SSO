@@ -207,6 +207,7 @@ type SettingsView struct {
 	AuditLogRetentionDays       int       `json:"audit_log_retention_days"` // 0: kept forever
 	AccountDeletionEnabled      bool      `json:"account_deletion_enabled"`
 	EmailChangeAllowed          bool      `json:"email_change_allowed"`
+	RequirePAR                  bool      `json:"require_par"` // every OIDC client must use PAR (RFC 9126)
 	UpdatedAt                   time.Time `json:"updated_at"`
 	UpdatedBy                   string    `json:"updated_by"`
 }
@@ -246,7 +247,7 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		SuspiciousLoginEmailEnabled: st.SuspiciousLoginEmailEnabled, DefaultLocale: localeOrEnglish(st.DefaultLocale),
 		MailFromName: st.MailFromName, MailFromAddress: st.MailFromAddress, MailReplyTo: st.MailReplyTo, MailLogoURL: st.MailLogoURL, BulkLimit: effectiveBulkLimit(st),
 		ExpiredDataRetentionDays: EffectiveRetentionDays(st), AuditLogRetentionDays: EffectiveAuditLogRetentionDays(st),
-		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed,
+		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed, RequirePAR: st.RequirePAR,
 		UpdatedAt: st.UpdatedAt, UpdatedBy: st.UpdatedBy,
 	}, nil
 }
@@ -287,6 +288,8 @@ type SettingsPatch struct {
 	AccountDeletionEnabled      *bool
 	// EmailChangeAllowed: users may change their address (account console).
 	EmailChangeAllowed *bool
+	// RequirePAR: every OIDC client must push its authorization requests.
+	RequirePAR *bool
 }
 
 // UpdateSettings validates and applies a patch. Changes apply within a
@@ -408,7 +411,7 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		SuspiciousLoginEmailEnabled: p.SuspiciousLoginEmailEnabled, DefaultLocale: p.DefaultLocale, UpdatedBy: &by,
 		MailFromName: p.MailFromName, MailFromAddress: p.MailFromAddress, MailReplyTo: p.MailReplyTo, MailLogoURL: p.MailLogoURL, BulkLimit: p.BulkLimit,
 		ExpiredDataRetentionDays: p.ExpiredDataRetentionDays, AuditLogRetentionDays: p.AuditLogRetentionDays,
-		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed,
+		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed, RequirePAR: p.RequirePAR,
 	}
 	if _, err := s.d.Settings.Update(ctx, st.ID, upd); err != nil {
 		return nil, fmt.Errorf("update settings: %w", err)
@@ -442,7 +445,7 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"mfa_required_globally": p.MFARequiredGlobally, "notification_email_enabled": p.NotificationEmailEnabled,
 		"suspicious_login_email_enabled": p.SuspiciousLoginEmailEnabled, "remember_me_enabled": p.RememberMeEnabled,
 		"password_breach_check_enabled": p.PasswordBreachCheckEnabled, "account_deletion_enabled": p.AccountDeletionEnabled,
-		"email_change_allowed": p.EmailChangeAllowed,
+		"email_change_allowed": p.EmailChangeAllowed, "require_par": p.RequirePAR,
 	}
 	for k, v := range bools {
 		if v != nil {

@@ -64,6 +64,9 @@ func (InstanceSettings) Fields() []ent.Field {
 		field.Int("lockout_duration_minutes").Default(15),
 		field.JSON("ip_allowlist", []string{}).Optional(),
 		field.Bool("mfa_required_globally").Default(false),
+		// Every OIDC client of the realm must push its authorization requests
+		// (RFC 9126), whatever its own require_par.
+		field.Bool("require_par").Default(false),
 		field.Bool("notification_email_enabled").Default(false),
 		// Grace period of a rotated signing key: how long the old public key
 		// stays in the JWKS so tokens it signed can still be verified. Must

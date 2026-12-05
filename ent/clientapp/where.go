@@ -185,6 +185,11 @@ func RequirePkce(v bool) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldRequirePkce, v))
 }
 
+// RequirePar applies equality check predicate on the "require_par" field. It's identical to RequireParEQ.
+func RequirePar(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldRequirePar, v))
+}
+
 // EntityID applies equality check predicate on the "entity_id" field. It's identical to EntityIDEQ.
 func EntityID(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldEntityID, v))
@@ -1791,6 +1796,16 @@ func RequirePkceEQ(v bool) predicate.ClientApp {
 // RequirePkceNEQ applies the NEQ predicate on the "require_pkce" field.
 func RequirePkceNEQ(v bool) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldNEQ(FieldRequirePkce, v))
+}
+
+// RequireParEQ applies the EQ predicate on the "require_par" field.
+func RequireParEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldRequirePar, v))
+}
+
+// RequireParNEQ applies the NEQ predicate on the "require_par" field.
+func RequireParNEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldRequirePar, v))
 }
 
 // EntityIDEQ applies the EQ predicate on the "entity_id" field.

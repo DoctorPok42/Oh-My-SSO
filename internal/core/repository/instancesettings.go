@@ -41,6 +41,7 @@ type UpdateInstanceSettingsParams struct {
 	LockoutDurationMinutes      *int
 	IPAllowlist                 []string
 	MFARequiredGlobally         *bool
+	RequirePAR                  *bool
 	NotificationEmailEnabled    *bool
 	KeyRotationGraceHours       *int
 	KeyRotationIntervalDays     *int

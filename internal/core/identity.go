@@ -518,6 +518,9 @@ type IdentityCore interface {
 
 	LookupClient(ctx context.Context, realmID string, protocol domain.ClientAppProtocol, protocolID string) (*ProtocolClient, error)
 	ClientByRef(ctx context.Context, clientRef string) (*ProtocolClient, error)
+	// RealmRequiresPAR: every OIDC client of the realm must push its
+	// authorization requests (RFC 9126). A database error is returned.
+	RealmRequiresPAR(ctx context.Context, realmID string) (bool, error)
 	// RealmWebOrigins: the browser origins at least one active OIDC client
 	// of the realm allows (ClientApp.AllowedWebOrigins), for a CORS
 	// preflight, which names no client.

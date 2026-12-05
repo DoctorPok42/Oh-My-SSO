@@ -358,6 +358,20 @@ func (_c *ClientAppCreate) SetNillableRequirePkce(v *bool) *ClientAppCreate {
 	return _c
 }
 
+// SetRequirePar sets the "require_par" field.
+func (_c *ClientAppCreate) SetRequirePar(v bool) *ClientAppCreate {
+	_c.mutation.SetRequirePar(v)
+	return _c
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableRequirePar(v *bool) *ClientAppCreate {
+	if v != nil {
+		_c.SetRequirePar(*v)
+	}
+	return _c
+}
+
 // SetEntityID sets the "entity_id" field.
 func (_c *ClientAppCreate) SetEntityID(v string) *ClientAppCreate {
 	_c.mutation.SetEntityID(v)
@@ -901,6 +915,10 @@ func (_c *ClientAppCreate) defaults() {
 		v := clientapp.DefaultRequirePkce
 		_c.mutation.SetRequirePkce(v)
 	}
+	if _, ok := _c.mutation.RequirePar(); !ok {
+		v := clientapp.DefaultRequirePar
+		_c.mutation.SetRequirePar(v)
+	}
 	if _, ok := _c.mutation.WantAssertionSigned(); !ok {
 		v := clientapp.DefaultWantAssertionSigned
 		_c.mutation.SetWantAssertionSigned(v)
@@ -987,6 +1005,9 @@ func (_c *ClientAppCreate) check() error {
 	}
 	if _, ok := _c.mutation.RequirePkce(); !ok {
 		return &ValidationError{Name: "require_pkce", err: errors.New(`ent: missing required field "ClientApp.require_pkce"`)}
+	}
+	if _, ok := _c.mutation.RequirePar(); !ok {
+		return &ValidationError{Name: "require_par", err: errors.New(`ent: missing required field "ClientApp.require_par"`)}
 	}
 	if _, ok := _c.mutation.WantAssertionSigned(); !ok {
 		return &ValidationError{Name: "want_assertion_signed", err: errors.New(`ent: missing required field "ClientApp.want_assertion_signed"`)}
@@ -1169,6 +1190,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RequirePkce(); ok {
 		_spec.SetField(clientapp.FieldRequirePkce, field.TypeBool, value)
 		_node.RequirePkce = value
+	}
+	if value, ok := _c.mutation.RequirePar(); ok {
+		_spec.SetField(clientapp.FieldRequirePar, field.TypeBool, value)
+		_node.RequirePar = value
 	}
 	if value, ok := _c.mutation.EntityID(); ok {
 		_spec.SetField(clientapp.FieldEntityID, field.TypeString, value)

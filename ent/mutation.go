@@ -3565,6 +3565,7 @@ type ClientAppMutation struct {
 	id_token_ttl                    *int
 	addid_token_ttl                 *int
 	require_pkce                    *bool
+	require_par                     *bool
 	entity_id                       *string
 	acs_url                         *string
 	acs_endpoints                   *[]schema.ACSEndpoint
@@ -5108,6 +5109,42 @@ func (m *ClientAppMutation) OldRequirePkce(ctx context.Context) (v bool, err err
 // ResetRequirePkce resets all changes to the "require_pkce" field.
 func (m *ClientAppMutation) ResetRequirePkce() {
 	m.require_pkce = nil
+}
+
+// SetRequirePar sets the "require_par" field.
+func (m *ClientAppMutation) SetRequirePar(b bool) {
+	m.require_par = &b
+}
+
+// RequirePar returns the value of the "require_par" field in the mutation.
+func (m *ClientAppMutation) RequirePar() (r bool, exists bool) {
+	v := m.require_par
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequirePar returns the old "require_par" field's value of the ClientApp entity.
+// If the ClientApp object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClientAppMutation) OldRequirePar(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequirePar is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequirePar requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequirePar: %w", err)
+	}
+	return oldValue.RequirePar, nil
+}
+
+// ResetRequirePar resets all changes to the "require_par" field.
+func (m *ClientAppMutation) ResetRequirePar() {
+	m.require_par = nil
 }
 
 // SetEntityID sets the "entity_id" field.
@@ -6881,7 +6918,7 @@ func (m *ClientAppMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClientAppMutation) Fields() []string {
-	fields := make([]string, 0, 53)
+	fields := make([]string, 0, 54)
 	if m.realm != nil {
 		fields = append(fields, clientapp.FieldRealmID)
 	}
@@ -6965,6 +7002,9 @@ func (m *ClientAppMutation) Fields() []string {
 	}
 	if m.require_pkce != nil {
 		fields = append(fields, clientapp.FieldRequirePkce)
+	}
+	if m.require_par != nil {
+		fields = append(fields, clientapp.FieldRequirePar)
 	}
 	if m.entity_id != nil {
 		fields = append(fields, clientapp.FieldEntityID)
@@ -7105,6 +7145,8 @@ func (m *ClientAppMutation) Field(name string) (ent.Value, bool) {
 		return m.IDTokenTTL()
 	case clientapp.FieldRequirePkce:
 		return m.RequirePkce()
+	case clientapp.FieldRequirePar:
+		return m.RequirePar()
 	case clientapp.FieldEntityID:
 		return m.EntityID()
 	case clientapp.FieldAcsURL:
@@ -7220,6 +7262,8 @@ func (m *ClientAppMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldIDTokenTTL(ctx)
 	case clientapp.FieldRequirePkce:
 		return m.OldRequirePkce(ctx)
+	case clientapp.FieldRequirePar:
+		return m.OldRequirePar(ctx)
 	case clientapp.FieldEntityID:
 		return m.OldEntityID(ctx)
 	case clientapp.FieldAcsURL:
@@ -7474,6 +7518,13 @@ func (m *ClientAppMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRequirePkce(v)
+		return nil
+	case clientapp.FieldRequirePar:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequirePar(v)
 		return nil
 	case clientapp.FieldEntityID:
 		v, ok := value.(string)
@@ -8064,6 +8115,9 @@ func (m *ClientAppMutation) ResetField(name string) error {
 		return nil
 	case clientapp.FieldRequirePkce:
 		m.ResetRequirePkce()
+		return nil
+	case clientapp.FieldRequirePar:
+		m.ResetRequirePar()
 		return nil
 	case clientapp.FieldEntityID:
 		m.ResetEntityID()
@@ -19728,6 +19782,7 @@ type InstanceSettingsMutation struct {
 	ip_allowlist                   *[]string
 	appendip_allowlist             []string
 	mfa_required_globally          *bool
+	require_par                    *bool
 	notification_email_enabled     *bool
 	key_rotation_grace_hours       *int
 	addkey_rotation_grace_hours    *int
@@ -20804,6 +20859,42 @@ func (m *InstanceSettingsMutation) ResetMfaRequiredGlobally() {
 	m.mfa_required_globally = nil
 }
 
+// SetRequirePar sets the "require_par" field.
+func (m *InstanceSettingsMutation) SetRequirePar(b bool) {
+	m.require_par = &b
+}
+
+// RequirePar returns the value of the "require_par" field in the mutation.
+func (m *InstanceSettingsMutation) RequirePar() (r bool, exists bool) {
+	v := m.require_par
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequirePar returns the old "require_par" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldRequirePar(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequirePar is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequirePar requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequirePar: %w", err)
+	}
+	return oldValue.RequirePar, nil
+}
+
+// ResetRequirePar resets all changes to the "require_par" field.
+func (m *InstanceSettingsMutation) ResetRequirePar() {
+	m.require_par = nil
+}
+
 // SetNotificationEmailEnabled sets the "notification_email_enabled" field.
 func (m *InstanceSettingsMutation) SetNotificationEmailEnabled(b bool) {
 	m.notification_email_enabled = &b
@@ -21847,7 +21938,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 40)
+	fields := make([]string, 0, 41)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -21904,6 +21995,9 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	}
 	if m.mfa_required_globally != nil {
 		fields = append(fields, instancesettings.FieldMfaRequiredGlobally)
+	}
+	if m.require_par != nil {
+		fields = append(fields, instancesettings.FieldRequirePar)
 	}
 	if m.notification_email_enabled != nil {
 		fields = append(fields, instancesettings.FieldNotificationEmailEnabled)
@@ -22014,6 +22108,8 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.IPAllowlist()
 	case instancesettings.FieldMfaRequiredGlobally:
 		return m.MfaRequiredGlobally()
+	case instancesettings.FieldRequirePar:
+		return m.RequirePar()
 	case instancesettings.FieldNotificationEmailEnabled:
 		return m.NotificationEmailEnabled()
 	case instancesettings.FieldKeyRotationGraceHours:
@@ -22103,6 +22199,8 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldIPAllowlist(ctx)
 	case instancesettings.FieldMfaRequiredGlobally:
 		return m.OldMfaRequiredGlobally(ctx)
+	case instancesettings.FieldRequirePar:
+		return m.OldRequirePar(ctx)
 	case instancesettings.FieldNotificationEmailEnabled:
 		return m.OldNotificationEmailEnabled(ctx)
 	case instancesettings.FieldKeyRotationGraceHours:
@@ -22286,6 +22384,13 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMfaRequiredGlobally(v)
+		return nil
+	case instancesettings.FieldRequirePar:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequirePar(v)
 		return nil
 	case instancesettings.FieldNotificationEmailEnabled:
 		v, ok := value.(bool)
@@ -22815,6 +22920,9 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldMfaRequiredGlobally:
 		m.ResetMfaRequiredGlobally()
+		return nil
+	case instancesettings.FieldRequirePar:
+		m.ResetRequirePar()
 		return nil
 	case instancesettings.FieldNotificationEmailEnabled:
 		m.ResetNotificationEmailEnabled()

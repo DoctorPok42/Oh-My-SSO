@@ -121,6 +121,9 @@ func (ClientApp) Fields() []ent.Field {
 		field.Int("refresh_token_reuse_interval").Default(0),
 		field.Int("id_token_ttl").Default(3600),
 		field.Bool("require_pkce").Default(true),
+		// /authorize only through a pushed authorization request (RFC 9126).
+		// The realm setting of the same name requires it of every client.
+		field.Bool("require_par").Default(false),
 
 		field.String("entity_id").Optional(),
 		// acs_url is the default ACS; acs_endpoints the indexed ones an

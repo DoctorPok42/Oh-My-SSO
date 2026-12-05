@@ -32,6 +32,7 @@ const webOriginsTTL = 30 * time.Second
 // out never answers cross-origin.
 var corsClient = map[string]func(a *Adapter, r *http.Request) string{
 	"/oidc/token":      formClient,
+	"/oidc/par":        formClient,
 	"/oidc/introspect": formClient,
 	"/oidc/revoke":     formClient,
 	"/oidc/userinfo":   tokenClient,

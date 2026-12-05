@@ -67,6 +67,7 @@ type UpdateClientAppParams struct {
 	RefreshTokenReuseInterval *int
 	IDTokenTTL                *int
 	RequirePKCE               *bool
+	RequirePAR                *bool
 
 	EntityID              *string
 	ACSURL                *string

@@ -37,6 +37,7 @@ export type SettingsPatch = Partial<
     | "audit_log_retention_days"
     | "account_deletion_enabled"
     | "email_change_allowed"
+    | "require_par"
   >
 >;
 
@@ -127,6 +128,7 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "key_rotation_grace_hours",
     "key_rotation_interval_days",
     "saml_metadata_refresh_hours",
+    "require_par",
   ],
   sessions: [
     "session_idle_minutes",
@@ -156,6 +158,8 @@ export type SettingsToggles = {
   deletion?: boolean;
   /** email_change_allowed; undefined: unchanged. */
   emailChange?: boolean;
+  /** require_par; undefined: unchanged. */
+  par?: boolean;
 };
 
 /** The changed fields only (PATCH). */
@@ -183,6 +187,7 @@ export function settingsDiff(
     patch.account_deletion_enabled = toggles.deletion;
   if (toggles.emailChange !== undefined && toggles.emailChange !== before.email_change_allowed)
     patch.email_change_allowed = toggles.emailChange;
+  if (toggles.par !== undefined && toggles.par !== before.require_par) patch.require_par = toggles.par;
   if (locale && locale !== (before.default_locale || "en")) patch.default_locale = locale;
   if (mail) {
     // An empty field is a valid value (back to the server default), so it

@@ -84,6 +84,8 @@ type OIDCClientInput struct {
 	Secret         string
 	GrantedBy      string // written on ClientRole/ClientGroup rows ("cli:alice")
 	RequireConsent bool
+	// RequirePAR: /authorize only through a pushed authorization request.
+	RequirePAR bool
 }
 
 // OIDCClientService creates and maintains OIDC clients.
@@ -169,6 +171,7 @@ func (s *OIDCClientService) Create(ctx context.Context, in OIDCClientInput) (*do
 		JWKSURI:                 &cfg.JWKSURI,
 		RequirePKCE:             &requirePKCE,
 		RequireConsent:          &in.RequireConsent,
+		RequirePAR:              &in.RequirePAR,
 	}
 	if hash != "" {
 		upd.ClientSecretHash = &hash

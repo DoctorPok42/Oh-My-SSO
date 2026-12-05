@@ -148,6 +148,17 @@ func (s *storage) CreateAuthRequest(ctx context.Context, req *oidc.AuthRequest, 
 	if !ok {
 		return nil, errors.New("oidc: browser binding missing (route not wrapped by bindBrowser)")
 	}
+	// PAR (RFC 9126) required by the client or its realm: only a request
+	// that came through a request_uri (par.go).
+	if !pushedFrom(ctx) {
+		realmPAR, err := s.a.core.RealmRequiresPAR(ctx, realm.ID)
+		if err != nil {
+			return nil, err
+		}
+		if pc.App.RequirePAR || realmPAR {
+			return nil, oidc.ErrInvalidRequest().WithDescription("this client must use a pushed authorization request (PAR)")
+		}
+	}
 	if err := checkAuthorizePolicy(pc, req); err != nil {
 		return nil, err
 	}

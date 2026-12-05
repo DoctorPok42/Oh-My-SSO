@@ -13,6 +13,7 @@ describe("client form <-> Admin API body", () => {
       redirect_uris: ["https://p/cb"],
       token_endpoint_auth_method: "client_secret_basic",
       require_pkce: true,
+      require_par: false,
       access_token_ttl: 900,
       refresh_token_ttl: 0,
       refresh_token_reuse_interval: 0,
@@ -59,6 +60,11 @@ describe("client form <-> Admin API body", () => {
   it("forces 'none' and PKCE for a public client", () => {
     const body = clientBody({ ...emptyDraft("oidc"), isPublic: true, requirePkce: false }, "create");
     expect(body).toMatchObject({ public: true, token_endpoint_auth_method: "none", require_pkce: true });
+  });
+
+  it("sends require_par, for a public client too", () => {
+    const body = clientBody({ ...emptyDraft("oidc"), isPublic: true, requirePar: true }, "update");
+    expect(body).toMatchObject({ require_par: true });
   });
 
   it("creates a SAML client with its certificate", () => {
@@ -138,6 +144,7 @@ describe("client form <-> Admin API body", () => {
         jwks: "",
         jwks_uri: "",
         require_pkce: true,
+        require_par: true,
         access_token_ttl: 600,
         refresh_token_ttl: 86400,
         refresh_token_reuse_interval: 5,
@@ -160,6 +167,7 @@ describe("client form <-> Admin API body", () => {
       roleIds: ["r1"],
       grantTypes: ["client_credentials"],
       serviceRoleIds: ["r2"],
+      requirePar: true,
     });
   });
 

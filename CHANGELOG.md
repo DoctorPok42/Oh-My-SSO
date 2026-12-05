@@ -5,6 +5,15 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains a `require_par` column on `client_apps` and on `instance_settings`: the `migrate` image applies
+  them.
+
+### Added
+- Pushed authorization requests (RFC 9126): a client posts its authorization request to `/oidc/par` and sends the
+  browser to `/authorize` with the `request_uri` it gets, and PAR can be required per client or for a whole realm
+  (console, CLI `--require-par`). The admin console signs in through PAR.
+
 ## [1.1.0-rc.4] - 2026-12-04
 
 ### Manual steps

@@ -84,6 +84,7 @@ describe("settings form", () => {
     password_breach_check_enabled: false,
     account_deletion_enabled: false,
     email_change_allowed: false,
+    require_par: false,
     password_reset_ttl_minutes: 30,
     invite_ttl_hours: 4,
     session_idle_minutes: 30,
@@ -160,6 +161,12 @@ describe("settings form", () => {
     expect(settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, emailChange: true })).toEqual({
       email_change_allowed: true,
     });
+  });
+
+  it("sends the realm's require_par only when it changes", () => {
+    const toggles = { notif: true, suspicious: false, remember: true, breach: false };
+    expect(settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, par: false })).toEqual({});
+    expect(settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, par: true })).toEqual({ require_par: true });
   });
 
   it("sends the changed fields only", () => {

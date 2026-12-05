@@ -272,6 +272,20 @@ func (_c *InstanceSettingsCreate) SetNillableMfaRequiredGlobally(v *bool) *Insta
 	return _c
 }
 
+// SetRequirePar sets the "require_par" field.
+func (_c *InstanceSettingsCreate) SetRequirePar(v bool) *InstanceSettingsCreate {
+	_c.mutation.SetRequirePar(v)
+	return _c
+}
+
+// SetNillableRequirePar sets the "require_par" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableRequirePar(v *bool) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetRequirePar(*v)
+	}
+	return _c
+}
+
 // SetNotificationEmailEnabled sets the "notification_email_enabled" field.
 func (_c *InstanceSettingsCreate) SetNotificationEmailEnabled(v bool) *InstanceSettingsCreate {
 	_c.mutation.SetNotificationEmailEnabled(v)
@@ -688,6 +702,10 @@ func (_c *InstanceSettingsCreate) defaults() {
 		v := instancesettings.DefaultMfaRequiredGlobally
 		_c.mutation.SetMfaRequiredGlobally(v)
 	}
+	if _, ok := _c.mutation.RequirePar(); !ok {
+		v := instancesettings.DefaultRequirePar
+		_c.mutation.SetRequirePar(v)
+	}
 	if _, ok := _c.mutation.NotificationEmailEnabled(); !ok {
 		v := instancesettings.DefaultNotificationEmailEnabled
 		_c.mutation.SetNotificationEmailEnabled(v)
@@ -830,6 +848,9 @@ func (_c *InstanceSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.MfaRequiredGlobally(); !ok {
 		return &ValidationError{Name: "mfa_required_globally", err: errors.New(`ent: missing required field "InstanceSettings.mfa_required_globally"`)}
+	}
+	if _, ok := _c.mutation.RequirePar(); !ok {
+		return &ValidationError{Name: "require_par", err: errors.New(`ent: missing required field "InstanceSettings.require_par"`)}
 	}
 	if _, ok := _c.mutation.NotificationEmailEnabled(); !ok {
 		return &ValidationError{Name: "notification_email_enabled", err: errors.New(`ent: missing required field "InstanceSettings.notification_email_enabled"`)}
@@ -1002,6 +1023,10 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 	if value, ok := _c.mutation.MfaRequiredGlobally(); ok {
 		_spec.SetField(instancesettings.FieldMfaRequiredGlobally, field.TypeBool, value)
 		_node.MfaRequiredGlobally = value
+	}
+	if value, ok := _c.mutation.RequirePar(); ok {
+		_spec.SetField(instancesettings.FieldRequirePar, field.TypeBool, value)
+		_node.RequirePar = value
 	}
 	if value, ok := _c.mutation.NotificationEmailEnabled(); ok {
 		_spec.SetField(instancesettings.FieldNotificationEmailEnabled, field.TypeBool, value)

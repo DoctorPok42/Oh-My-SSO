@@ -157,6 +157,11 @@ func MfaRequiredGlobally(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldMfaRequiredGlobally, v))
 }
 
+// RequirePar applies equality check predicate on the "require_par" field. It's identical to RequireParEQ.
+func RequirePar(v bool) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldRequirePar, v))
+}
+
 // NotificationEmailEnabled applies equality check predicate on the "notification_email_enabled" field. It's identical to NotificationEmailEnabledEQ.
 func NotificationEmailEnabled(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldNotificationEmailEnabled, v))
@@ -909,6 +914,16 @@ func MfaRequiredGloballyEQ(v bool) predicate.InstanceSettings {
 // MfaRequiredGloballyNEQ applies the NEQ predicate on the "mfa_required_globally" field.
 func MfaRequiredGloballyNEQ(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldNEQ(FieldMfaRequiredGlobally, v))
+}
+
+// RequireParEQ applies the EQ predicate on the "require_par" field.
+func RequireParEQ(v bool) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldRequirePar, v))
+}
+
+// RequireParNEQ applies the NEQ predicate on the "require_par" field.
+func RequireParNEQ(v bool) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldRequirePar, v))
 }
 
 // NotificationEmailEnabledEQ applies the EQ predicate on the "notification_email_enabled" field.

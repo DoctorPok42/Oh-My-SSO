@@ -58,6 +58,8 @@ type InstanceSettings struct {
 	IPAllowlist []string `json:"ip_allowlist,omitempty"`
 	// MfaRequiredGlobally holds the value of the "mfa_required_globally" field.
 	MfaRequiredGlobally bool `json:"mfa_required_globally,omitempty"`
+	// RequirePar holds the value of the "require_par" field.
+	RequirePar bool `json:"require_par,omitempty"`
 	// NotificationEmailEnabled holds the value of the "notification_email_enabled" field.
 	NotificationEmailEnabled bool `json:"notification_email_enabled,omitempty"`
 	// KeyRotationGraceHours holds the value of the "key_rotation_grace_hours" field.
@@ -133,7 +135,7 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case instancesettings.FieldIPAllowlist:
 			values[i] = new([]byte)
-		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
+		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldRequirePar, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
 			values[i] = new(sql.NullBool)
 		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
@@ -277,6 +279,12 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field mfa_required_globally", values[i])
 			} else if value.Valid {
 				_m.MfaRequiredGlobally = value.Bool
+			}
+		case instancesettings.FieldRequirePar:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field require_par", values[i])
+			} else if value.Valid {
+				_m.RequirePar = value.Bool
 			}
 		case instancesettings.FieldNotificationEmailEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -502,6 +510,9 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("mfa_required_globally=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MfaRequiredGlobally))
+	builder.WriteString(", ")
+	builder.WriteString("require_par=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequirePar))
 	builder.WriteString(", ")
 	builder.WriteString("notification_email_enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.NotificationEmailEnabled))

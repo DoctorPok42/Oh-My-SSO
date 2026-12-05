@@ -64,6 +64,7 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		SetNillableLockoutThreshold(p.LockoutThreshold).
 		SetNillableLockoutDurationMinutes(p.LockoutDurationMinutes).
 		SetNillableMfaRequiredGlobally(p.MFARequiredGlobally).
+		SetNillableRequirePar(p.RequirePAR).
 		SetNillableNotificationEmailEnabled(p.NotificationEmailEnabled).
 		SetNillableKeyRotationGraceHours(p.KeyRotationGraceHours).
 		SetNillableKeyRotationIntervalDays(p.KeyRotationIntervalDays).
@@ -150,6 +151,7 @@ func toDomainInstanceSettings(e *ent.InstanceSettings) *domain.InstanceSettings 
 		LockoutDurationMinutes:      e.LockoutDurationMinutes,
 		IPAllowlist:                 e.IPAllowlist,
 		MFARequiredGlobally:         e.MfaRequiredGlobally,
+		RequirePAR:                  e.RequirePar,
 		NotificationEmailEnabled:    e.NotificationEmailEnabled,
 		KeyRotationGraceHours:       e.KeyRotationGraceHours,
 		KeyRotationIntervalDays:     e.KeyRotationIntervalDays,

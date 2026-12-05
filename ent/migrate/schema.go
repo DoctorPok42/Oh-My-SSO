@@ -178,6 +178,7 @@ var (
 		{Name: "refresh_token_reuse_interval", Type: field.TypeInt, Default: 0},
 		{Name: "id_token_ttl", Type: field.TypeInt, Default: 3600},
 		{Name: "require_pkce", Type: field.TypeBool, Default: true},
+		{Name: "require_par", Type: field.TypeBool, Default: false},
 		{Name: "entity_id", Type: field.TypeString, Nullable: true},
 		{Name: "acs_url", Type: field.TypeString, Nullable: true},
 		{Name: "acs_endpoints", Type: field.TypeJSON, Nullable: true},
@@ -213,7 +214,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[53]},
+				Columns:    []*schema.Column{ClientAppsColumns[54]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -222,12 +223,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[53], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[54], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[53], ClientAppsColumns[28]},
+				Columns: []*schema.Column{ClientAppsColumns[54], ClientAppsColumns[29]},
 			},
 		},
 	}
@@ -689,6 +690,7 @@ var (
 		{Name: "lockout_duration_minutes", Type: field.TypeInt, Default: 15},
 		{Name: "ip_allowlist", Type: field.TypeJSON, Nullable: true},
 		{Name: "mfa_required_globally", Type: field.TypeBool, Default: false},
+		{Name: "require_par", Type: field.TypeBool, Default: false},
 		{Name: "notification_email_enabled", Type: field.TypeBool, Default: false},
 		{Name: "key_rotation_grace_hours", Type: field.TypeInt, Default: 24},
 		{Name: "key_rotation_interval_days", Type: field.TypeInt, Default: 90},
@@ -720,7 +722,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "instance_settings_realms_instance_settings",
-				Columns:    []*schema.Column{InstanceSettingsColumns[40]},
+				Columns:    []*schema.Column{InstanceSettingsColumns[41]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
