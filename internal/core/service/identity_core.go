@@ -274,6 +274,32 @@ func (s *IdentityCoreService) assertableUser(ctx context.Context, userID string)
 	return user, nil
 }
 
+// checkMFA applies the client's second-factor rules to the session.
+func (s *IdentityCoreService) checkMFA(ctx context.Context, sess *domain.Session, user *domain.User, client *domain.ClientApp, requireMFA bool) error {
+	if s.mfa != nil {
+		return s.mfa.CheckClientAccess(ctx, sess, user, client, requireMFA)
+	}
+	if requireMFA {
+		// Fail closed: a second factor was asked for and none can be checked.
+		return core.ErrMFANotImplemented
+	}
+	return nil
+}
+
+// grantedScopes: the user's effective scopes for the client, narrowed to
+// what the client asked for.
+func (s *IdentityCoreService) grantedScopes(ctx context.Context, userID, clientRef string, requested []string) ([]*domain.ClientScope, error) {
+	scopes, err := s.rbac.GetEffectiveClientScopes(ctx, userID, clientRef)
+	if err != nil {
+		return nil, fmt.Errorf("issue identity assertion: effective scopes: %w", err)
+	}
+	required, err := s.rbac.RequiredClientScopeIDs(ctx, clientRef)
+	if err != nil {
+		return nil, fmt.Errorf("issue identity assertion: required scopes: %w", err)
+	}
+	return filterRequestedScopes(scopes, requested, required), nil
+}
+
 func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessionID, clientRef string, requestedScopes []string, opts ...core.AssertionOption) (*core.IdentityAssertion, error) {
 	var o core.AssertionOptions
 	for _, opt := range opts {
@@ -305,13 +331,8 @@ func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessio
 		return nil, err
 	}
 
-	if s.mfa != nil {
-		if err := s.mfa.CheckClientAccess(ctx, sess, user, client, o.RequireMFA); err != nil {
-			return nil, err
-		}
-	} else if o.RequireMFA {
-		// Fail closed: a second factor was asked for and none can be checked.
-		return nil, core.ErrMFANotImplemented
+	if err := s.checkMFA(ctx, sess, user, client, o.RequireMFA); err != nil {
+		return nil, err
 	}
 
 	subject, err := s.subjectFor(ctx, user, client)
@@ -329,15 +350,10 @@ func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessio
 	// 5. Effective scopes, narrowed to what the client asked for.
 	//    (This resolves RBAC a second time; fine for now, can be merged
 	//    into a single call later if it shows up in profiling.)
-	scopes, err := s.rbac.GetEffectiveClientScopes(ctx, sess.UserID, clientRef)
+	scopes, err := s.grantedScopes(ctx, sess.UserID, clientRef, requestedScopes)
 	if err != nil {
-		return nil, fmt.Errorf("issue identity assertion: effective scopes: %w", err)
+		return nil, err
 	}
-	required, err := s.rbac.RequiredClientScopeIDs(ctx, clientRef)
-	if err != nil {
-		return nil, fmt.Errorf("issue identity assertion: required scopes: %w", err)
-	}
-	scopes = filterRequestedScopes(scopes, requestedScopes, required)
 
 	// 5b. The admin console's own permissions, carried by its access token
 	//     (see core.IdentityAssertion.Entitlements). Other clients: none.
