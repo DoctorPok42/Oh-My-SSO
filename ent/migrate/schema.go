@@ -179,6 +179,7 @@ var (
 		{Name: "id_token_ttl", Type: field.TypeInt, Default: 3600},
 		{Name: "require_pkce", Type: field.TypeBool, Default: true},
 		{Name: "require_par", Type: field.TypeBool, Default: false},
+		{Name: "dpop_bound_access_tokens", Type: field.TypeBool, Default: false},
 		{Name: "entity_id", Type: field.TypeString, Nullable: true},
 		{Name: "acs_url", Type: field.TypeString, Nullable: true},
 		{Name: "acs_endpoints", Type: field.TypeJSON, Nullable: true},
@@ -214,7 +215,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "client_apps_realms_client_apps",
-				Columns:    []*schema.Column{ClientAppsColumns[54]},
+				Columns:    []*schema.Column{ClientAppsColumns[55]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -223,12 +224,12 @@ var (
 			{
 				Name:    "clientapp_realm_id_client_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[54], ClientAppsColumns[9]},
+				Columns: []*schema.Column{ClientAppsColumns[55], ClientAppsColumns[9]},
 			},
 			{
 				Name:    "clientapp_realm_id_entity_id",
 				Unique:  true,
-				Columns: []*schema.Column{ClientAppsColumns[54], ClientAppsColumns[29]},
+				Columns: []*schema.Column{ClientAppsColumns[55], ClientAppsColumns[30]},
 			},
 		},
 	}
@@ -1293,6 +1294,7 @@ var (
 		{Name: "used_at", Type: field.TypeTime, Nullable: true},
 		{Name: "subject", Type: field.TypeString, Nullable: true},
 		{Name: "subject_format", Type: field.TypeString, Nullable: true},
+		{Name: "dpop_jkt", Type: field.TypeString, Nullable: true},
 		{Name: "client_ref_id", Type: field.TypeString},
 		{Name: "session_id", Type: field.TypeString, Nullable: true},
 	}
@@ -1304,13 +1306,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "tokens_client_apps_tokens",
-				Columns:    []*schema.Column{TokensColumns[13]},
+				Columns:    []*schema.Column{TokensColumns[14]},
 				RefColumns: []*schema.Column{ClientAppsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "tokens_sessions_tokens",
-				Columns:    []*schema.Column{TokensColumns[14]},
+				Columns:    []*schema.Column{TokensColumns[15]},
 				RefColumns: []*schema.Column{SessionsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1319,7 +1321,7 @@ var (
 			{
 				Name:    "token_session_id_revoked",
 				Unique:  false,
-				Columns: []*schema.Column{TokensColumns[14], TokensColumns[5]},
+				Columns: []*schema.Column{TokensColumns[15], TokensColumns[5]},
 			},
 			{
 				Name:    "token_family_id",

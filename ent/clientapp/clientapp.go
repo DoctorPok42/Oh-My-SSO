@@ -73,6 +73,8 @@ const (
 	FieldRequirePkce = "require_pkce"
 	// FieldRequirePar holds the string denoting the require_par field in the database.
 	FieldRequirePar = "require_par"
+	// FieldDpopBoundAccessTokens holds the string denoting the dpop_bound_access_tokens field in the database.
+	FieldDpopBoundAccessTokens = "dpop_bound_access_tokens"
 	// FieldEntityID holds the string denoting the entity_id field in the database.
 	FieldEntityID = "entity_id"
 	// FieldAcsURL holds the string denoting the acs_url field in the database.
@@ -241,6 +243,7 @@ var Columns = []string{
 	FieldIDTokenTTL,
 	FieldRequirePkce,
 	FieldRequirePar,
+	FieldDpopBoundAccessTokens,
 	FieldEntityID,
 	FieldAcsURL,
 	FieldAcsEndpoints,
@@ -322,6 +325,8 @@ var (
 	DefaultRequirePkce bool
 	// DefaultRequirePar holds the default value on creation for the "require_par" field.
 	DefaultRequirePar bool
+	// DefaultDpopBoundAccessTokens holds the default value on creation for the "dpop_bound_access_tokens" field.
+	DefaultDpopBoundAccessTokens bool
 	// DefaultWantAssertionSigned holds the default value on creation for the "want_assertion_signed" field.
 	DefaultWantAssertionSigned bool
 	// DefaultWantResponseSigned holds the default value on creation for the "want_response_signed" field.
@@ -472,6 +477,11 @@ func ByRequirePkce(opts ...sql.OrderTermOption) OrderOption {
 // ByRequirePar orders the results by the require_par field.
 func ByRequirePar(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequirePar, opts...).ToFunc()
+}
+
+// ByDpopBoundAccessTokens orders the results by the dpop_bound_access_tokens field.
+func ByDpopBoundAccessTokens(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDpopBoundAccessTokens, opts...).ToFunc()
 }
 
 // ByEntityID orders the results by the entity_id field.

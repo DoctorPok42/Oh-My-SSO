@@ -98,6 +98,9 @@ type ClientApp struct {
 	// RequirePAR: /authorize only through a pushed authorization request
 	// (RFC 9126). InstanceSettings.RequirePAR requires it of every client.
 	RequirePAR bool
+	// DPoPBoundAccessTokens: every token request must carry a DPoP proof
+	// (RFC 9449, section 5.2), so the client only gets tokens bound to its key.
+	DPoPBoundAccessTokens bool
 
 	EntityID string
 	// ACSURL is the default AssertionConsumerService; ACSEndpoints the

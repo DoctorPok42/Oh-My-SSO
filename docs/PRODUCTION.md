@@ -499,6 +499,20 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `require_pushed_authorization_requests`): an `/authorize` request without `request_uri` is then sent back to the
   application with `invalid_request`. The admin console always signs in through PAR, so the master realm may require
   it too.
+- **DPoP** (RFC 9449, tokens bound to a key): a client that sends a `DPoP` header to `/token`, a proof signed by a key
+  of its own (a JWT of type `dpop+jwt`, the public key in its `jwk` header, an algorithm of
+  `dpop_signing_alg_values_supported`: ES, RS, PS 256/384/512 or EdDSA; RSA of 2048 bits or more), gets
+  `"token_type": "DPoP"` and an access token whose `cnf.jkt` is the key's SHA-256 thumbprint; a public client's
+  refresh token then only works with a proof of the same key. Without the header, tokens stay bearer ones. A proof
+  works once, for its method and URL (`htm`, `htu`, query left aside), within a minute of its `iat` (30 seconds
+  ahead at most). `/userinfo`
+  takes `Authorization: DPoP <token>` with a proof that also carries the token's hash (`ath`), and refuses a bound
+  token sent as `Bearer`; `/introspect` answers `"token_type": "DPoP"` and the `cnf`. `dpop_jkt` on `/authorize`, or a
+  proof sent with a pushed request to `/par`, binds the code to a key. Require it per client (console: client >
+  Require DPoP-bound tokens; CLI: `idp oidc clients create --require-dpop`): its token requests without a proof get
+  `invalid_dpop_proof`. An API that accepts these tokens must check the proof itself (signature, `htm`, `htu`, `iat`,
+  `ath`, the key's thumbprint equal to `cnf.jkt`, each `jti` once) or ask `/introspect`; one that cannot must refuse
+  tokens with a `cnf` claim, as the Admin API does. Server nonces (`DPoP-Nonce`) are not used.
 - **API resources** (RFC 8707, console: Applications > API Resources; API: `/api-resources`): declare each API that
   accepts the realm's access tokens with its identifier (an absolute URI, usually its base URL, which cannot change)
   and its scopes (OIDC client scopes, one at least). A client asks for a token meant for it with `resource=<identifier>`

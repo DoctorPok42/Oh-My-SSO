@@ -232,40 +232,44 @@ func init() {
 	clientappDescRequirePar := clientappFields[29].Descriptor()
 	// clientapp.DefaultRequirePar holds the default value on creation for the require_par field.
 	clientapp.DefaultRequirePar = clientappDescRequirePar.Default.(bool)
+	// clientappDescDpopBoundAccessTokens is the schema descriptor for dpop_bound_access_tokens field.
+	clientappDescDpopBoundAccessTokens := clientappFields[30].Descriptor()
+	// clientapp.DefaultDpopBoundAccessTokens holds the default value on creation for the dpop_bound_access_tokens field.
+	clientapp.DefaultDpopBoundAccessTokens = clientappDescDpopBoundAccessTokens.Default.(bool)
 	// clientappDescWantAssertionSigned is the schema descriptor for want_assertion_signed field.
-	clientappDescWantAssertionSigned := clientappFields[37].Descriptor()
+	clientappDescWantAssertionSigned := clientappFields[38].Descriptor()
 	// clientapp.DefaultWantAssertionSigned holds the default value on creation for the want_assertion_signed field.
 	clientapp.DefaultWantAssertionSigned = clientappDescWantAssertionSigned.Default.(bool)
 	// clientappDescWantResponseSigned is the schema descriptor for want_response_signed field.
-	clientappDescWantResponseSigned := clientappFields[38].Descriptor()
+	clientappDescWantResponseSigned := clientappFields[39].Descriptor()
 	// clientapp.DefaultWantResponseSigned holds the default value on creation for the want_response_signed field.
 	clientapp.DefaultWantResponseSigned = clientappDescWantResponseSigned.Default.(bool)
 	// clientappDescIdpInitiatedSSO is the schema descriptor for idp_initiated_sso field.
-	clientappDescIdpInitiatedSSO := clientappFields[40].Descriptor()
+	clientappDescIdpInitiatedSSO := clientappFields[41].Descriptor()
 	// clientapp.DefaultIdpInitiatedSSO holds the default value on creation for the idp_initiated_sso field.
 	clientapp.DefaultIdpInitiatedSSO = clientappDescIdpInitiatedSSO.Default.(bool)
 	// clientappDescRequireConsent is the schema descriptor for require_consent field.
-	clientappDescRequireConsent := clientappFields[42].Descriptor()
+	clientappDescRequireConsent := clientappFields[43].Descriptor()
 	// clientapp.DefaultRequireConsent holds the default value on creation for the require_consent field.
 	clientapp.DefaultRequireConsent = clientappDescRequireConsent.Default.(bool)
 	// clientappDescMetadataAutoApply is the schema descriptor for metadata_auto_apply field.
-	clientappDescMetadataAutoApply := clientappFields[44].Descriptor()
+	clientappDescMetadataAutoApply := clientappFields[45].Descriptor()
 	// clientapp.DefaultMetadataAutoApply holds the default value on creation for the metadata_auto_apply field.
 	clientapp.DefaultMetadataAutoApply = clientappDescMetadataAutoApply.Default.(bool)
 	// clientappDescSubjectType is the schema descriptor for subject_type field.
-	clientappDescSubjectType := clientappFields[49].Descriptor()
+	clientappDescSubjectType := clientappFields[50].Descriptor()
 	// clientapp.DefaultSubjectType holds the default value on creation for the subject_type field.
 	clientapp.DefaultSubjectType = schema.ClientAppSubjectType(clientappDescSubjectType.Default.(string))
 	// clientappDescSessionIdleMinutes is the schema descriptor for session_idle_minutes field.
-	clientappDescSessionIdleMinutes := clientappFields[51].Descriptor()
+	clientappDescSessionIdleMinutes := clientappFields[52].Descriptor()
 	// clientapp.SessionIdleMinutesValidator is a validator for the "session_idle_minutes" field. It is called by the builders before save.
 	clientapp.SessionIdleMinutesValidator = clientappDescSessionIdleMinutes.Validators[0].(func(int) error)
 	// clientappDescSessionMaxMinutes is the schema descriptor for session_max_minutes field.
-	clientappDescSessionMaxMinutes := clientappFields[52].Descriptor()
+	clientappDescSessionMaxMinutes := clientappFields[53].Descriptor()
 	// clientapp.SessionMaxMinutesValidator is a validator for the "session_max_minutes" field. It is called by the builders before save.
 	clientapp.SessionMaxMinutesValidator = clientappDescSessionMaxMinutes.Validators[0].(func(int) error)
 	// clientappDescMfaPolicy is the schema descriptor for mfa_policy field.
-	clientappDescMfaPolicy := clientappFields[53].Descriptor()
+	clientappDescMfaPolicy := clientappFields[54].Descriptor()
 	// clientapp.DefaultMfaPolicy holds the default value on creation for the mfa_policy field.
 	clientapp.DefaultMfaPolicy = schema.ClientAppMFAPolicy(clientappDescMfaPolicy.Default.(string))
 	// clientappDescID is the schema descriptor for id field.

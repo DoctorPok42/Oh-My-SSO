@@ -41,4 +41,5 @@ type CreateTokenParams struct {
 	FamilyID      string
 	Subject       string
 	SubjectFormat string
+	DPoPJKT       string // RFC 9449, see domain.Token
 }

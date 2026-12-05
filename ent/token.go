@@ -49,6 +49,8 @@ type Token struct {
 	Subject string `json:"subject,omitempty"`
 	// SubjectFormat holds the value of the "subject_format" field.
 	SubjectFormat string `json:"subject_format,omitempty"`
+	// DpopJkt holds the value of the "dpop_jkt" field.
+	DpopJkt string `json:"dpop_jkt,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TokenQuery when eager-loading is set.
 	Edges        TokenEdges `json:"edges"`
@@ -97,7 +99,7 @@ func (*Token) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case token.FieldRevoked:
 			values[i] = new(sql.NullBool)
-		case token.FieldID, token.FieldSessionID, token.FieldClientRefID, token.FieldType, token.FieldJti, token.FieldTokenHash, token.FieldFamilyID, token.FieldSubject, token.FieldSubjectFormat:
+		case token.FieldID, token.FieldSessionID, token.FieldClientRefID, token.FieldType, token.FieldJti, token.FieldTokenHash, token.FieldFamilyID, token.FieldSubject, token.FieldSubjectFormat, token.FieldDpopJkt:
 			values[i] = new(sql.NullString)
 		case token.FieldIssuedAt, token.FieldExpiresAt, token.FieldUsedAt:
 			values[i] = new(sql.NullTime)
@@ -211,6 +213,12 @@ func (_m *Token) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SubjectFormat = value.String
 			}
+		case token.FieldDpopJkt:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field dpop_jkt", values[i])
+			} else if value.Valid {
+				_m.DpopJkt = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -299,6 +307,9 @@ func (_m *Token) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("subject_format=")
 	builder.WriteString(_m.SubjectFormat)
+	builder.WriteString(", ")
+	builder.WriteString("dpop_jkt=")
+	builder.WriteString(_m.DpopJkt)
 	builder.WriteByte(')')
 	return builder.String()
 }

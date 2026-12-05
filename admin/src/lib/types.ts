@@ -142,6 +142,8 @@ export type Client = ClientSummary & {
     require_pkce: boolean;
     /** Authorization requests only through /par (RFC 9126). */
     require_par: boolean;
+    /** Token requests only with a DPoP proof: tokens bound to the app's key (RFC 9449). */
+    dpop_bound_access_tokens: boolean;
     access_token_ttl: number;
     refresh_token_ttl: number;
     /** Seconds during which a used refresh token still works; 0: off. */
@@ -198,6 +200,7 @@ export type ClientBody = {
   jwks_uri?: string;
   require_pkce?: boolean;
   require_par?: boolean;
+  dpop_bound_access_tokens?: boolean;
   grant_types?: string[];
   service_role_ids?: string[];
   access_token_ttl?: number;

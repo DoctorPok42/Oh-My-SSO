@@ -372,6 +372,20 @@ func (_c *ClientAppCreate) SetNillableRequirePar(v *bool) *ClientAppCreate {
 	return _c
 }
 
+// SetDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field.
+func (_c *ClientAppCreate) SetDpopBoundAccessTokens(v bool) *ClientAppCreate {
+	_c.mutation.SetDpopBoundAccessTokens(v)
+	return _c
+}
+
+// SetNillableDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field if the given value is not nil.
+func (_c *ClientAppCreate) SetNillableDpopBoundAccessTokens(v *bool) *ClientAppCreate {
+	if v != nil {
+		_c.SetDpopBoundAccessTokens(*v)
+	}
+	return _c
+}
+
 // SetEntityID sets the "entity_id" field.
 func (_c *ClientAppCreate) SetEntityID(v string) *ClientAppCreate {
 	_c.mutation.SetEntityID(v)
@@ -919,6 +933,10 @@ func (_c *ClientAppCreate) defaults() {
 		v := clientapp.DefaultRequirePar
 		_c.mutation.SetRequirePar(v)
 	}
+	if _, ok := _c.mutation.DpopBoundAccessTokens(); !ok {
+		v := clientapp.DefaultDpopBoundAccessTokens
+		_c.mutation.SetDpopBoundAccessTokens(v)
+	}
 	if _, ok := _c.mutation.WantAssertionSigned(); !ok {
 		v := clientapp.DefaultWantAssertionSigned
 		_c.mutation.SetWantAssertionSigned(v)
@@ -1008,6 +1026,9 @@ func (_c *ClientAppCreate) check() error {
 	}
 	if _, ok := _c.mutation.RequirePar(); !ok {
 		return &ValidationError{Name: "require_par", err: errors.New(`ent: missing required field "ClientApp.require_par"`)}
+	}
+	if _, ok := _c.mutation.DpopBoundAccessTokens(); !ok {
+		return &ValidationError{Name: "dpop_bound_access_tokens", err: errors.New(`ent: missing required field "ClientApp.dpop_bound_access_tokens"`)}
 	}
 	if _, ok := _c.mutation.WantAssertionSigned(); !ok {
 		return &ValidationError{Name: "want_assertion_signed", err: errors.New(`ent: missing required field "ClientApp.want_assertion_signed"`)}
@@ -1194,6 +1215,10 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RequirePar(); ok {
 		_spec.SetField(clientapp.FieldRequirePar, field.TypeBool, value)
 		_node.RequirePar = value
+	}
+	if value, ok := _c.mutation.DpopBoundAccessTokens(); ok {
+		_spec.SetField(clientapp.FieldDpopBoundAccessTokens, field.TypeBool, value)
+		_node.DpopBoundAccessTokens = value
 	}
 	if value, ok := _c.mutation.EntityID(); ok {
 		_spec.SetField(clientapp.FieldEntityID, field.TypeString, value)

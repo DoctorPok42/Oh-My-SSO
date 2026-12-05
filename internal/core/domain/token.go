@@ -44,6 +44,10 @@ type Token struct {
 	// NameID), SubjectFormat its format. Session participants only.
 	Subject       string
 	SubjectFormat string
+
+	// DPoPJKT: the SHA-256 JWK thumbprint of the key the token is bound to
+	// (RFC 9449). Empty: a bearer token.
+	DPoPJKT string
 }
 
 // IsUsed reports whether a refresh token was already exchanged.

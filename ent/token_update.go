@@ -168,6 +168,9 @@ func (_u *TokenUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SubjectFormatCleared() {
 		_spec.ClearField(token.FieldSubjectFormat, field.TypeString)
 	}
+	if _u.mutation.DpopJktCleared() {
+		_spec.ClearField(token.FieldDpopJkt, field.TypeString)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{token.Label}
@@ -356,6 +359,9 @@ func (_u *TokenUpdateOne) sqlSave(ctx context.Context) (_node *Token, err error)
 	}
 	if _u.mutation.SubjectFormatCleared() {
 		_spec.ClearField(token.FieldSubjectFormat, field.TypeString)
+	}
+	if _u.mutation.DpopJktCleared() {
+		_spec.ClearField(token.FieldDpopJkt, field.TypeString)
 	}
 	_node = &Token{config: _u.config}
 	_spec.Assign = _node.assignValues

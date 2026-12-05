@@ -125,7 +125,7 @@ func (s *storage) ClientCredentialsTokenRequest(ctx context.Context, clientID st
 	if err != nil {
 		return nil, oidc.ErrInvalidClient()
 	}
-	tok, err := s.a.core.IssueServiceAccountToken(ctx, pc.App.ID, scopes, resourcesFrom(ctx))
+	tok, err := s.a.core.IssueServiceAccountToken(ctx, pc.App.ID, scopes, resourcesFrom(ctx), dpopKeyFrom(ctx))
 	if err != nil {
 		return nil, toTokenError(err)
 	}
@@ -170,6 +170,10 @@ func (s *storage) CreateAuthRequest(ctx context.Context, req *oidc.AuthRequest, 
 	if err != nil {
 		return nil, err
 	}
+	dpopJKT := dpopJKTParamFrom(ctx)
+	if dpopJKT != "" && !validJKT(dpopJKT) {
+		return nil, oidc.ErrInvalidRequest().WithDescription("dpop_jkt must be a JWK SHA-256 thumbprint (RFC 9449)")
+	}
 	resources, err := s.a.core.CheckResources(ctx, pc.App.RealmID, pc.Scopes, resourcesFrom(ctx))
 	if errors.Is(err, core.ErrInvalidTarget) {
 		return nil, errInvalidTarget()
@@ -188,6 +192,7 @@ func (s *storage) CreateAuthRequest(ctx context.Context, req *oidc.AuthRequest, 
 		Nonce:               req.Nonce,
 		Scopes:              grantedScopes(pc, req.Scopes),
 		Resources:           resources,
+		DPoPJKT:             dpopJKT,
 		ResponseType:        string(req.ResponseType),
 		ResponseMode:        string(req.ResponseMode),
 		CodeChallenge:       req.CodeChallenge,
@@ -334,7 +339,7 @@ func (s *storage) CreateAccessAndRefreshTokens(ctx context.Context, request op.T
 		}
 		return issued.Access.JTI, issued.RefreshToken, issued.Access.ExpiresAt, nil
 	case *refreshRequest:
-		issued, err := s.a.core.RotateRefreshToken(ctx, currentRefreshToken, req.clientRef, req.scopes, resourcesFrom(ctx))
+		issued, err := s.a.core.RotateRefreshToken(ctx, currentRefreshToken, req.clientRef, req.scopes, resourcesFrom(ctx), dpopKeyFrom(ctx))
 		if err != nil {
 			return "", "", time.Time{}, toTokenError(err)
 		}
@@ -348,6 +353,10 @@ func (s *storage) CreateAccessAndRefreshTokens(ctx context.Context, request op.T
 // issueForCode: the assertion is computed FIRST (RBAC, timeouts, MFA are
 // checked again), so no token is recorded for a user who is not allowed.
 func (s *storage) issueForCode(ctx context.Context, ar *authRequest, withRefresh bool) (*core.IssuedTokens, error) {
+	// RFC 9449, section 10: a code asked for with dpop_jkt needs a proof of that key.
+	if ar.DPoPJKT != "" && ar.DPoPJKT != dpopKeyFrom(ctx) {
+		return nil, errDPoPProof("the DPoP proof is not of the key the authorization request named (dpop_jkt)")
+	}
 	as, _, err := s.a.assertionFor(ctx, ar)
 	if err != nil {
 		return nil, err
@@ -368,6 +377,7 @@ func (s *storage) issueForCode(ctx context.Context, ar *authRequest, withRefresh
 		Resources:        ar.Resources,
 		Audience:         resourcesFrom(ctx), // RFC 8707, section 2.2: some of them
 		WithRefreshToken: withRefresh,
+		DPoPJKT:          dpopKeyFrom(ctx),
 	})
 	if err != nil {
 		return nil, toTokenError(err)
@@ -506,10 +516,12 @@ func (s *storage) SetUserinfoFromRequest(ctx context.Context, info *oidc.UserInf
 
 // GetPrivateClaimsFromRequest fills the access token (JWT) claims.
 func (s *storage) GetPrivateClaimsFromRequest(ctx context.Context, request op.TokenRequest, _ []string) (map[string]any, error) {
-	if _, ok := request.(*serviceAccountRequest); ok {
+	if sa, ok := request.(*serviceAccountRequest); ok {
 		// No user, so no user claim: the granted scopes only (RFC 9068,
 		// section 2.2.3); the library adds client_id.
-		return map[string]any{"scope": strings.Join(request.GetScopes(), " ")}, nil
+		claims := map[string]any{"scope": strings.Join(request.GetScopes(), " ")}
+		withCnf(claims, sa.token.DPoPJKT)
+		return claims, nil
 	}
 	as, pc, err := s.requestAssertion(ctx, request)
 	if err != nil {
@@ -519,12 +531,13 @@ func (s *storage) GetPrivateClaimsFromRequest(ctx context.Context, request op.To
 	// shortcut: the token response's "scope" still lists the grant's (the
 	// library reads it from the request); the JWT and /introspect are exact.
 	// Fix if a client relies on that field for a token meant for an API.
-	scopes := request.GetScopes()
+	scopes, jkt := request.GetScopes(), ""
 	if issued := issuedFor(request); issued != nil && issued.token != nil {
-		scopes = issued.token.Scopes
+		scopes, jkt = issued.token.Scopes, issued.token.DPoPJKT
 		issued.built = true // the ID token built next gets the client_id as audience
 	}
 	claims := buildClaims(ctx, as, pc, scopes, locAccessToken, s.a.logger)
+	withCnf(claims, jkt) // RFC 9449, section 6.1
 	// RFC 9068, section 2.2.3: the granted scopes, space separated.
 	claims["scope"] = strings.Join(scopes, " ")
 	claims["sid"] = as.SessionID
@@ -578,6 +591,11 @@ func (s *storage) SetUserinfoFromToken(ctx context.Context, info *oidc.UserInfo,
 	if err != nil {
 		return err
 	}
+	// A DPoP-bound token only with a proof of its key (dpopUserinfo), never
+	// as a bearer one; a bearer token never as a DPoP one.
+	if tok.DPoPJKT != dpopKeyFrom(ctx) {
+		return &oidc.Error{ErrorType: "invalid_token", Description: "the token's DPoP binding does not match the request"}
+	}
 	ReportClientAuthenticated(ctx, pc.App.ClientID) // a live token: not a guess, its hit is given back
 	info.Subject = as.Subject
 	for k, v := range buildClaims(ctx, as, pc, tok.Scopes, locUserinfo, s.a.logger) {
@@ -608,6 +626,7 @@ func (s *storage) SetIntrospectionFromToken(ctx context.Context, resp *oidc.Intr
 	resp.Issuer = s.a.issuer(realm.Name)
 	resp.JWTID = tok.JTI
 	resp.AuthenticationMethodsReferences = as.AuthMethods
+	introspectDPoP(resp, tok)
 	return nil
 }
 
@@ -640,6 +659,7 @@ func (s *storage) introspectServiceAccountToken(ctx context.Context, resp *oidc.
 	resp.Audience = tokenAudience(tok, pc.App.ClientID)
 	resp.Issuer = issuer
 	resp.JWTID = tok.JTI
+	introspectDPoP(resp, tok)
 	return nil
 }
 
@@ -773,6 +793,8 @@ func toTokenError(err error) error {
 		return oidc.ErrInvalidScope().WithParent(err)
 	case errors.Is(err, core.ErrInvalidTarget):
 		return errInvalidTarget().WithParent(err)
+	case errors.Is(err, core.ErrDPoPRequired):
+		return errDPoPProof("a DPoP proof is required: this client takes DPoP-bound tokens only, or the token is bound to a key").WithParent(err)
 	}
 	return oidc.ErrServerError().WithParent(err)
 }

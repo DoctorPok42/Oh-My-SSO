@@ -14,6 +14,7 @@ describe("client form <-> Admin API body", () => {
       token_endpoint_auth_method: "client_secret_basic",
       require_pkce: true,
       require_par: false,
+      dpop_bound_access_tokens: false,
       access_token_ttl: 900,
       refresh_token_ttl: 0,
       refresh_token_reuse_interval: 0,
@@ -65,6 +66,11 @@ describe("client form <-> Admin API body", () => {
   it("sends require_par, for a public client too", () => {
     const body = clientBody({ ...emptyDraft("oidc"), isPublic: true, requirePar: true }, "update");
     expect(body).toMatchObject({ require_par: true });
+  });
+
+  it("sends dpop_bound_access_tokens", () => {
+    const body = clientBody({ ...emptyDraft("oidc"), requireDpop: true }, "update");
+    expect(body).toMatchObject({ dpop_bound_access_tokens: true });
   });
 
   it("creates a SAML client with its certificate", () => {
@@ -145,6 +151,7 @@ describe("client form <-> Admin API body", () => {
         jwks_uri: "",
         require_pkce: true,
         require_par: true,
+        dpop_bound_access_tokens: true,
         access_token_ttl: 600,
         refresh_token_ttl: 86400,
         refresh_token_reuse_interval: 5,
@@ -168,6 +175,7 @@ describe("client form <-> Admin API body", () => {
       grantTypes: ["client_credentials"],
       serviceRoleIds: ["r2"],
       requirePar: true,
+      requireDpop: true,
     });
   });
 

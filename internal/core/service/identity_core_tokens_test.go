@@ -26,7 +26,7 @@ func (f *fakeTokenRepo) Create(_ context.Context, p repository.CreateTokenParams
 	t := &domain.Token{
 		ID: "tok-" + p.JTI, SessionID: p.SessionID, ClientRefID: p.ClientRefID, Type: p.Type,
 		JTI: p.JTI, ExpiresAt: p.ExpiresAt, Scopes: p.Scopes, Audience: p.Audience, TokenHash: p.TokenHash, FamilyID: p.FamilyID,
-		Subject: p.Subject, SubjectFormat: p.SubjectFormat,
+		Subject: p.Subject, SubjectFormat: p.SubjectFormat, DPoPJKT: p.DPoPJKT,
 		IssuedAt: time.Now(),
 	}
 	f.byJTI[p.JTI] = t
@@ -180,6 +180,62 @@ func TestIdentityCore_IssueTokens(t *testing.T) {
 	})
 }
 
+// DPoP (RFC 9449): the access token is bound to the proved key, a public
+// client's refresh token too; a client may take bound tokens only.
+func TestIdentityCore_DPoP(t *testing.T) {
+	ctx := context.Background()
+	const keyA, keyB = "jkt-a", "jkt-b"
+	issueDPoP := func(f *coreFixture, jkt string) (*core.IssuedTokens, error) {
+		return f.core.IssueTokens(ctx, core.TokenRequest{SessionID: f.aliceSession(t).Session.ID, ClientRef: clientOIDC,
+			Scopes: []string{"openid"}, WithRefreshToken: true, DPoPJKT: jkt})
+	}
+
+	t.Run("confidential client: bound access token, bearer refresh token", func(t *testing.T) {
+		f := newCoreFixture(t)
+		out, err := issueDPoP(f, keyA)
+		require.NoError(t, err)
+		require.Equal(t, keyA, out.Access.DPoPJKT)
+		require.Empty(t, out.Refresh.DPoPJKT, "its credentials already bind it")
+
+		next, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil, keyB)
+		require.NoError(t, err)
+		require.Equal(t, keyB, next.Access.DPoPJKT)
+	})
+
+	t.Run("public client: the refresh token needs the same key, and is kept otherwise", func(t *testing.T) {
+		f := newCoreFixture(t)
+		f.clients.byID[clientOIDC].ClientType = domain.ClientAppTypePublic
+		out, err := issueDPoP(f, keyA)
+		require.NoError(t, err)
+		require.Equal(t, keyA, out.Refresh.DPoPJKT)
+
+		for _, other := range []string{"", keyB} {
+			_, err = f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil, other)
+			require.ErrorIs(t, err, core.ErrDPoPRequired)
+		}
+		next, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil, keyA)
+		require.NoError(t, err, "not consumed by the refused attempts")
+		require.Equal(t, keyA, next.Access.DPoPJKT)
+		require.Equal(t, keyA, next.Refresh.DPoPJKT)
+	})
+
+	t.Run("a client that takes bound tokens only gets none without a proof", func(t *testing.T) {
+		f := newCoreFixture(t)
+		out, err := issueDPoP(f, "")
+		require.NoError(t, err)
+		require.Empty(t, out.Access.DPoPJKT)
+
+		f.clients.byID[clientOIDC].DPoPBoundAccessTokens = true
+		_, err = issueDPoP(f, "")
+		require.ErrorIs(t, err, core.ErrDPoPRequired)
+		_, err = f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil, "")
+		require.ErrorIs(t, err, core.ErrDPoPRequired)
+		next, err := f.core.RotateRefreshToken(ctx, out.RefreshToken, clientOIDC, nil, nil, keyA)
+		require.NoError(t, err)
+		require.Equal(t, keyA, next.Access.DPoPJKT)
+	})
+}
+
 // offline_access: the refresh token belongs to a session of its own, with
 // its own durations, that the browser session does not end.
 func TestIdentityCore_OfflineSession(t *testing.T) {
@@ -212,7 +268,7 @@ func TestIdentityCore_OfflineSession(t *testing.T) {
 		// The user signs out of the browser: the application keeps its access.
 		require.NoError(t, f.core.RevokeSession(ctx, browser.ID, domain.SessionRevokedUserLogout))
 		f.advance(20 * 24 * time.Hour)
-		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err)
 		require.Equal(t, first.Refresh.SessionID, next.Refresh.SessionID)
 		require.Equal(t, f.now.Add(idle), next.Refresh.ExpiresAt, "each refresh starts the idle period again")
@@ -223,7 +279,7 @@ func TestIdentityCore_OfflineSession(t *testing.T) {
 		f := newCoreFixture(t)
 		first := offline(f, f.aliceSession(t).Session.ID)
 		f.advance(idle + time.Minute)
-		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid)
 	})
 
@@ -234,12 +290,12 @@ func TestIdentityCore_OfflineSession(t *testing.T) {
 		for range 18 { // every 20 days, 360 days in all
 			f.advance(20 * 24 * time.Hour)
 			var err error
-			cur, err = f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil)
+			cur, err = f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil, "")
 			require.NoError(t, err)
 			require.False(t, cur.Refresh.ExpiresAt.After(start.Add(maxLife)), "never past the maximum")
 		}
 		f.advance(10 * 24 * time.Hour)
-		_, err := f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, cur.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid)
 	})
 
@@ -247,7 +303,7 @@ func TestIdentityCore_OfflineSession(t *testing.T) {
 		f := newCoreFixture(t)
 		first := offline(f, f.aliceSession(t).Session.ID)
 		require.NoError(t, f.sessionSvc.RevokeAllForUser(ctx, aliceID, domain.SessionRevokedPasswordReset))
-		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.Error(t, err)
 	})
 
@@ -267,7 +323,7 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		sess := f.aliceSession(t)
 		first := issue(t, f, sess.Session.ID, true)
 
-		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err)
 		require.NotEqual(t, first.RefreshToken, next.RefreshToken)
 		require.Equal(t, first.FamilyID, next.FamilyID)
@@ -275,11 +331,11 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		require.True(t, f.tokens.get(first.Refresh.JTI).IsUsed())
 		require.False(t, f.tokens.get(next.Refresh.JTI).IsUsed())
 
-		narrower, err := f.core.RotateRefreshToken(ctx, next.RefreshToken, clientOIDC, []string{"openid"}, nil)
+		narrower, err := f.core.RotateRefreshToken(ctx, next.RefreshToken, clientOIDC, []string{"openid"}, nil, "")
 		require.NoError(t, err)
 		require.Equal(t, []string{"openid"}, narrower.Access.Scopes, "a refresh can narrow the scopes")
 
-		_, err = f.core.RotateRefreshToken(ctx, narrower.RefreshToken, clientOIDC, []string{"openid", "email"}, nil)
+		_, err = f.core.RotateRefreshToken(ctx, narrower.RefreshToken, clientOIDC, []string{"openid", "email"}, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid, "...but never widen them")
 	})
 
@@ -287,16 +343,16 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		f := newCoreFixture(t)
 		sess := f.aliceSession(t)
 		first := issue(t, f, sess.Session.ID, true)
-		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		next, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err)
 
-		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenReused)
 
 		for _, jti := range []string{first.Access.JTI, first.Refresh.JTI, next.Access.JTI, next.Refresh.JTI} {
 			require.True(t, f.tokens.get(jti).Revoked, "token %s must be revoked", jti)
 		}
-		_, err = f.core.RotateRefreshToken(ctx, next.RefreshToken, clientOIDC, nil, nil)
+		_, err = f.core.RotateRefreshToken(ctx, next.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid, "the thief's (or the app's) newer token is dead too")
 		require.Contains(t, f.audit.actions(), "token.reuse_detected")
 
@@ -309,21 +365,21 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		f := newCoreFixture(t)
 		f.clients.byID[clientOIDC].RefreshTokenReuseInterval = 10
 		first := issue(t, f, f.aliceSession(t).Session.ID, true)
-		lost, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		lost, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err)
 
 		f.advance(5 * time.Second)
-		retry, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		retry, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err, "a retry after a lost response is not a replay")
 		require.Equal(t, first.FamilyID, retry.FamilyID)
 		require.NotContains(t, f.audit.actions(), "token.reuse_detected")
 		for _, tok := range []*core.IssuedTokens{lost, retry} {
-			_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+			_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil, "")
 			require.NoError(t, err, "both new tokens work")
 		}
 
 		f.advance(6 * time.Second) // 11 s after the first use
-		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenReused, "past the interval, it is a replay")
 		require.True(t, f.tokens.get(retry.Refresh.JTI).Revoked)
 		require.Contains(t, f.audit.actions(), "token.reuse_detected")
@@ -333,10 +389,10 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		f := newCoreFixture(t)
 		f.clients.byID[clientOIDC].RefreshTokenReuseInterval = 10
 		first := issue(t, f, f.aliceSession(t).Session.ID, true)
-		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err)
 		require.NoError(t, f.core.RevokeTokenFamily(ctx, first.FamilyID))
-		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid)
 	})
 
@@ -344,9 +400,9 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		f := newCoreFixture(t)
 		sess := f.aliceSession(t)
 		first := issue(t, f, sess.Session.ID, true)
-		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientLongTTL, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, first.RefreshToken, clientLongTTL, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid)
-		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil)
+		_, err = f.core.RotateRefreshToken(ctx, first.RefreshToken, clientOIDC, nil, nil, "")
 		require.NoError(t, err, "the rightful client can still use it")
 	})
 
@@ -371,13 +427,13 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		// the session alive for 27 minutes.
 		for i := 0; i < 3; i++ {
 			f.advance(9 * time.Minute)
-			next, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+			next, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil, "")
 			require.NoError(t, err, "refresh #%d", i+1)
 			tok = next
 		}
 		// Then the app stops refreshing: the session idles out, and so do its refresh tokens.
 		f.advance(11 * time.Minute)
-		_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrSessionInvalid)
 	})
 
@@ -386,7 +442,7 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 		sess := f.aliceSession(t)
 		tok := issue(t, f, sess.Session.ID, true)
 		require.NoError(t, f.core.RevokeSession(ctx, sess.Session.ID, domain.SessionRevokedUserLogout))
-		_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+		_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil, "")
 		require.ErrorIs(t, err, core.ErrTokenInvalid)
 	})
 
@@ -401,7 +457,7 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+				_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil, "")
 				switch {
 				case err == nil:
 					wins.Add(1)
@@ -438,7 +494,7 @@ func TestIdentityCore_RefreshTokenRotation(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil)
+				_, err := f.core.RotateRefreshToken(ctx, tok.RefreshToken, clientOIDC, nil, nil, "")
 				errs <- err
 			}()
 		}
