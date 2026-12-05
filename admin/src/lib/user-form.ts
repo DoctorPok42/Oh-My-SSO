@@ -23,7 +23,9 @@ export function profileOf(
 /** A profile value as the text of an input: objects become JSON, not "[object Object]". */
 export function attributeText(v: unknown): string {
   if (v == null) return "";
-  return typeof v === "object" ? JSON.stringify(v) : String(v);
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return JSON.stringify(v);
 }
 
 /**
