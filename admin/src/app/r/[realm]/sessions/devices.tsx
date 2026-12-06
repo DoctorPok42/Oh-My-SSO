@@ -13,7 +13,7 @@ import { CancelDeviceButton } from "./cancel-device-button";
 const LIMIT = 25;
 
 /** The devices (TV, command line) whose sign-in waits for its user to type the code. */
-export async function DeviceAuthorizationsTable({ realm, offset }: { realm: string; offset: number }) {
+export async function DeviceAuthorizationsTable({ realm, offset }: Readonly<{ realm: string; offset: number }>) {
   const base = `/r/${encodeURIComponent(realm)}/sessions`;
   const [me, list] = await Promise.all([
     getMe(),

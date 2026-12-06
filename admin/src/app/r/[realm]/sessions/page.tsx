@@ -64,7 +64,7 @@ export default async function SessionsPage({
 }
 
 /** Browser sessions, apps' offline sessions, devices waiting for their user (RFC 8628). */
-async function SessionTypeNav({ base, type }: { base: string; type?: "offline" | "device" }) {
+async function SessionTypeNav({ base, type }: Readonly<{ base: string; type?: "offline" | "device" }>) {
   const { t } = await getI18n();
   const tabs = [
     { type: undefined, label: t("sessions.type_browser", "Browsers") },

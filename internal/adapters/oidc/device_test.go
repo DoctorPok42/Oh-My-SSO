@@ -58,7 +58,7 @@ func (c *deviceCore) StartDeviceAuthorization(_ context.Context, r core.DeviceRe
 	return c.pending, nil
 }
 
-func (c *deviceCore) PendingDeviceAuthorization(_ context.Context, _ string, userCode string) (*domain.DeviceAuthorization, error) {
+func (c *deviceCore) PendingDeviceAuthorization(_ context.Context, _, userCode string) (*domain.DeviceAuthorization, error) {
 	if c.pending == nil || len(c.started) == 0 || userCode != c.started[0].UserCode {
 		return nil, core.ErrDeviceAuthorizationNotFound
 	}

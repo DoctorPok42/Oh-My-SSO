@@ -26,7 +26,7 @@
   <form method="post" class="stack" action="{{.Action}}">
     <div>
       <label class="label" for="user_code">{{t "device.field.code" "Code"}}</label>
-      <input class="input" id="user_code" name="user_code" value="{{.UserCode}}" required autofocus
+      <input class="input" id="user_code" name="user_code" value="{{.UserCode}}" required
         autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">
     </div>
     {{if .UserCode}}<p class="small">{{t "device.check" "Check that this code is the one your device shows."}}</p>{{end}}

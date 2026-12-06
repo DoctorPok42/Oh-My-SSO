@@ -94,7 +94,9 @@ func (s *IdentityCoreService) ApproveDeviceAuthorization(ctx context.Context, a 
 	if err != nil {
 		return fmt.Errorf("approve device authorization: %w", err)
 	}
-	s.auditDevice(ctx, d, audit.DeviceApproved, sess.UserID, a.IPAddress, a.UserAgent, domain.AuditLogSuccess, nil)
+	s.auditDevice(ctx, d, repository.CreateAuditLogParams{
+		Action: audit.DeviceApproved, UserID: sess.UserID, IPAddress: a.IPAddress, UserAgent: a.UserAgent, Status: domain.AuditLogSuccess,
+	})
 	return nil
 }
 
@@ -116,8 +118,10 @@ func (s *IdentityCoreService) DenyDeviceAuthorization(ctx context.Context, dn co
 	if err != nil {
 		return fmt.Errorf("deny device authorization: %w", err)
 	}
-	s.auditDevice(ctx, d, audit.DeviceDenied, userID, dn.IPAddress, dn.UserAgent, domain.AuditLogFailure,
-		map[string]interface{}{"reason": dn.Reason})
+	s.auditDevice(ctx, d, repository.CreateAuditLogParams{
+		Action: audit.DeviceDenied, UserID: userID, IPAddress: dn.IPAddress, UserAgent: dn.UserAgent, Status: domain.AuditLogFailure,
+		Details: map[string]interface{}{"reason": dn.Reason},
+	})
 	return nil
 }
 
@@ -161,10 +165,11 @@ func (s *IdentityCoreService) pendingDevice(ctx context.Context, id string) (*do
 	return d, nil
 }
 
-// auditDevice writes the entry of a decision. userID empty: nobody signed
-// in (a request denied before the sign-in). The decision stands if it fails.
-func (s *IdentityCoreService) auditDevice(ctx context.Context, d *domain.DeviceAuthorization, action, userID, ip, ua string,
-	status domain.AuditLogStatus, extra map[string]interface{}) {
+// auditDevice writes the entry of a decision: entry holds what the caller
+// knows (action, user, address, status, extra details); the request's own
+// fields are added. UserID empty: nobody signed in (a request denied before
+// the sign-in). The decision stands if the write fails.
+func (s *IdentityCoreService) auditDevice(ctx context.Context, d *domain.DeviceAuthorization, entry repository.CreateAuditLogParams) {
 	if s.audit == nil {
 		return
 	}
@@ -172,18 +177,15 @@ func (s *IdentityCoreService) auditDevice(ctx context.Context, d *domain.DeviceA
 	if c, err := s.clients.GetByID(ctx, d.ClientRefID); err == nil {
 		details["client"] = clientDisplayName(c)
 	}
-	for k, v := range extra {
+	for k, v := range entry.Details {
 		details[k] = v
 	}
-	entry := repository.CreateAuditLogParams{
-		RealmID: d.RealmID, UserID: userID, Action: action,
-		ResourceType: "DeviceAuthorization", ResourceID: d.ID, IPAddress: ip, UserAgent: ua,
-		Level: domain.AuditLogInfo, Status: status, Details: details,
-	}
-	if userID == "" {
+	entry.RealmID, entry.ResourceType, entry.ResourceID = d.RealmID, "DeviceAuthorization", d.ID
+	entry.Level, entry.Details = domain.AuditLogInfo, details
+	if entry.UserID == "" {
 		entry.ActorType = domain.AuditActorAnonymous
 	}
 	if _, err := s.audit.Create(ctx, entry); err != nil {
-		s.logger.ErrorContext(ctx, "device authorization: could not write the audit log", "action", action, "error", err)
+		s.logger.ErrorContext(ctx, "device authorization: could not write the audit log", "action", entry.Action, "error", err)
 	}
 }

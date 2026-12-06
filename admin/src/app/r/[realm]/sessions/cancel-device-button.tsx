@@ -4,7 +4,7 @@ import { ConfirmAction } from "@/components/console/confirm";
 import { useT } from "@/i18n/client";
 import { cancelDeviceAuthorization } from "./actions";
 
-export function CancelDeviceButton({ realm, id, client }: { realm: string; id: string; client: string }) {
+export function CancelDeviceButton({ realm, id, client }: Readonly<{ realm: string; id: string; client: string }>) {
   const { t } = useT();
   return (
     <ConfirmAction
