@@ -65,6 +65,7 @@ func (s *IdentityCoreService) resource(ctx context.Context, realmID, identifier 
 type tokenGrant struct {
 	scopes, resources      []string
 	accessScopes, audience []string
+	dpopJKT                string // binds the access token (and a public client's refresh token)
 }
 
 // newTokenGrant picks the access token's audience among the grant's

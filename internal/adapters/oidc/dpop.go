@@ -158,24 +158,9 @@ func (a *Adapter) verifyDPoPProof(r *http.Request, endpoint, accessToken string)
 	case len(proofs) > 1:
 		return "", errDPoPProof("one DPoP header at most")
 	}
-	jws, err := jose.ParseSignedCompact(proofs[0], dpopAlgs)
-	if err != nil || len(jws.Signatures) != 1 {
-		return "", errDPoPProof("the DPoP proof must be a compact JWS signed with an asymmetric algorithm")
-	}
-	header := jws.Signatures[0].Protected
-	if typ, _ := header.ExtraHeaders[jose.HeaderType].(string); typ != "dpop+jwt" {
-		return "", errDPoPProof("the DPoP proof must be of type dpop+jwt")
-	}
-	key := header.JSONWebKey
-	if key == nil || !key.IsPublic() || !key.Valid() {
-		return "", errDPoPProof("the DPoP proof must carry a public key in its jwk header")
-	}
-	if rsaKey, ok := key.Key.(*rsa.PublicKey); ok && rsaKey.N.BitLen() < minClientRSABits {
-		return "", errDPoPProof(fmt.Sprintf("the DPoP key must have %d bits at least", minClientRSABits))
-	}
-	payload, err := jws.Verify(key)
-	if err != nil {
-		return "", errDPoPProof("the DPoP proof signature is invalid")
+	key, payload, oe := openDPoPProof(proofs[0])
+	if oe != nil {
+		return "", oe
 	}
 	var claims struct {
 		JTI string  `json:"jti"`
@@ -214,6 +199,31 @@ func (a *Adapter) verifyDPoPProof(r *http.Request, endpoint, accessToken string)
 		return "", errDPoPProof("this DPoP proof was already used")
 	}
 	return jkt, nil
+}
+
+// openDPoPProof parses a proof, checks its type and public key, and its
+// signature by that key; it returns the key and the claims.
+func openDPoPProof(proof string) (*jose.JSONWebKey, []byte, *oidc.Error) {
+	jws, err := jose.ParseSignedCompact(proof, dpopAlgs)
+	if err != nil || len(jws.Signatures) != 1 {
+		return nil, nil, errDPoPProof("the DPoP proof must be a compact JWS signed with an asymmetric algorithm")
+	}
+	header := jws.Signatures[0].Protected
+	if typ, _ := header.ExtraHeaders[jose.HeaderType].(string); typ != "dpop+jwt" {
+		return nil, nil, errDPoPProof("the DPoP proof must be of type dpop+jwt")
+	}
+	key := header.JSONWebKey
+	if key == nil || !key.IsPublic() || !key.Valid() {
+		return nil, nil, errDPoPProof("the DPoP proof must carry a public key in its jwk header")
+	}
+	if rsaKey, ok := key.Key.(*rsa.PublicKey); ok && rsaKey.N.BitLen() < minClientRSABits {
+		return nil, nil, errDPoPProof(fmt.Sprintf("the DPoP key must have %d bits at least", minClientRSABits))
+	}
+	payload, err := jws.Verify(key)
+	if err != nil {
+		return nil, nil, errDPoPProof("the DPoP proof signature is invalid")
+	}
+	return key, payload, nil
 }
 
 // sameEndpoint compares htu with the endpoint's URL, without its query and
