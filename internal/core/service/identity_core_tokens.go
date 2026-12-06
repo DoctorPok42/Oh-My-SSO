@@ -123,10 +123,14 @@ func (s *IdentityCoreService) IssueTokens(ctx context.Context, req core.TokenReq
 	if err != nil {
 		return nil, err
 	}
+	if err := checkDPoPRequired(client, req.DPoPJKT); err != nil {
+		return nil, err
+	}
 	g, err := s.newTokenGrant(ctx, client.RealmID, req.Scopes, req.Resources, req.Audience)
 	if err != nil {
 		return nil, err
 	}
+	g.dpopJKT = req.DPoPJKT
 	// offline_access: the refresh token belongs to a session of its own, not
 	// to the browser session, so that it outlives the latter.
 	refreshSess := sess
@@ -145,7 +149,7 @@ func (s *IdentityCoreService) IssueTokens(ctx context.Context, req core.TokenReq
 	return issued, err
 }
 
-func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clientRef string, requested, resources []string) (*domain.Token, error) {
+func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clientRef string, requested, resources []string, dpopJKT string) (*domain.Token, error) {
 	client, err := s.clients.GetByID(ctx, clientRef)
 	if errors.Is(err, repository.ErrNotFound) {
 		return nil, core.ErrClientNotFound
@@ -161,6 +165,9 @@ func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clie
 	// is suspended for its service account too. Its tokens were revoked when
 	// the timeout started; no new one while it lasts.
 	if err := checkTimeout(ctx, s.timeouts, "", client.ID); err != nil {
+		return nil, err
+	}
+	if err := checkDPoPRequired(client, dpopJKT); err != nil {
 		return nil, err
 	}
 
@@ -192,6 +199,7 @@ func (s *IdentityCoreService) IssueServiceAccountToken(ctx context.Context, clie
 		Scopes:      scopes,
 		Audience:    audience,
 		Subject:     client.ClientID,
+		DPoPJKT:     dpopJKT,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("issue service account token: %w", err)
@@ -268,7 +276,7 @@ func (s *IdentityCoreService) InspectRefreshToken(ctx context.Context, rawToken 
 	return tok, nil
 }
 
-func (s *IdentityCoreService) RotateRefreshToken(ctx context.Context, rawToken, clientRef string, scopes, audience []string) (*core.IssuedTokens, error) {
+func (s *IdentityCoreService) RotateRefreshToken(ctx context.Context, rawToken, clientRef string, scopes, audience []string, dpopJKT string) (*core.IssuedTokens, error) {
 	old, err := s.InspectRefreshToken(ctx, rawToken)
 	if err != nil {
 		return nil, err
@@ -278,6 +286,10 @@ func (s *IdentityCoreService) RotateRefreshToken(ctx context.Context, rawToken, 
 		// consume it (the rightful owner may still use it).
 		return nil, core.ErrTokenInvalid
 	}
+	if old.DPoPJKT != "" && old.DPoPJKT != dpopJKT {
+		// Stolen without its key: refused, not consumed (RFC 9449, section 5).
+		return nil, core.ErrDPoPRequired
+	}
 	if scopes, err = narrowScopes(old.Scopes, scopes); err != nil {
 		return nil, err
 	}
@@ -286,11 +298,15 @@ func (s *IdentityCoreService) RotateRefreshToken(ctx context.Context, rawToken, 
 	if err != nil {
 		return nil, err
 	}
+	if err := checkDPoPRequired(client, dpopJKT); err != nil {
+		return nil, err
+	}
 	// Before the claim: a wrong "resource" must not consume the token.
 	g, err := s.newTokenGrant(ctx, client.RealmID, scopes, old.Audience, audience)
 	if err != nil {
 		return nil, err
 	}
+	g.dpopJKT = dpopJKT
 	if err := s.claimRefreshToken(ctx, old); err != nil {
 		return nil, err
 	}
@@ -434,8 +450,19 @@ func (s *IdentityCoreService) tokenContext(ctx context.Context, sessionID, clien
 	return sess, client, nil
 }
 
+// checkDPoPRequired: a client that takes DPoP-bound tokens only (RFC 9449,
+// section 5.2) gets none without a proof.
+func checkDPoPRequired(client *domain.ClientApp, dpopJKT string) error {
+	if client.DPoPBoundAccessTokens && dpopJKT == "" {
+		return core.ErrDPoPRequired
+	}
+	return nil
+}
+
 // issueTokens: the access token is tied to sess, the refresh token to
-// refreshSess (the same session, except for an offline grant).
+// refreshSess (the same session, except for an offline grant). g.dpopJKT
+// binds the access token, and a public client's refresh token: RFC 9449,
+// section 5 (a confidential client's is already bound by its credentials).
 func (s *IdentityCoreService) issueTokens(ctx context.Context, sess, refreshSess *domain.Session, client *domain.ClientApp,
 	g tokenGrant, familyID string, withRefresh bool) (*core.IssuedTokens, error) {
 	now := s.now()
@@ -449,6 +476,7 @@ func (s *IdentityCoreService) issueTokens(ctx context.Context, sess, refreshSess
 		Scopes:      g.accessScopes,
 		Audience:    g.audience,
 		FamilyID:    familyID,
+		DPoPJKT:     g.dpopJKT,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("issue tokens: access token: %w", err)
@@ -458,6 +486,10 @@ func (s *IdentityCoreService) issueTokens(ctx context.Context, sess, refreshSess
 		return out, nil
 	}
 
+	refreshJKT := ""
+	if client.ClientType == domain.ClientAppTypePublic {
+		refreshJKT = g.dpopJKT
+	}
 	// 2 x 130 random bits, base32. Only the hash is stored.
 	raw := rand.Text() + rand.Text()
 	refresh, err := s.tokens.Create(ctx, repository.CreateTokenParams{
@@ -470,6 +502,7 @@ func (s *IdentityCoreService) issueTokens(ctx context.Context, sess, refreshSess
 		Audience:    g.resources,
 		TokenHash:   HashSessionToken(raw),
 		FamilyID:    familyID,
+		DPoPJKT:     refreshJKT,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("issue tokens: refresh token: %w", err)

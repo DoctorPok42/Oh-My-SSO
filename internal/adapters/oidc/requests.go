@@ -64,6 +64,9 @@ type authRequest struct {
 	UILocales           []string  `json:"uil,omitempty"` // ui_locales, best first
 	BrowserHash         string    `json:"bh"`            // SHA-256 of the browser binding cookie
 	CreatedAt           time.Time `json:"cat"`
+	// DPoPJKT: the dpop_jkt of the request (RFC 9449, section 10); the code
+	// needs a proof of that key.
+	DPoPJKT string `json:"dpop,omitempty"`
 
 	// What the application asked of the login: a second factor (acr_values
 	// or an "acr" claim request, see requiresMFA), and claims in the

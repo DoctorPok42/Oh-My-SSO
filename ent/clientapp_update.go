@@ -508,6 +508,20 @@ func (_u *ClientAppUpdate) SetNillableRequirePar(v *bool) *ClientAppUpdate {
 	return _u
 }
 
+// SetDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field.
+func (_u *ClientAppUpdate) SetDpopBoundAccessTokens(v bool) *ClientAppUpdate {
+	_u.mutation.SetDpopBoundAccessTokens(v)
+	return _u
+}
+
+// SetNillableDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field if the given value is not nil.
+func (_u *ClientAppUpdate) SetNillableDpopBoundAccessTokens(v *bool) *ClientAppUpdate {
+	if v != nil {
+		_u.SetDpopBoundAccessTokens(*v)
+	}
+	return _u
+}
+
 // SetEntityID sets the "entity_id" field.
 func (_u *ClientAppUpdate) SetEntityID(v string) *ClientAppUpdate {
 	_u.mutation.SetEntityID(v)
@@ -1528,6 +1542,9 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.RequirePar(); ok {
 		_spec.SetField(clientapp.FieldRequirePar, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DpopBoundAccessTokens(); ok {
+		_spec.SetField(clientapp.FieldDpopBoundAccessTokens, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.EntityID(); ok {
 		_spec.SetField(clientapp.FieldEntityID, field.TypeString, value)
@@ -2637,6 +2654,20 @@ func (_u *ClientAppUpdateOne) SetNillableRequirePar(v *bool) *ClientAppUpdateOne
 	return _u
 }
 
+// SetDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field.
+func (_u *ClientAppUpdateOne) SetDpopBoundAccessTokens(v bool) *ClientAppUpdateOne {
+	_u.mutation.SetDpopBoundAccessTokens(v)
+	return _u
+}
+
+// SetNillableDpopBoundAccessTokens sets the "dpop_bound_access_tokens" field if the given value is not nil.
+func (_u *ClientAppUpdateOne) SetNillableDpopBoundAccessTokens(v *bool) *ClientAppUpdateOne {
+	if v != nil {
+		_u.SetDpopBoundAccessTokens(*v)
+	}
+	return _u
+}
+
 // SetEntityID sets the "entity_id" field.
 func (_u *ClientAppUpdateOne) SetEntityID(v string) *ClientAppUpdateOne {
 	_u.mutation.SetEntityID(v)
@@ -3687,6 +3718,9 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 	}
 	if value, ok := _u.mutation.RequirePar(); ok {
 		_spec.SetField(clientapp.FieldRequirePar, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DpopBoundAccessTokens(); ok {
+		_spec.SetField(clientapp.FieldDpopBoundAccessTokens, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.EntityID(); ok {
 		_spec.SetField(clientapp.FieldEntityID, field.TypeString, value)

@@ -190,6 +190,11 @@ func RequirePar(v bool) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldRequirePar, v))
 }
 
+// DpopBoundAccessTokens applies equality check predicate on the "dpop_bound_access_tokens" field. It's identical to DpopBoundAccessTokensEQ.
+func DpopBoundAccessTokens(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldDpopBoundAccessTokens, v))
+}
+
 // EntityID applies equality check predicate on the "entity_id" field. It's identical to EntityIDEQ.
 func EntityID(v string) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldEQ(FieldEntityID, v))
@@ -1806,6 +1811,16 @@ func RequireParEQ(v bool) predicate.ClientApp {
 // RequireParNEQ applies the NEQ predicate on the "require_par" field.
 func RequireParNEQ(v bool) predicate.ClientApp {
 	return predicate.ClientApp(sql.FieldNEQ(FieldRequirePar, v))
+}
+
+// DpopBoundAccessTokensEQ applies the EQ predicate on the "dpop_bound_access_tokens" field.
+func DpopBoundAccessTokensEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldEQ(FieldDpopBoundAccessTokens, v))
+}
+
+// DpopBoundAccessTokensNEQ applies the NEQ predicate on the "dpop_bound_access_tokens" field.
+func DpopBoundAccessTokensNEQ(v bool) predicate.ClientApp {
+	return predicate.ClientApp(sql.FieldNEQ(FieldDpopBoundAccessTokens, v))
 }
 
 // EntityIDEQ applies the EQ predicate on the "entity_id" field.

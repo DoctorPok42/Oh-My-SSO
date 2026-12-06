@@ -8,11 +8,16 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 ### Manual steps
 - The database gains a `require_par` column on `client_apps` and on `instance_settings`: the `migrate` image applies
   them.
+- The database gains a `dpop_bound_access_tokens` column on `client_apps` and a `dpop_jkt` column on `tokens`: the
+  `migrate` image applies them.
 
 ### Added
 - Pushed authorization requests (RFC 9126): a client posts its authorization request to `/oidc/par` and sends the
   browser to `/authorize` with the `request_uri` it gets, and PAR can be required per client or for a whole realm
   (console, CLI `--require-par`). The admin console signs in through PAR.
+- DPoP (RFC 9449): a client that sends a `DPoP` proof to `/token` gets tokens bound to its key (`cnf.jkt`, checked by
+  `/userinfo`, shown by `/introspect`), and a client can be made to require it (console, CLI `--require-dpop`). The
+  Admin API refuses DPoP-bound tokens, since it checks no proof.
 
 ## [1.1.0-rc.4] - 2026-12-04
 

@@ -171,6 +171,20 @@ func (_c *TokenCreate) SetNillableSubjectFormat(v *string) *TokenCreate {
 	return _c
 }
 
+// SetDpopJkt sets the "dpop_jkt" field.
+func (_c *TokenCreate) SetDpopJkt(v string) *TokenCreate {
+	_c.mutation.SetDpopJkt(v)
+	return _c
+}
+
+// SetNillableDpopJkt sets the "dpop_jkt" field if the given value is not nil.
+func (_c *TokenCreate) SetNillableDpopJkt(v *string) *TokenCreate {
+	if v != nil {
+		_c.SetDpopJkt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *TokenCreate) SetID(v string) *TokenCreate {
 	_c.mutation.SetID(v)
@@ -370,6 +384,10 @@ func (_c *TokenCreate) createSpec() (*Token, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SubjectFormat(); ok {
 		_spec.SetField(token.FieldSubjectFormat, field.TypeString, value)
 		_node.SubjectFormat = value
+	}
+	if value, ok := _c.mutation.DpopJkt(); ok {
+		_spec.SetField(token.FieldDpopJkt, field.TypeString, value)
+		_node.DpopJkt = value
 	}
 	if nodes := _c.mutation.SessionIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

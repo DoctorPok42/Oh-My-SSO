@@ -55,6 +55,9 @@ func (Token) Fields() []ent.Field {
 
 		field.String("subject").Optional().Immutable(),
 		field.String("subject_format").Optional().Immutable(),
+		// DPoPJKT: the SHA-256 thumbprint of the key the token is bound to
+		// (RFC 9449). Empty: a bearer token.
+		field.String("dpop_jkt").Optional().Immutable(),
 	}
 }
 

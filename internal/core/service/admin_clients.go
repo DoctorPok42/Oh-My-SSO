@@ -85,6 +85,8 @@ type ClientOIDCView struct {
 	// Seconds during which an exchanged refresh token still works (0: never).
 	RefreshTokenReuseInterval int `json:"refresh_token_reuse_interval"`
 	IDTokenTTL                int `json:"id_token_ttl"`
+	// DPoP-bound tokens only (RFC 9449, section 5.2).
+	DPoPBoundAccessTokens bool `json:"dpop_bound_access_tokens"`
 }
 
 type ClientSAMLView struct {
@@ -141,6 +143,7 @@ type ClientInput struct {
 	JWKSURI                   *string
 	RequirePKCE               *bool
 	RequirePAR                *bool
+	DPoPBoundAccessTokens     *bool
 	GrantTypes                *[]string
 	ServiceRoleIDs            *[]string
 	AccessTokenTTL            *int
@@ -253,7 +256,7 @@ func (s *AdminService) clientView(ctx context.Context, c *domain.ClientApp) (Cli
 			BackchannelLogoutURI: c.BackchannelLogoutURI, FrontchannelLogoutURI: c.FrontchannelLogoutURI,
 			StandardScopes: std, GrantTypes: orEmpty(c.AllowedGrantTypes),
 			TokenEndpointAuthMethod: c.TokenEndpointAuthMethod, JWKS: c.JWKS, JWKSURI: c.JWKSURI, RequirePKCE: c.RequirePKCE,
-			RequirePAR:     c.RequirePAR,
+			RequirePAR: c.RequirePAR, DPoPBoundAccessTokens: c.DPoPBoundAccessTokens,
 			AccessTokenTTL: c.AccessTokenTTL, RefreshTokenTTL: c.RefreshTokenTTL, IDTokenTTL: c.IDTokenTTL,
 			RefreshTokenReuseInterval: c.RefreshTokenReuseInterval,
 		}
@@ -541,6 +544,7 @@ func (s *AdminService) CreateClient(ctx context.Context, actor AdminActor, realm
 			DisablePKCE:             !boolOr(in.RequirePKCE, true),
 			RequireConsent:          boolOr(in.RequireConsent, false),
 			RequirePAR:              boolOr(in.RequirePAR, false),
+			DPoPBoundAccessTokens:   boolOr(in.DPoPBoundAccessTokens, false),
 			GrantedBy:               actor.By(),
 		})
 	case domain.ClientAppProtocolSAML2:
@@ -702,6 +706,7 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 		upd.JWKS, upd.JWKSURI = &norm.JWKS, &norm.JWKSURI
 		upd.RequirePKCE = &requirePKCE
 		upd.RequirePAR = in.RequirePAR
+		upd.DPoPBoundAccessTokens = in.DPoPBoundAccessTokens
 		for f, set := range map[string]bool{"redirect_uris": in.RedirectURIs != nil, "post_logout_redirect_uris": in.PostLogoutRedirectURIs != nil,
 			"web_origins":     in.WebOrigins != nil,
 			"standard_scopes": in.StandardScopes != nil, "token_endpoint_auth_method": in.TokenEndpointAuthMethod != nil, "require_pkce": in.RequirePKCE != nil,
@@ -710,7 +715,8 @@ func (s *AdminService) UpdateClient(ctx context.Context, actor AdminActor, realm
 			"refresh_token_reuse_interval": in.RefreshTokenReuseInterval != nil && *in.RefreshTokenReuseInterval != app.RefreshTokenReuseInterval,
 			"backchannel_logout_uri":       in.BackchannelLogoutURI != nil && norm.BackchannelLogoutURI != app.BackchannelLogoutURI,
 			"frontchannel_logout_uri":      in.FrontchannelLogoutURI != nil && norm.FrontchannelLogoutURI != app.FrontchannelLogoutURI,
-			"require_par":                  in.RequirePAR != nil && *in.RequirePAR != app.RequirePAR} {
+			"require_par":                  in.RequirePAR != nil && *in.RequirePAR != app.RequirePAR,
+			"dpop_bound_access_tokens":     in.DPoPBoundAccessTokens != nil && *in.DPoPBoundAccessTokens != app.DPoPBoundAccessTokens} {
 			if set {
 				changed = append(changed, f)
 			}

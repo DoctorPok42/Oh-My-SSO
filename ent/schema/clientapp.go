@@ -124,6 +124,9 @@ func (ClientApp) Fields() []ent.Field {
 		// /authorize only through a pushed authorization request (RFC 9126).
 		// The realm setting of the same name requires it of every client.
 		field.Bool("require_par").Default(false),
+		// Every token request must carry a DPoP proof (RFC 9449, section 5.2:
+		// dpop_bound_access_tokens): the client only gets sender-constrained tokens.
+		field.Bool("dpop_bound_access_tokens").Default(false),
 
 		field.String("entity_id").Optional(),
 		// acs_url is the default ACS; acs_endpoints the indexed ones an

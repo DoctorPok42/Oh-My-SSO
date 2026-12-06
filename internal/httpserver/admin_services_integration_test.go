@@ -508,6 +508,17 @@ func TestAdminService_Integration(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, up.OIDC.RequirePAR)
 
+		// dpop_bound_access_tokens: the same.
+		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{DPoPBoundAccessTokens: ptr(true)})
+		require.NoError(t, err)
+		require.True(t, up.OIDC.DPoPBoundAccessTokens)
+		updates, _, err = svc.SearchAudit(ctx, demo, repository.AuditSearch{Action: audit.ClientUpdated, Page: repository.Page{Limit: 1}})
+		require.NoError(t, err)
+		require.Contains(t, updates[0].Details["changed"], "dpop_bound_access_tokens")
+		up, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{DPoPBoundAccessTokens: ptr(false)})
+		require.NoError(t, err)
+		require.False(t, up.OIDC.DPoPBoundAccessTokens)
+
 		// Logout URIs: the front-channel one on the redirect URI's origin.
 		_, err = svc.UpdateClient(ctx, root, demo, oidcID, service.ClientInput{FrontchannelLogoutURI: ptr("https://elsewhere.example.test/fc")})
 		wantAdminError(t, err, service.AdminInvalid, "")

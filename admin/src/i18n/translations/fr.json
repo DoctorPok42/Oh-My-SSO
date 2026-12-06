@@ -418,6 +418,8 @@
   "clients.field.certificate_hint": "Le certificat du fournisseur de service, pour vérifier ses requêtes signées. D'autres pourront être ajoutés plus tard (rotation).",
   "clients.field.client_id": "Client ID",
   "clients.field.client_id_hint": "Laissez vide pour le déduire du nom.",
+  "clients.field.dpop": "Exiger des jetons liés par DPoP",
+  "clients.field.dpop_hint": "Chaque demande de jeton doit porter une preuve DPoP (RFC 9449) : les jetons ne marchent qu'avec la clé de l'application, un jeton volé est inutilisable.",
   "clients.field.entity_id": "Entity ID",
   "clients.field.entity_id_hint": "L'identifiant du fournisseur de service, dans ses métadonnées.",
   "clients.field.frontchannel_uri": "URI de déconnexion front-channel",

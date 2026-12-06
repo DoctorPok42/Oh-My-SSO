@@ -70,6 +70,7 @@ type discoveryDoc struct {
 	TokenAuthAlgs         []string `json:"token_endpoint_auth_signing_alg_values_supported"`
 	PAREndpoint           string   `json:"pushed_authorization_request_endpoint"`
 	RequirePAR            bool     `json:"require_pushed_authorization_requests"`
+	DPoPAlgs              []string `json:"dpop_signing_alg_values_supported"`
 }
 
 type oidcTestEnv struct {

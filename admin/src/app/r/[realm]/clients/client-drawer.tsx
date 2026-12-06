@@ -754,6 +754,17 @@ function OidcFields({
         onCheckedChange={(v) => set("requirePar", v === true)}
       />
 
+      <CheckboxField
+        id="c-dpop"
+        label={t("clients.field.dpop", "Require DPoP-bound tokens")}
+        hint={t(
+          "clients.field.dpop_hint",
+          "Every token request must carry a DPoP proof (RFC 9449): the tokens only work with the application's key, a stolen one is useless.",
+        )}
+        checked={draft.requireDpop}
+        onCheckedChange={(v) => set("requireDpop", v === true)}
+      />
+
       {!draft.isPublic && draft.authMethod === "private_key_jwt" && (
         <>
           <Field

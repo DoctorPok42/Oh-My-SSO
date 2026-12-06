@@ -42,6 +42,8 @@ const (
 	FieldSubject = "subject"
 	// FieldSubjectFormat holds the string denoting the subject_format field in the database.
 	FieldSubjectFormat = "subject_format"
+	// FieldDpopJkt holds the string denoting the dpop_jkt field in the database.
+	FieldDpopJkt = "dpop_jkt"
 	// EdgeSession holds the string denoting the session edge name in mutations.
 	EdgeSession = "session"
 	// EdgeClientApp holds the string denoting the client_app edge name in mutations.
@@ -81,6 +83,7 @@ var Columns = []string{
 	FieldUsedAt,
 	FieldSubject,
 	FieldSubjectFormat,
+	FieldDpopJkt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -174,6 +177,11 @@ func BySubject(opts ...sql.OrderTermOption) OrderOption {
 // BySubjectFormat orders the results by the subject_format field.
 func BySubjectFormat(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubjectFormat, opts...).ToFunc()
+}
+
+// ByDpopJkt orders the results by the dpop_jkt field.
+func ByDpopJkt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDpopJkt, opts...).ToFunc()
 }
 
 // BySessionField orders the results by session field.

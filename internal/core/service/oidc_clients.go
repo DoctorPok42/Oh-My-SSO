@@ -86,6 +86,8 @@ type OIDCClientInput struct {
 	RequireConsent bool
 	// RequirePAR: /authorize only through a pushed authorization request.
 	RequirePAR bool
+	// DPoPBoundAccessTokens: token requests only with a DPoP proof (RFC 9449).
+	DPoPBoundAccessTokens bool
 }
 
 // OIDCClientService creates and maintains OIDC clients.
@@ -172,6 +174,7 @@ func (s *OIDCClientService) Create(ctx context.Context, in OIDCClientInput) (*do
 		RequirePKCE:             &requirePKCE,
 		RequireConsent:          &in.RequireConsent,
 		RequirePAR:              &in.RequirePAR,
+		DPoPBoundAccessTokens:   &in.DPoPBoundAccessTokens,
 	}
 	if hash != "" {
 		upd.ClientSecretHash = &hash

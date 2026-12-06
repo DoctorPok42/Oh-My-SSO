@@ -111,6 +111,7 @@ func TestTokenVerifier(t *testing.T) {
 		"not yet valid":                  sign(t, rsaKey, jose.RS256, testKid, with("nbf", now.Add(10*time.Minute).Unix())),
 		"no sid":                         sign(t, rsaKey, jose.RS256, testKid, with("sid", nil)),
 		"no jti":                         sign(t, rsaKey, jose.RS256, testKid, with("jti", nil)),
+		"DPoP-bound (no proof checked)":  sign(t, rsaKey, jose.RS256, testKid, with("cnf", map[string]string{"jkt": "x"})),
 		"RS384 not accepted":             sign(t, rsaKey, jose.RS384, testKid, good()),
 		"EC key, RSA header (confusion)": sign(t, rsaKey, jose.RS256, "kid-ec", good()),
 		"garbage":                        "not.a.jwt",

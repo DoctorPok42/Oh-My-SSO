@@ -49,6 +49,9 @@ func (r *entTokenRepository) Create(ctx context.Context, p repository.CreateToke
 	if p.SubjectFormat != "" {
 		builder = builder.SetSubjectFormat(p.SubjectFormat)
 	}
+	if p.DPoPJKT != "" {
+		builder = builder.SetDpopJkt(p.DPoPJKT)
+	}
 	e, err := builder.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -186,6 +189,7 @@ func toDomainToken(e *ent.Token) *domain.Token {
 
 		Subject:       e.Subject,
 		SubjectFormat: e.SubjectFormat,
+		DPoPJKT:       e.DpopJkt,
 	}
 	if e.UsedAt != nil {
 		t.UsedAt = *e.UsedAt

@@ -94,6 +94,13 @@ func (a *Adapter) pushedParams(r *http.Request) (url.Values, error) {
 		}
 	}
 	params.Set("client_id", pc.App.ClientID)
+	// RFC 9449, section 10.1: a DPoP proof at /par binds the code to its key.
+	if jkt := dpopKeyFrom(ctx); jkt != "" {
+		if params.Has("dpop_jkt") && params.Get("dpop_jkt") != jkt {
+			return nil, errDPoPProof("dpop_jkt is not the key of the DPoP proof")
+		}
+		params.Set("dpop_jkt", jkt)
+	}
 
 	req := new(oidc.AuthRequest)
 	if err := a.provider.Decoder().Decode(req, params); err != nil {
