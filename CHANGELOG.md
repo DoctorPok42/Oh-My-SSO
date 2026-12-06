@@ -5,6 +5,8 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+## [1.1.0-rc.5] - 2026-12-06
+
 ### Manual steps
 - The database gains a `require_par` column on `client_apps` and on `instance_settings`: the `migrate` image applies
   them.
