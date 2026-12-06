@@ -65,6 +65,8 @@ const (
 	EdgeUserImportJobs = "user_import_jobs"
 	// EdgeBulkJobs holds the string denoting the bulk_jobs edge name in mutations.
 	EdgeBulkJobs = "bulk_jobs"
+	// EdgeDeviceAuthorizations holds the string denoting the device_authorizations edge name in mutations.
+	EdgeDeviceAuthorizations = "device_authorizations"
 	// Table holds the table name of the realm in the database.
 	Table = "realms"
 	// UsersTable is the table that holds the users relation/edge.
@@ -193,6 +195,13 @@ const (
 	BulkJobsInverseTable = "bulk_jobs"
 	// BulkJobsColumn is the table column denoting the bulk_jobs relation/edge.
 	BulkJobsColumn = "realm_id"
+	// DeviceAuthorizationsTable is the table that holds the device_authorizations relation/edge.
+	DeviceAuthorizationsTable = "device_authorizations"
+	// DeviceAuthorizationsInverseTable is the table name for the DeviceAuthorization entity.
+	// It exists in this package in order to avoid circular dependency with the "deviceauthorization" package.
+	DeviceAuthorizationsInverseTable = "device_authorizations"
+	// DeviceAuthorizationsColumn is the table column denoting the device_authorizations relation/edge.
+	DeviceAuthorizationsColumn = "realm_id"
 )
 
 // Columns holds all SQL columns for realm fields.
@@ -523,6 +532,20 @@ func ByBulkJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newBulkJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByDeviceAuthorizationsCount orders the results by device_authorizations count.
+func ByDeviceAuthorizationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeviceAuthorizationsStep(), opts...)
+	}
+}
+
+// ByDeviceAuthorizations orders the results by device_authorizations terms.
+func ByDeviceAuthorizations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeviceAuthorizationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUsersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -647,5 +670,12 @@ func newBulkJobsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(BulkJobsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, BulkJobsTable, BulkJobsColumn),
+	)
+}
+func newDeviceAuthorizationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeviceAuthorizationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeviceAuthorizationsTable, DeviceAuthorizationsColumn),
 	)
 }

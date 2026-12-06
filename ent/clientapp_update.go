@@ -18,6 +18,7 @@ import (
 	"sso.internal/sso/ent/clientscope"
 	"sso.internal/sso/ent/clientscopemapping"
 	"sso.internal/sso/ent/consent"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/group"
 	"sso.internal/sso/ent/predicate"
 	"sso.internal/sso/ent/role"
@@ -1070,6 +1071,21 @@ func (_u *ClientAppUpdate) AddConsents(v ...*Consent) *ClientAppUpdate {
 	return _u.AddConsentIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_u *ClientAppUpdate) AddDeviceAuthorizationIDs(ids ...string) *ClientAppUpdate {
+	_u.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *ClientAppUpdate) AddDeviceAuthorizations(v ...*DeviceAuthorization) *ClientAppUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceAuthorizationIDs(ids...)
+}
+
 // AddClientRoleIDs adds the "client_roles" edge to the ClientRole entity by IDs.
 func (_u *ClientAppUpdate) AddClientRoleIDs(ids ...string) *ClientAppUpdate {
 	_u.mutation.AddClientRoleIDs(ids...)
@@ -1244,6 +1260,27 @@ func (_u *ClientAppUpdate) RemoveConsents(v ...*Consent) *ClientAppUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveConsentIDs(ids...)
+}
+
+// ClearDeviceAuthorizations clears all "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *ClientAppUpdate) ClearDeviceAuthorizations() *ClientAppUpdate {
+	_u.mutation.ClearDeviceAuthorizations()
+	return _u
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to DeviceAuthorization entities by IDs.
+func (_u *ClientAppUpdate) RemoveDeviceAuthorizationIDs(ids ...string) *ClientAppUpdate {
+	_u.mutation.RemoveDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceAuthorizations removes "device_authorizations" edges to DeviceAuthorization entities.
+func (_u *ClientAppUpdate) RemoveDeviceAuthorizations(v ...*DeviceAuthorization) *ClientAppUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceAuthorizationIDs(ids...)
 }
 
 // ClearClientRoles clears all "client_roles" edges to the ClientRole entity.
@@ -2022,6 +2059,51 @@ func (_u *ClientAppUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(consent.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceAuthorizationsIDs(); len(nodes) > 0 && !_u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {
@@ -3216,6 +3298,21 @@ func (_u *ClientAppUpdateOne) AddConsents(v ...*Consent) *ClientAppUpdateOne {
 	return _u.AddConsentIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_u *ClientAppUpdateOne) AddDeviceAuthorizationIDs(ids ...string) *ClientAppUpdateOne {
+	_u.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *ClientAppUpdateOne) AddDeviceAuthorizations(v ...*DeviceAuthorization) *ClientAppUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceAuthorizationIDs(ids...)
+}
+
 // AddClientRoleIDs adds the "client_roles" edge to the ClientRole entity by IDs.
 func (_u *ClientAppUpdateOne) AddClientRoleIDs(ids ...string) *ClientAppUpdateOne {
 	_u.mutation.AddClientRoleIDs(ids...)
@@ -3390,6 +3487,27 @@ func (_u *ClientAppUpdateOne) RemoveConsents(v ...*Consent) *ClientAppUpdateOne 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveConsentIDs(ids...)
+}
+
+// ClearDeviceAuthorizations clears all "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *ClientAppUpdateOne) ClearDeviceAuthorizations() *ClientAppUpdateOne {
+	_u.mutation.ClearDeviceAuthorizations()
+	return _u
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to DeviceAuthorization entities by IDs.
+func (_u *ClientAppUpdateOne) RemoveDeviceAuthorizationIDs(ids ...string) *ClientAppUpdateOne {
+	_u.mutation.RemoveDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceAuthorizations removes "device_authorizations" edges to DeviceAuthorization entities.
+func (_u *ClientAppUpdateOne) RemoveDeviceAuthorizations(v ...*DeviceAuthorization) *ClientAppUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceAuthorizationIDs(ids...)
 }
 
 // ClearClientRoles clears all "client_roles" edges to the ClientRole entity.
@@ -4198,6 +4316,51 @@ func (_u *ClientAppUpdateOne) sqlSave(ctx context.Context) (_node *ClientApp, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(consent.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceAuthorizationsIDs(); len(nodes) > 0 && !_u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

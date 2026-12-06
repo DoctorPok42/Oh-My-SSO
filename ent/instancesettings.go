@@ -60,6 +60,10 @@ type InstanceSettings struct {
 	MfaRequiredGlobally bool `json:"mfa_required_globally,omitempty"`
 	// RequirePar holds the value of the "require_par" field.
 	RequirePar bool `json:"require_par,omitempty"`
+	// DeviceCodeLifetimeSeconds holds the value of the "device_code_lifetime_seconds" field.
+	DeviceCodeLifetimeSeconds int `json:"device_code_lifetime_seconds,omitempty"`
+	// DevicePollIntervalSeconds holds the value of the "device_poll_interval_seconds" field.
+	DevicePollIntervalSeconds int `json:"device_poll_interval_seconds,omitempty"`
 	// NotificationEmailEnabled holds the value of the "notification_email_enabled" field.
 	NotificationEmailEnabled bool `json:"notification_email_enabled,omitempty"`
 	// KeyRotationGraceHours holds the value of the "key_rotation_grace_hours" field.
@@ -137,7 +141,7 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldRequirePar, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
 			values[i] = new(sql.NullBool)
-		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
+		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldDeviceCodeLifetimeSeconds, instancesettings.FieldDevicePollIntervalSeconds, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
 		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldUpdatedBy:
 			values[i] = new(sql.NullString)
@@ -285,6 +289,18 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field require_par", values[i])
 			} else if value.Valid {
 				_m.RequirePar = value.Bool
+			}
+		case instancesettings.FieldDeviceCodeLifetimeSeconds:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field device_code_lifetime_seconds", values[i])
+			} else if value.Valid {
+				_m.DeviceCodeLifetimeSeconds = int(value.Int64)
+			}
+		case instancesettings.FieldDevicePollIntervalSeconds:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field device_poll_interval_seconds", values[i])
+			} else if value.Valid {
+				_m.DevicePollIntervalSeconds = int(value.Int64)
 			}
 		case instancesettings.FieldNotificationEmailEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -513,6 +529,12 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("require_par=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RequirePar))
+	builder.WriteString(", ")
+	builder.WriteString("device_code_lifetime_seconds=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DeviceCodeLifetimeSeconds))
+	builder.WriteString(", ")
+	builder.WriteString("device_poll_interval_seconds=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DevicePollIntervalSeconds))
 	builder.WriteString(", ")
 	builder.WriteString("notification_email_enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.NotificationEmailEnabled))

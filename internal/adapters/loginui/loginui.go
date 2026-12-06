@@ -245,6 +245,20 @@ type Consent struct {
 	RequestID      string
 	Token          string // one-time anti-CSRF token, checked by the adapter
 	Assets         string
+
+	// Device: the approval of a device's sign-in (RFC 8628), once, not
+	// remembered. The page warns that it must be the user's own device.
+	Device bool
+}
+
+// Device is the page where the user types the code a device shows
+// (RFC 8628): a TV, a command line.
+type Device struct {
+	RealmDisplay string
+	Action       string // the form's action: "/r/<realm>/oidc/device"
+	UserCode     string // typed, or from the verification_uri_complete link
+	Error        bool   // the code is wrong, expired or already used
+	Assets       string
 }
 
 // ConsentLine is one item of the consent page.
@@ -398,6 +412,12 @@ func (p *Pages) RenderVerifyEmail(w http.ResponseWriter, r *http.Request, data V
 // on this server.
 func (p *Pages) RenderConsent(w http.ResponseWriter, r *http.Request, data Consent) {
 	p.render(w, r, http.StatusOK, "consent.html", redirectCSP, data)
+}
+
+// RenderDevice writes the page of a device's code. The form posts to this
+// server, which redirects to the sign-in page, on this server too.
+func (p *Pages) RenderDevice(w http.ResponseWriter, r *http.Request, status int, data Device) {
+	p.render(w, r, status, "device.html", PageCSP, data)
 }
 
 // RenderLogoutConfirm writes the sign-out confirmation page. After the

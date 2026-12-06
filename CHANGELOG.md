@@ -5,6 +5,16 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains a `device_authorizations` table and two columns on `instance_settings`
+  (`device_code_lifetime_seconds`, `device_poll_interval_seconds`): the `migrate` image applies them.
+
+### Added
+- Device authorization grant (RFC 8628): a CLI, a TV or a connected object gets a code from
+  `/oidc/device_authorization`, the user types it at `/r/<realm>/oidc/device`, signs in and approves on an always-shown
+  consent page, and the device gets its tokens from `/token`. The grant is allowed per client, the code lifetime and
+  poll interval are set per realm, pending requests are listed and cancelled in Sessions, and each decision is audited.
+
 ## [1.1.0-rc.5] - 2026-12-06
 
 ### Manual steps

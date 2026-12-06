@@ -9,6 +9,11 @@ export async function revokeSession(realm: string, id: string) {
   return act(() => api<void>(apiPath(["realms", realm, "sessions", id]), { method: "DELETE" }));
 }
 
+/** Cancels a device's pending sign-in: the device is told it was denied. */
+export async function cancelDeviceAuthorization(realm: string, id: string) {
+  return act(() => api<void>(apiPath(["realms", realm, "device-authorizations", id]), { method: "DELETE" }));
+}
+
 export async function bulkSessions(realm: string, body: BulkBody) {
   return act(() =>
     api<BulkJob>(apiPath(["realms", realm, "sessions", "bulk"]), {

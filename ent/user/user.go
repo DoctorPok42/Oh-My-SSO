@@ -85,6 +85,8 @@ const (
 	EdgeEmailVerificationTokens = "email_verification_tokens"
 	// EdgeDataExports holds the string denoting the data_exports edge name in mutations.
 	EdgeDataExports = "data_exports"
+	// EdgeDeviceAuthorizations holds the string denoting the device_authorizations edge name in mutations.
+	EdgeDeviceAuthorizations = "device_authorizations"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// RealmTable is the table that holds the realm relation/edge.
@@ -181,6 +183,13 @@ const (
 	DataExportsInverseTable = "data_exports"
 	// DataExportsColumn is the table column denoting the data_exports relation/edge.
 	DataExportsColumn = "user_id"
+	// DeviceAuthorizationsTable is the table that holds the device_authorizations relation/edge.
+	DeviceAuthorizationsTable = "device_authorizations"
+	// DeviceAuthorizationsInverseTable is the table name for the DeviceAuthorization entity.
+	// It exists in this package in order to avoid circular dependency with the "deviceauthorization" package.
+	DeviceAuthorizationsInverseTable = "device_authorizations"
+	// DeviceAuthorizationsColumn is the table column denoting the device_authorizations relation/edge.
+	DeviceAuthorizationsColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -548,6 +557,20 @@ func ByDataExports(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDataExportsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByDeviceAuthorizationsCount orders the results by device_authorizations count.
+func ByDeviceAuthorizationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeviceAuthorizationsStep(), opts...)
+	}
+}
+
+// ByDeviceAuthorizations orders the results by device_authorizations terms.
+func ByDeviceAuthorizations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeviceAuthorizationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRealmStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -644,5 +667,12 @@ func newDataExportsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DataExportsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, DataExportsTable, DataExportsColumn),
+	)
+}
+func newDeviceAuthorizationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeviceAuthorizationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeviceAuthorizationsTable, DeviceAuthorizationsColumn),
 	)
 }

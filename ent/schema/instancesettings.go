@@ -67,6 +67,10 @@ func (InstanceSettings) Fields() []ent.Field {
 		// Every OIDC client of the realm must push its authorization requests
 		// (RFC 9126), whatever its own require_par.
 		field.Bool("require_par").Default(false),
+		// Device authorization grant (RFC 8628): how long a user code
+		// works, and how often a device may poll /token.
+		field.Int("device_code_lifetime_seconds").Default(600),
+		field.Int("device_poll_interval_seconds").Default(5),
 		field.Bool("notification_email_enabled").Default(false),
 		// Grace period of a rotated signing key: how long the old public key
 		// stays in the JWKS so tokens it signed can still be verified. Must

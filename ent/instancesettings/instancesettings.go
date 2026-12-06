@@ -55,6 +55,10 @@ const (
 	FieldMfaRequiredGlobally = "mfa_required_globally"
 	// FieldRequirePar holds the string denoting the require_par field in the database.
 	FieldRequirePar = "require_par"
+	// FieldDeviceCodeLifetimeSeconds holds the string denoting the device_code_lifetime_seconds field in the database.
+	FieldDeviceCodeLifetimeSeconds = "device_code_lifetime_seconds"
+	// FieldDevicePollIntervalSeconds holds the string denoting the device_poll_interval_seconds field in the database.
+	FieldDevicePollIntervalSeconds = "device_poll_interval_seconds"
 	// FieldNotificationEmailEnabled holds the string denoting the notification_email_enabled field in the database.
 	FieldNotificationEmailEnabled = "notification_email_enabled"
 	// FieldKeyRotationGraceHours holds the string denoting the key_rotation_grace_hours field in the database.
@@ -133,6 +137,8 @@ var Columns = []string{
 	FieldIPAllowlist,
 	FieldMfaRequiredGlobally,
 	FieldRequirePar,
+	FieldDeviceCodeLifetimeSeconds,
+	FieldDevicePollIntervalSeconds,
 	FieldNotificationEmailEnabled,
 	FieldKeyRotationGraceHours,
 	FieldKeyRotationIntervalDays,
@@ -205,6 +211,10 @@ var (
 	DefaultMfaRequiredGlobally bool
 	// DefaultRequirePar holds the default value on creation for the "require_par" field.
 	DefaultRequirePar bool
+	// DefaultDeviceCodeLifetimeSeconds holds the default value on creation for the "device_code_lifetime_seconds" field.
+	DefaultDeviceCodeLifetimeSeconds int
+	// DefaultDevicePollIntervalSeconds holds the default value on creation for the "device_poll_interval_seconds" field.
+	DefaultDevicePollIntervalSeconds int
 	// DefaultNotificationEmailEnabled holds the default value on creation for the "notification_email_enabled" field.
 	DefaultNotificationEmailEnabled bool
 	// DefaultKeyRotationGraceHours holds the default value on creation for the "key_rotation_grace_hours" field.
@@ -352,6 +362,16 @@ func ByMfaRequiredGlobally(opts ...sql.OrderTermOption) OrderOption {
 // ByRequirePar orders the results by the require_par field.
 func ByRequirePar(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequirePar, opts...).ToFunc()
+}
+
+// ByDeviceCodeLifetimeSeconds orders the results by the device_code_lifetime_seconds field.
+func ByDeviceCodeLifetimeSeconds(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDeviceCodeLifetimeSeconds, opts...).ToFunc()
+}
+
+// ByDevicePollIntervalSeconds orders the results by the device_poll_interval_seconds field.
+func ByDevicePollIntervalSeconds(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDevicePollIntervalSeconds, opts...).ToFunc()
 }
 
 // ByNotificationEmailEnabled orders the results by the notification_email_enabled field.

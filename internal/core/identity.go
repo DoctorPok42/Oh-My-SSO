@@ -56,6 +56,14 @@ var (
 
 	ErrConsentNotConfigured = errors.New("core: user consent required but not configured")
 
+	// ErrDeviceAuthorizationNotFound: no device authorization request for
+	// this code, or not one that can still be used (expired, decided,
+	// another client's, already exchanged for tokens).
+	ErrDeviceAuthorizationNotFound = errors.New("core: device authorization not found")
+	// ErrDeviceUserCodeTaken: the user code drawn is already used in the
+	// realm: draw another one.
+	ErrDeviceUserCodeTaken = errors.New("core: device user code already taken")
+
 	// ErrAccountDeletionScheduled: the user asked for their account to be
 	// deleted. Until it is, or until they cancel from the account console,
 	// applications get nothing for it (no assertion, no token).
@@ -421,6 +429,41 @@ type ConsentDenial struct {
 	UserAgent string
 }
 
+// DeviceRequest is a device authorization request (RFC 8628) to record.
+// The codes are given raw: the core only keeps their SHA-256 hashes.
+type DeviceRequest struct {
+	RealmID    string
+	ClientRef  string // ClientApp.ID
+	DeviceCode string
+	UserCode   string
+	Scopes     []string
+	IPAddress  string
+	UserAgent  string
+}
+
+// DeviceApproval: the user signed in through SessionID approved the
+// request. Subject, AuthTime and AMR are those of the sign-in, which the
+// device's tokens will carry.
+type DeviceApproval struct {
+	ID        string
+	SessionID string
+	Subject   string
+	AuthTime  time.Time
+	AMR       []string
+	IPAddress string
+	UserAgent string
+}
+
+// DeviceDenial: the request is refused. SessionID: the user who refused,
+// empty when nobody signed in. Reason goes to the AuditLog.
+type DeviceDenial struct {
+	ID        string
+	SessionID string
+	Reason    string
+	IPAddress string
+	UserAgent string
+}
+
 // IdentityCore is the only entry point adapters use.
 type IdentityCore interface {
 
@@ -532,6 +575,25 @@ type IdentityCore interface {
 	// RealmRequiresPAR: every OIDC client of the realm must push its
 	// authorization requests (RFC 9126). A database error is returned.
 	RealmRequiresPAR(ctx context.Context, realmID string) (bool, error)
+	// DeviceFlowPolicy: how long a device authorization request of the
+	// realm waits for the user, and how often the device may poll.
+	DeviceFlowPolicy(ctx context.Context, realmID string) (lifetime, interval time.Duration)
+	// StartDeviceAuthorization records a device's request, pending until it
+	// expires (DeviceFlowPolicy). ErrDeviceUserCodeTaken: draw another code.
+	StartDeviceAuthorization(ctx context.Context, r DeviceRequest) (*domain.DeviceAuthorization, error)
+	// PendingDeviceAuthorization: the request a user code names, while it is
+	// pending; ErrDeviceAuthorizationNotFound otherwise.
+	PendingDeviceAuthorization(ctx context.Context, realmID, userCode string) (*domain.DeviceAuthorization, error)
+	// ApproveDeviceAuthorization and DenyDeviceAuthorization decide a pending
+	// request, once, and write the AuditLog entry.
+	// ErrDeviceAuthorizationNotFound: expired or decided meanwhile.
+	ApproveDeviceAuthorization(ctx context.Context, a DeviceApproval) error
+	DenyDeviceAuthorization(ctx context.Context, d DeviceDenial) error
+	// PollDeviceAuthorization is the device asking for its tokens with its
+	// device code: the request, whatever its status. An approved one is
+	// returned once (it is consumed): the caller issues the tokens.
+	// ErrDeviceAuthorizationNotFound: unknown, another client's, or taken.
+	PollDeviceAuthorization(ctx context.Context, realmID, clientRef, deviceCode string) (*domain.DeviceAuthorization, error)
 	// RealmWebOrigins: the browser origins at least one active OIDC client
 	// of the realm allows (ClientApp.AllowedWebOrigins), for a CORS
 	// preflight, which names no client.

@@ -175,6 +175,8 @@ type AdminDeps struct {
 	// Outbox: the e-mails of the accounts (delivery status, "send again").
 	// nil: not shown.
 	Outbox repository.EmailOutboxRepository
+	// DeviceAuthorizations: the pending device sign-ins (RFC 8628).
+	DeviceAuthorizations repository.DeviceAuthorizationRepository
 	// EmailVerification: "send a verification e-mail". nil: refused.
 	EmailVerification *EmailVerificationService
 	// Rights: the time of the last change of the master realm, which the

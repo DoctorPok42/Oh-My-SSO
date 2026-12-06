@@ -21,6 +21,7 @@
   </header>
 
   <div class="auth-body">
+  {{if .Device}}<p class="banner banner-warning" role="note">{{th "consent.device" "<strong>A device asks to sign in to your account.</strong> Continue only if you started this sign-in yourself, on a device you own, and typed the code it shows. Never enter a code someone sent you."}}</p>{{end}}
   {{if .MoreThanBefore}}<p class="banner" role="note">{{t "consent.more_than_before" "You already use this application. It now asks for more than before (marked “new”)."}}</p>{{end}}
 
   <div class="stack-sm">
@@ -42,7 +43,7 @@
     <button type="submit" class="btn btn-secondary btn-md btn-block" name="decision" value="deny">{{t "consent.deny" "Deny"}}</button>
   </form>
 
-  <p class="small">{{t "consent.remembered" "Your answer is remembered for this application. Only allow applications you trust."}}</p>
+  {{if not .Device}}<p class="small">{{t "consent.remembered" "Your answer is remembered for this application. Only allow applications you trust."}}</p>{{end}}
   </div>
 </div>
 {{template "auth-footer"}}

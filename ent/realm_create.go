@@ -15,6 +15,7 @@ import (
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
 	"sso.internal/sso/ent/clientscope"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/group"
 	"sso.internal/sso/ent/identityprovider"
 	"sso.internal/sso/ent/instancesettings"
@@ -415,6 +416,21 @@ func (_c *RealmCreate) AddBulkJobs(v ...*BulkJob) *RealmCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddBulkJobIDs(ids...)
+}
+
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_c *RealmCreate) AddDeviceAuthorizationIDs(ids ...string) *RealmCreate {
+	_c.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _c
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_c *RealmCreate) AddDeviceAuthorizations(v ...*DeviceAuthorization) *RealmCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddDeviceAuthorizationIDs(ids...)
 }
 
 // Mutation returns the RealmMutation object of the builder.
@@ -845,6 +861,22 @@ func (_c *RealmCreate) createSpec() (*Realm, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(bulkjob.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

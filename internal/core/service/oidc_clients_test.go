@@ -67,6 +67,17 @@ func TestNormalizeOIDCClient(t *testing.T) {
 		require.Equal(t, []string{"client_credentials"}, got.GrantTypes)
 	})
 
+	t.Run("device client: device code and refresh, public, no redirect URI", func(t *testing.T) {
+		got, err := service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
+			in.Public = true
+			in.GrantTypes = []string{service.GrantDeviceCode, "refresh_token"}
+			in.RedirectURIs = nil
+		}))
+		require.NoError(t, err)
+		require.Equal(t, []string{service.GrantDeviceCode, "refresh_token"}, got.GrantTypes)
+		require.Empty(t, got.RedirectURIs)
+	})
+
 	t.Run("web client that also has a service account", func(t *testing.T) {
 		got, err := service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
 			in.GrantTypes = []string{"authorization_code", "client_credentials"}

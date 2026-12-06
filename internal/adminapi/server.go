@@ -198,6 +198,9 @@ func New(cfg Config, d Deps) *Server {
 			r.With(read("session")).Get("/sessions", s.handleListSessions)
 			r.With(write("session", "revoke")...).Post("/sessions/bulk", s.bulk(s.d.Admin.BulkSessions))
 			r.With(write("session", "revoke")...).Delete("/sessions/{id}", s.handleRevokeSession)
+			// Pending device sign-ins (RFC 8628): sessions to be.
+			r.With(read("session")).Get("/device-authorizations", s.handleListDeviceAuthorizations)
+			r.With(write("session", "revoke")...).Delete("/device-authorizations/{id}", s.handleCancelDeviceAuthorization)
 
 			r.With(read("audit_log")).Get("/audit-logs", s.handleAuditLogs)
 			r.With(read("audit_log")).Get("/audit-logs/actions", s.handleAuditActions)

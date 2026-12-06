@@ -16,6 +16,7 @@ import (
 	"sso.internal/sso/ent/clientscope"
 	"sso.internal/sso/ent/clientscopemapping"
 	"sso.internal/sso/ent/consent"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/group"
 	"sso.internal/sso/ent/realm"
 	"sso.internal/sso/ent/role"
@@ -813,6 +814,21 @@ func (_c *ClientAppCreate) AddConsents(v ...*Consent) *ClientAppCreate {
 	return _c.AddConsentIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_c *ClientAppCreate) AddDeviceAuthorizationIDs(ids ...string) *ClientAppCreate {
+	_c.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _c
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_c *ClientAppCreate) AddDeviceAuthorizations(v ...*DeviceAuthorization) *ClientAppCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddDeviceAuthorizationIDs(ids...)
+}
+
 // AddClientRoleIDs adds the "client_roles" edge to the ClientRole entity by IDs.
 func (_c *ClientAppCreate) AddClientRoleIDs(ids ...string) *ClientAppCreate {
 	_c.mutation.AddClientRoleIDs(ids...)
@@ -1447,6 +1463,22 @@ func (_c *ClientAppCreate) createSpec() (*ClientApp, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(consent.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   clientapp.DeviceAuthorizationsTable,
+			Columns: []string{clientapp.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

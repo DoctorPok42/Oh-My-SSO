@@ -80,6 +80,13 @@ const (
 	// An application obtained an offline session (scope offline_access).
 	SessionOfflineStarted = "session.offline_started"
 
+	// Device authorization grant (RFC 8628): a device without a browser (a
+	// CLI, a TV) asked for tokens. The user approved or denied it with its
+	// user code, or an administrator cancelled the pending request.
+	DeviceApproved  = "device.approved"
+	DeviceDenied    = "device.denied"
+	DeviceCancelled = "device.cancelled"
+
 	// Consents.
 	ConsentGranted          = "consent.granted"
 	ConsentDenied           = "consent.denied"
@@ -229,6 +236,9 @@ var Catalog = []ActionInfo{
 	{SessionRevokedAll, "Sessions", "Every session revoked"},
 	{SessionOfflineStarted, "Sessions", "Offline session started"},
 	{KnownAccountForgotten, "Sessions", "Account forgotten on a device"},
+	{DeviceApproved, "Sessions", "Device sign-in approved"},
+	{DeviceDenied, "Sessions", "Device sign-in denied"},
+	{DeviceCancelled, "Sessions", "Device sign-in request cancelled"},
 
 	{ConsentGranted, "Consents", "Consent granted"},
 	{ConsentDenied, "Consents", "Consent denied"},

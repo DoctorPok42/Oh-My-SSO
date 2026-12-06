@@ -15,6 +15,7 @@ import (
 	"sso.internal/sso/ent/clientscopemapping"
 	"sso.internal/sso/ent/consent"
 	"sso.internal/sso/ent/dataexport"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/emailoutbox"
 	"sso.internal/sso/ent/emailverificationtoken"
 	"sso.internal/sso/ent/federatedidentity"
@@ -432,6 +433,38 @@ func init() {
 	dataexport.DefaultID = dataexportDescID.Default.(func() string)
 	// dataexport.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	dataexport.IDValidator = dataexportDescID.Validators[0].(func(string) error)
+	deviceauthorizationFields := schema.DeviceAuthorization{}.Fields()
+	_ = deviceauthorizationFields
+	// deviceauthorizationDescRealmID is the schema descriptor for realm_id field.
+	deviceauthorizationDescRealmID := deviceauthorizationFields[1].Descriptor()
+	// deviceauthorization.RealmIDValidator is a validator for the "realm_id" field. It is called by the builders before save.
+	deviceauthorization.RealmIDValidator = deviceauthorizationDescRealmID.Validators[0].(func(string) error)
+	// deviceauthorizationDescClientRefID is the schema descriptor for client_ref_id field.
+	deviceauthorizationDescClientRefID := deviceauthorizationFields[2].Descriptor()
+	// deviceauthorization.ClientRefIDValidator is a validator for the "client_ref_id" field. It is called by the builders before save.
+	deviceauthorization.ClientRefIDValidator = deviceauthorizationDescClientRefID.Validators[0].(func(string) error)
+	// deviceauthorizationDescDeviceCodeHash is the schema descriptor for device_code_hash field.
+	deviceauthorizationDescDeviceCodeHash := deviceauthorizationFields[3].Descriptor()
+	// deviceauthorization.DeviceCodeHashValidator is a validator for the "device_code_hash" field. It is called by the builders before save.
+	deviceauthorization.DeviceCodeHashValidator = deviceauthorizationDescDeviceCodeHash.Validators[0].(func(string) error)
+	// deviceauthorizationDescUserCodeHash is the schema descriptor for user_code_hash field.
+	deviceauthorizationDescUserCodeHash := deviceauthorizationFields[4].Descriptor()
+	// deviceauthorization.UserCodeHashValidator is a validator for the "user_code_hash" field. It is called by the builders before save.
+	deviceauthorization.UserCodeHashValidator = deviceauthorizationDescUserCodeHash.Validators[0].(func(string) error)
+	// deviceauthorizationDescStatus is the schema descriptor for status field.
+	deviceauthorizationDescStatus := deviceauthorizationFields[6].Descriptor()
+	// deviceauthorization.DefaultStatus holds the default value on creation for the status field.
+	deviceauthorization.DefaultStatus = schema.DeviceAuthorizationStatus(deviceauthorizationDescStatus.Default.(string))
+	// deviceauthorizationDescCreatedAt is the schema descriptor for created_at field.
+	deviceauthorizationDescCreatedAt := deviceauthorizationFields[15].Descriptor()
+	// deviceauthorization.DefaultCreatedAt holds the default value on creation for the created_at field.
+	deviceauthorization.DefaultCreatedAt = deviceauthorizationDescCreatedAt.Default.(func() time.Time)
+	// deviceauthorizationDescID is the schema descriptor for id field.
+	deviceauthorizationDescID := deviceauthorizationFields[0].Descriptor()
+	// deviceauthorization.DefaultID holds the default value on creation for the id field.
+	deviceauthorization.DefaultID = deviceauthorizationDescID.Default.(func() string)
+	// deviceauthorization.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	deviceauthorization.IDValidator = deviceauthorizationDescID.Validators[0].(func(string) error)
 	emailoutboxFields := schema.EmailOutbox{}.Fields()
 	_ = emailoutboxFields
 	// emailoutboxDescRealmID is the schema descriptor for realm_id field.
@@ -688,80 +721,88 @@ func init() {
 	instancesettingsDescRequirePar := instancesettingsFields[20].Descriptor()
 	// instancesettings.DefaultRequirePar holds the default value on creation for the require_par field.
 	instancesettings.DefaultRequirePar = instancesettingsDescRequirePar.Default.(bool)
+	// instancesettingsDescDeviceCodeLifetimeSeconds is the schema descriptor for device_code_lifetime_seconds field.
+	instancesettingsDescDeviceCodeLifetimeSeconds := instancesettingsFields[21].Descriptor()
+	// instancesettings.DefaultDeviceCodeLifetimeSeconds holds the default value on creation for the device_code_lifetime_seconds field.
+	instancesettings.DefaultDeviceCodeLifetimeSeconds = instancesettingsDescDeviceCodeLifetimeSeconds.Default.(int)
+	// instancesettingsDescDevicePollIntervalSeconds is the schema descriptor for device_poll_interval_seconds field.
+	instancesettingsDescDevicePollIntervalSeconds := instancesettingsFields[22].Descriptor()
+	// instancesettings.DefaultDevicePollIntervalSeconds holds the default value on creation for the device_poll_interval_seconds field.
+	instancesettings.DefaultDevicePollIntervalSeconds = instancesettingsDescDevicePollIntervalSeconds.Default.(int)
 	// instancesettingsDescNotificationEmailEnabled is the schema descriptor for notification_email_enabled field.
-	instancesettingsDescNotificationEmailEnabled := instancesettingsFields[21].Descriptor()
+	instancesettingsDescNotificationEmailEnabled := instancesettingsFields[23].Descriptor()
 	// instancesettings.DefaultNotificationEmailEnabled holds the default value on creation for the notification_email_enabled field.
 	instancesettings.DefaultNotificationEmailEnabled = instancesettingsDescNotificationEmailEnabled.Default.(bool)
 	// instancesettingsDescKeyRotationGraceHours is the schema descriptor for key_rotation_grace_hours field.
-	instancesettingsDescKeyRotationGraceHours := instancesettingsFields[22].Descriptor()
+	instancesettingsDescKeyRotationGraceHours := instancesettingsFields[24].Descriptor()
 	// instancesettings.DefaultKeyRotationGraceHours holds the default value on creation for the key_rotation_grace_hours field.
 	instancesettings.DefaultKeyRotationGraceHours = instancesettingsDescKeyRotationGraceHours.Default.(int)
 	// instancesettingsDescKeyRotationIntervalDays is the schema descriptor for key_rotation_interval_days field.
-	instancesettingsDescKeyRotationIntervalDays := instancesettingsFields[23].Descriptor()
+	instancesettingsDescKeyRotationIntervalDays := instancesettingsFields[25].Descriptor()
 	// instancesettings.DefaultKeyRotationIntervalDays holds the default value on creation for the key_rotation_interval_days field.
 	instancesettings.DefaultKeyRotationIntervalDays = instancesettingsDescKeyRotationIntervalDays.Default.(int)
 	// instancesettingsDescSamlMetadataRefreshHours is the schema descriptor for saml_metadata_refresh_hours field.
-	instancesettingsDescSamlMetadataRefreshHours := instancesettingsFields[25].Descriptor()
+	instancesettingsDescSamlMetadataRefreshHours := instancesettingsFields[27].Descriptor()
 	// instancesettings.DefaultSamlMetadataRefreshHours holds the default value on creation for the saml_metadata_refresh_hours field.
 	instancesettings.DefaultSamlMetadataRefreshHours = instancesettingsDescSamlMetadataRefreshHours.Default.(int)
 	// instancesettingsDescMfaStepUpMaxAgeMinutes is the schema descriptor for mfa_step_up_max_age_minutes field.
-	instancesettingsDescMfaStepUpMaxAgeMinutes := instancesettingsFields[26].Descriptor()
+	instancesettingsDescMfaStepUpMaxAgeMinutes := instancesettingsFields[28].Descriptor()
 	// instancesettings.DefaultMfaStepUpMaxAgeMinutes holds the default value on creation for the mfa_step_up_max_age_minutes field.
 	instancesettings.DefaultMfaStepUpMaxAgeMinutes = instancesettingsDescMfaStepUpMaxAgeMinutes.Default.(int)
 	// instancesettingsDescMfaTrustedDeviceEnabled is the schema descriptor for mfa_trusted_device_enabled field.
-	instancesettingsDescMfaTrustedDeviceEnabled := instancesettingsFields[27].Descriptor()
+	instancesettingsDescMfaTrustedDeviceEnabled := instancesettingsFields[29].Descriptor()
 	// instancesettings.DefaultMfaTrustedDeviceEnabled holds the default value on creation for the mfa_trusted_device_enabled field.
 	instancesettings.DefaultMfaTrustedDeviceEnabled = instancesettingsDescMfaTrustedDeviceEnabled.Default.(bool)
 	// instancesettingsDescMfaTrustedDeviceDays is the schema descriptor for mfa_trusted_device_days field.
-	instancesettingsDescMfaTrustedDeviceDays := instancesettingsFields[28].Descriptor()
+	instancesettingsDescMfaTrustedDeviceDays := instancesettingsFields[30].Descriptor()
 	// instancesettings.DefaultMfaTrustedDeviceDays holds the default value on creation for the mfa_trusted_device_days field.
 	instancesettings.DefaultMfaTrustedDeviceDays = instancesettingsDescMfaTrustedDeviceDays.Default.(int)
 	// instancesettingsDescPasswordResetTTLMinutes is the schema descriptor for password_reset_ttl_minutes field.
-	instancesettingsDescPasswordResetTTLMinutes := instancesettingsFields[29].Descriptor()
+	instancesettingsDescPasswordResetTTLMinutes := instancesettingsFields[31].Descriptor()
 	// instancesettings.DefaultPasswordResetTTLMinutes holds the default value on creation for the password_reset_ttl_minutes field.
 	instancesettings.DefaultPasswordResetTTLMinutes = instancesettingsDescPasswordResetTTLMinutes.Default.(int)
 	// instancesettingsDescInviteTTLHours is the schema descriptor for invite_ttl_hours field.
-	instancesettingsDescInviteTTLHours := instancesettingsFields[30].Descriptor()
+	instancesettingsDescInviteTTLHours := instancesettingsFields[32].Descriptor()
 	// instancesettings.DefaultInviteTTLHours holds the default value on creation for the invite_ttl_hours field.
 	instancesettings.DefaultInviteTTLHours = instancesettingsDescInviteTTLHours.Default.(int)
 	// instancesettingsDescSuspiciousLoginEmailEnabled is the schema descriptor for suspicious_login_email_enabled field.
-	instancesettingsDescSuspiciousLoginEmailEnabled := instancesettingsFields[31].Descriptor()
+	instancesettingsDescSuspiciousLoginEmailEnabled := instancesettingsFields[33].Descriptor()
 	// instancesettings.DefaultSuspiciousLoginEmailEnabled holds the default value on creation for the suspicious_login_email_enabled field.
 	instancesettings.DefaultSuspiciousLoginEmailEnabled = instancesettingsDescSuspiciousLoginEmailEnabled.Default.(bool)
 	// instancesettingsDescDefaultLocale is the schema descriptor for default_locale field.
-	instancesettingsDescDefaultLocale := instancesettingsFields[32].Descriptor()
+	instancesettingsDescDefaultLocale := instancesettingsFields[34].Descriptor()
 	// instancesettings.DefaultDefaultLocale holds the default value on creation for the default_locale field.
 	instancesettings.DefaultDefaultLocale = instancesettingsDescDefaultLocale.Default.(string)
 	// instancesettingsDescMailFromName is the schema descriptor for mail_from_name field.
-	instancesettingsDescMailFromName := instancesettingsFields[33].Descriptor()
+	instancesettingsDescMailFromName := instancesettingsFields[35].Descriptor()
 	// instancesettings.DefaultMailFromName holds the default value on creation for the mail_from_name field.
 	instancesettings.DefaultMailFromName = instancesettingsDescMailFromName.Default.(string)
 	// instancesettingsDescMailFromAddress is the schema descriptor for mail_from_address field.
-	instancesettingsDescMailFromAddress := instancesettingsFields[34].Descriptor()
+	instancesettingsDescMailFromAddress := instancesettingsFields[36].Descriptor()
 	// instancesettings.DefaultMailFromAddress holds the default value on creation for the mail_from_address field.
 	instancesettings.DefaultMailFromAddress = instancesettingsDescMailFromAddress.Default.(string)
 	// instancesettingsDescMailReplyTo is the schema descriptor for mail_reply_to field.
-	instancesettingsDescMailReplyTo := instancesettingsFields[35].Descriptor()
+	instancesettingsDescMailReplyTo := instancesettingsFields[37].Descriptor()
 	// instancesettings.DefaultMailReplyTo holds the default value on creation for the mail_reply_to field.
 	instancesettings.DefaultMailReplyTo = instancesettingsDescMailReplyTo.Default.(string)
 	// instancesettingsDescMailLogoURL is the schema descriptor for mail_logo_url field.
-	instancesettingsDescMailLogoURL := instancesettingsFields[36].Descriptor()
+	instancesettingsDescMailLogoURL := instancesettingsFields[38].Descriptor()
 	// instancesettings.DefaultMailLogoURL holds the default value on creation for the mail_logo_url field.
 	instancesettings.DefaultMailLogoURL = instancesettingsDescMailLogoURL.Default.(string)
 	// instancesettingsDescBulkLimit is the schema descriptor for bulk_limit field.
-	instancesettingsDescBulkLimit := instancesettingsFields[37].Descriptor()
+	instancesettingsDescBulkLimit := instancesettingsFields[39].Descriptor()
 	// instancesettings.DefaultBulkLimit holds the default value on creation for the bulk_limit field.
 	instancesettings.DefaultBulkLimit = instancesettingsDescBulkLimit.Default.(int)
 	// instancesettingsDescExpiredDataRetentionDays is the schema descriptor for expired_data_retention_days field.
-	instancesettingsDescExpiredDataRetentionDays := instancesettingsFields[38].Descriptor()
+	instancesettingsDescExpiredDataRetentionDays := instancesettingsFields[40].Descriptor()
 	// instancesettings.DefaultExpiredDataRetentionDays holds the default value on creation for the expired_data_retention_days field.
 	instancesettings.DefaultExpiredDataRetentionDays = instancesettingsDescExpiredDataRetentionDays.Default.(int)
 	// instancesettingsDescAuditLogRetentionDays is the schema descriptor for audit_log_retention_days field.
-	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[39].Descriptor()
+	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[41].Descriptor()
 	// instancesettings.DefaultAuditLogRetentionDays holds the default value on creation for the audit_log_retention_days field.
 	instancesettings.DefaultAuditLogRetentionDays = instancesettingsDescAuditLogRetentionDays.Default.(int)
 	// instancesettingsDescUpdatedAt is the schema descriptor for updated_at field.
-	instancesettingsDescUpdatedAt := instancesettingsFields[40].Descriptor()
+	instancesettingsDescUpdatedAt := instancesettingsFields[42].Descriptor()
 	// instancesettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	instancesettings.DefaultUpdatedAt = instancesettingsDescUpdatedAt.Default.(func() time.Time)
 	// instancesettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

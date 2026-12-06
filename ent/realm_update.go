@@ -16,6 +16,7 @@ import (
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
 	"sso.internal/sso/ent/clientscope"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/group"
 	"sso.internal/sso/ent/identityprovider"
 	"sso.internal/sso/ent/instancesettings"
@@ -395,6 +396,21 @@ func (_u *RealmUpdate) AddBulkJobs(v ...*BulkJob) *RealmUpdate {
 	return _u.AddBulkJobIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_u *RealmUpdate) AddDeviceAuthorizationIDs(ids ...string) *RealmUpdate {
+	_u.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *RealmUpdate) AddDeviceAuthorizations(v ...*DeviceAuthorization) *RealmUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceAuthorizationIDs(ids...)
+}
+
 // Mutation returns the RealmMutation object of the builder.
 func (_u *RealmUpdate) Mutation() *RealmMutation {
 	return _u.mutation
@@ -761,6 +777,27 @@ func (_u *RealmUpdate) RemoveBulkJobs(v ...*BulkJob) *RealmUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveBulkJobIDs(ids...)
+}
+
+// ClearDeviceAuthorizations clears all "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *RealmUpdate) ClearDeviceAuthorizations() *RealmUpdate {
+	_u.mutation.ClearDeviceAuthorizations()
+	return _u
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to DeviceAuthorization entities by IDs.
+func (_u *RealmUpdate) RemoveDeviceAuthorizationIDs(ids ...string) *RealmUpdate {
+	_u.mutation.RemoveDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceAuthorizations removes "device_authorizations" edges to DeviceAuthorization entities.
+func (_u *RealmUpdate) RemoveDeviceAuthorizations(v ...*DeviceAuthorization) *RealmUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceAuthorizationIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1636,6 +1673,51 @@ func (_u *RealmUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceAuthorizationsIDs(); len(nodes) > 0 && !_u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{realm.Label}
@@ -2004,6 +2086,21 @@ func (_u *RealmUpdateOne) AddBulkJobs(v ...*BulkJob) *RealmUpdateOne {
 	return _u.AddBulkJobIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_u *RealmUpdateOne) AddDeviceAuthorizationIDs(ids ...string) *RealmUpdateOne {
+	_u.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *RealmUpdateOne) AddDeviceAuthorizations(v ...*DeviceAuthorization) *RealmUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceAuthorizationIDs(ids...)
+}
+
 // Mutation returns the RealmMutation object of the builder.
 func (_u *RealmUpdateOne) Mutation() *RealmMutation {
 	return _u.mutation
@@ -2370,6 +2467,27 @@ func (_u *RealmUpdateOne) RemoveBulkJobs(v ...*BulkJob) *RealmUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveBulkJobIDs(ids...)
+}
+
+// ClearDeviceAuthorizations clears all "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *RealmUpdateOne) ClearDeviceAuthorizations() *RealmUpdateOne {
+	_u.mutation.ClearDeviceAuthorizations()
+	return _u
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to DeviceAuthorization entities by IDs.
+func (_u *RealmUpdateOne) RemoveDeviceAuthorizationIDs(ids ...string) *RealmUpdateOne {
+	_u.mutation.RemoveDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceAuthorizations removes "device_authorizations" edges to DeviceAuthorization entities.
+func (_u *RealmUpdateOne) RemoveDeviceAuthorizations(v ...*DeviceAuthorization) *RealmUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceAuthorizationIDs(ids...)
 }
 
 // Where appends a list predicates to the RealmUpdate builder.
@@ -3268,6 +3386,51 @@ func (_u *RealmUpdateOne) sqlSave(ctx context.Context) (_node *Realm, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(bulkjob.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceAuthorizationsIDs(); len(nodes) > 0 && !_u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.DeviceAuthorizationsTable,
+			Columns: []string{realm.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

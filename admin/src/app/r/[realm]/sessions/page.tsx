@@ -20,6 +20,7 @@ import { canWrite } from "@/lib/permissions";
 import type { List, SessionRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SessionsBulk } from "./bulk";
+import { DeviceAuthorizationsTable } from "./devices";
 import { RevokeSessionButton } from "./revoke-button";
 import { getI18n } from "@/i18n/server";
 
@@ -43,15 +44,48 @@ export default async function SessionsPage({
   return (
     <>
       <PageHeader {...PAGES.sessions} />
-      <SessionsTable
-        realm={realm}
-        user={sp.user}
-        client={sp.client}
-        ip={sp.ip}
-        offline={sp.type === "offline"}
-        offset={offset}
-      />
+      {sp.type === "device" ? (
+        <>
+          <SessionTypeNav base={`/r/${encodeURIComponent(realm)}/sessions`} type="device" />
+          <DeviceAuthorizationsTable realm={realm} offset={offset} />
+        </>
+      ) : (
+        <SessionsTable
+          realm={realm}
+          user={sp.user}
+          client={sp.client}
+          ip={sp.ip}
+          offline={sp.type === "offline"}
+          offset={offset}
+        />
+      )}
     </>
+  );
+}
+
+/** Browser sessions, apps' offline sessions, devices waiting for their user (RFC 8628). */
+async function SessionTypeNav({ base, type }: Readonly<{ base: string; type?: "offline" | "device" }>) {
+  const { t } = await getI18n();
+  const tabs = [
+    { type: undefined, label: t("sessions.type_browser", "Browsers") },
+    { type: "offline", label: t("sessions.type_offline", "Apps (offline)") },
+    { type: "device", label: t("sessions.type_device", "Devices (pending)") },
+  ] as const;
+  return (
+    <nav className="mb-4 flex gap-2" aria-label={t("sessions.type", "Type of session")}>
+      {tabs.map((tab) => (
+        <NavLink
+          key={tab.type ?? "browser"}
+          href={tab.type ? `${base}?type=${tab.type}` : base}
+          className={cn(
+            buttonVariants({ variant: tab.type === type ? "secondary" : "ghost", size: "sm" }),
+            tab.type === type && "font-medium",
+          )}
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 
@@ -190,20 +224,7 @@ async function SessionsTable({
 
   return (
     <>
-      <nav className="mb-4 flex gap-2" aria-label={t("sessions.type", "Type of session")}>
-        {[false, true].map((off) => (
-          <NavLink
-            key={String(off)}
-            href={off ? `${base}?type=offline` : base}
-            className={cn(
-              buttonVariants({ variant: off === offline ? "secondary" : "ghost", size: "sm" }),
-              off === offline && "font-medium",
-            )}
-          >
-            {off ? t("sessions.type_offline", "Apps (offline)") : t("sessions.type_browser", "Browsers")}
-          </NavLink>
-        ))}
-      </nav>
+      <SessionTypeNav base={base} type={type} />
       <SearchForm action={base} className="mb-4 flex flex-wrap items-center gap-2" role="search">
         {offline && <input type="hidden" name="type" value="offline" />}
         {user && <input type="hidden" name="user" value={user} />}

@@ -49,9 +49,11 @@ type IdentityCoreService struct {
 	// resources: the API resources (RFC 8707). nil: none, every resource
 	// indicator is refused.
 	resources repository.ApiResourceRepository
-	settings  *settingsCache
-	logger    *slog.Logger
-	now       func() time.Time
+	// devices: the device authorization requests (RFC 8628).
+	devices  repository.DeviceAuthorizationRepository
+	settings *settingsCache
+	logger   *slog.Logger
+	now      func() time.Time
 
 	// Pairwise salts never change once written, so they are cached forever.
 	saltMu sync.Mutex
@@ -84,6 +86,8 @@ type IdentityCoreDeps struct {
 	Resources repository.ApiResourceRepository
 	// Settings: the realm's require_par. nil: the defaults (not required).
 	Settings repository.InstanceSettingsRepository
+	// DeviceAuthorizations: the device authorization grant (RFC 8628).
+	DeviceAuthorizations repository.DeviceAuthorizationRepository
 }
 
 type IdentityCoreOption func(*IdentityCoreService)
@@ -115,6 +119,7 @@ func NewIdentityCore(d IdentityCoreDeps, opts ...IdentityCoreOption) *IdentityCo
 		accounts:  d.Accounts,
 		audit:     d.Audit,
 		resources: d.Resources,
+		devices:   d.DeviceAuthorizations,
 		logger:    slog.Default(),
 		now:       time.Now,
 		salts:     make(map[string]string),

@@ -179,6 +179,7 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 		Auth: auth, Sessions: sessions, RBAC: rbac, Users: users, Clients: clients, Realms: realms,
 		Tokens: tokens, SigningKeys: signingKeys, KeyManager: km, MFA: mfa, Consent: consent, Audit: audit,
 		Accounts: known, Timeouts: timeouts, Resources: entstore.NewApiResourceRepository(client), Settings: settings,
+		DeviceAuthorizations: entstore.NewDeviceAuthorizationRepository(client),
 	}, service.WithIdentityCoreClock(clock.Now))
 
 	// The issuer must be the server's own URL, known once it listens.
@@ -444,7 +445,8 @@ func TestOIDC_Integration_DefinitionOfDone(t *testing.T) {
 		require.Equal(t, e.realmURL+"/oidc/token", e.disc.TokenEndpoint)
 		require.Equal(t, e.realmURL+"/.well-known/jwks.json", e.disc.JwksURI)
 		require.Equal(t, []string{"code"}, e.disc.ResponseTypes)
-		require.ElementsMatch(t, []string{"authorization_code", "refresh_token", "client_credentials"}, e.disc.GrantTypes)
+		require.ElementsMatch(t, []string{"authorization_code", "refresh_token", "client_credentials",
+			"urn:ietf:params:oauth:grant-type:device_code"}, e.disc.GrantTypes)
 		require.Equal(t, []string{"S256"}, e.disc.CodeChallengeMethods)
 		require.Contains(t, e.disc.IDTokenAlgs, "RS256")
 	})

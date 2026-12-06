@@ -25,6 +25,7 @@ import (
 	"sso.internal/sso/ent/clientscopemapping"
 	"sso.internal/sso/ent/consent"
 	"sso.internal/sso/ent/dataexport"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/emailoutbox"
 	"sso.internal/sso/ent/emailverificationtoken"
 	"sso.internal/sso/ent/federatedidentity"
@@ -78,6 +79,8 @@ type Client struct {
 	Consent *ConsentClient
 	// DataExport is the client for interacting with the DataExport builders.
 	DataExport *DataExportClient
+	// DeviceAuthorization is the client for interacting with the DeviceAuthorization builders.
+	DeviceAuthorization *DeviceAuthorizationClient
 	// EmailOutbox is the client for interacting with the EmailOutbox builders.
 	EmailOutbox *EmailOutboxClient
 	// EmailVerificationToken is the client for interacting with the EmailVerificationToken builders.
@@ -151,6 +154,7 @@ func (c *Client) init() {
 	c.ClientScopeMapping = NewClientScopeMappingClient(c.config)
 	c.Consent = NewConsentClient(c.config)
 	c.DataExport = NewDataExportClient(c.config)
+	c.DeviceAuthorization = NewDeviceAuthorizationClient(c.config)
 	c.EmailOutbox = NewEmailOutboxClient(c.config)
 	c.EmailVerificationToken = NewEmailVerificationTokenClient(c.config)
 	c.FederatedIdentity = NewFederatedIdentityClient(c.config)
@@ -279,6 +283,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ClientScopeMapping:     NewClientScopeMappingClient(cfg),
 		Consent:                NewConsentClient(cfg),
 		DataExport:             NewDataExportClient(cfg),
+		DeviceAuthorization:    NewDeviceAuthorizationClient(cfg),
 		EmailOutbox:            NewEmailOutboxClient(cfg),
 		EmailVerificationToken: NewEmailVerificationTokenClient(cfg),
 		FederatedIdentity:      NewFederatedIdentityClient(cfg),
@@ -334,6 +339,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ClientScopeMapping:     NewClientScopeMappingClient(cfg),
 		Consent:                NewConsentClient(cfg),
 		DataExport:             NewDataExportClient(cfg),
+		DeviceAuthorization:    NewDeviceAuthorizationClient(cfg),
 		EmailOutbox:            NewEmailOutboxClient(cfg),
 		EmailVerificationToken: NewEmailVerificationTokenClient(cfg),
 		FederatedIdentity:      NewFederatedIdentityClient(cfg),
@@ -390,10 +396,11 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.ApiResource, c.AuditLog, c.BulkJob, c.ClientApp, c.ClientGroup, c.ClientRole,
-		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport, c.EmailOutbox,
-		c.EmailVerificationToken, c.FederatedIdentity, c.Group, c.GroupClientScope,
-		c.IdentityProvider, c.InstanceSettings, c.KeyRotationLog, c.KnownAccount,
-		c.LoginAttempt, c.LogoutOutbox, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
+		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport,
+		c.DeviceAuthorization, c.EmailOutbox, c.EmailVerificationToken,
+		c.FederatedIdentity, c.Group, c.GroupClientScope, c.IdentityProvider,
+		c.InstanceSettings, c.KeyRotationLog, c.KnownAccount, c.LoginAttempt,
+		c.LogoutOutbox, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
 		c.PasswordResetToken, c.Permission, c.Realm, c.Role, c.RoleClientScope,
 		c.Session, c.SigningKey, c.Timeout, c.Token, c.TrustedDevice, c.User,
 		c.UserImportJob,
@@ -407,10 +414,11 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.ApiResource, c.AuditLog, c.BulkJob, c.ClientApp, c.ClientGroup, c.ClientRole,
-		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport, c.EmailOutbox,
-		c.EmailVerificationToken, c.FederatedIdentity, c.Group, c.GroupClientScope,
-		c.IdentityProvider, c.InstanceSettings, c.KeyRotationLog, c.KnownAccount,
-		c.LoginAttempt, c.LogoutOutbox, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
+		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport,
+		c.DeviceAuthorization, c.EmailOutbox, c.EmailVerificationToken,
+		c.FederatedIdentity, c.Group, c.GroupClientScope, c.IdentityProvider,
+		c.InstanceSettings, c.KeyRotationLog, c.KnownAccount, c.LoginAttempt,
+		c.LogoutOutbox, c.MfaBackupCode, c.MfaMethod, c.MfaPolicy,
 		c.PasswordResetToken, c.Permission, c.Realm, c.Role, c.RoleClientScope,
 		c.Session, c.SigningKey, c.Timeout, c.Token, c.TrustedDevice, c.User,
 		c.UserImportJob,
@@ -442,6 +450,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Consent.mutate(ctx, m)
 	case *DataExportMutation:
 		return c.DataExport.mutate(ctx, m)
+	case *DeviceAuthorizationMutation:
+		return c.DeviceAuthorization.mutate(ctx, m)
 	case *EmailOutboxMutation:
 		return c.EmailOutbox.mutate(ctx, m)
 	case *EmailVerificationTokenMutation:
@@ -1175,6 +1185,22 @@ func (c *ClientAppClient) QueryConsents(_m *ClientApp) *ConsentQuery {
 			sqlgraph.From(clientapp.Table, clientapp.FieldID, id),
 			sqlgraph.To(consent.Table, consent.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, clientapp.ConsentsTable, clientapp.ConsentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDeviceAuthorizations queries the device_authorizations edge of a ClientApp.
+func (c *ClientAppClient) QueryDeviceAuthorizations(_m *ClientApp) *DeviceAuthorizationQuery {
+	query := (&DeviceAuthorizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clientapp.Table, clientapp.FieldID, id),
+			sqlgraph.To(deviceauthorization.Table, deviceauthorization.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, clientapp.DeviceAuthorizationsTable, clientapp.DeviceAuthorizationsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2322,6 +2348,187 @@ func (c *DataExportClient) mutate(ctx context.Context, m *DataExportMutation) (V
 		return (&DataExportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DataExport mutation op: %q", m.Op())
+	}
+}
+
+// DeviceAuthorizationClient is a client for the DeviceAuthorization schema.
+type DeviceAuthorizationClient struct {
+	config
+}
+
+// NewDeviceAuthorizationClient returns a client for the DeviceAuthorization from the given config.
+func NewDeviceAuthorizationClient(c config) *DeviceAuthorizationClient {
+	return &DeviceAuthorizationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `deviceauthorization.Hooks(f(g(h())))`.
+func (c *DeviceAuthorizationClient) Use(hooks ...Hook) {
+	c.hooks.DeviceAuthorization = append(c.hooks.DeviceAuthorization, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `deviceauthorization.Intercept(f(g(h())))`.
+func (c *DeviceAuthorizationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DeviceAuthorization = append(c.inters.DeviceAuthorization, interceptors...)
+}
+
+// Create returns a builder for creating a DeviceAuthorization entity.
+func (c *DeviceAuthorizationClient) Create() *DeviceAuthorizationCreate {
+	mutation := newDeviceAuthorizationMutation(c.config, OpCreate)
+	return &DeviceAuthorizationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DeviceAuthorization entities.
+func (c *DeviceAuthorizationClient) CreateBulk(builders ...*DeviceAuthorizationCreate) *DeviceAuthorizationCreateBulk {
+	return &DeviceAuthorizationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DeviceAuthorizationClient) MapCreateBulk(slice any, setFunc func(*DeviceAuthorizationCreate, int)) *DeviceAuthorizationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DeviceAuthorizationCreateBulk{err: fmt.Errorf("calling to DeviceAuthorizationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DeviceAuthorizationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DeviceAuthorizationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DeviceAuthorization.
+func (c *DeviceAuthorizationClient) Update() *DeviceAuthorizationUpdate {
+	mutation := newDeviceAuthorizationMutation(c.config, OpUpdate)
+	return &DeviceAuthorizationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DeviceAuthorizationClient) UpdateOne(_m *DeviceAuthorization) *DeviceAuthorizationUpdateOne {
+	mutation := newDeviceAuthorizationMutation(c.config, OpUpdateOne, withDeviceAuthorization(_m))
+	return &DeviceAuthorizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DeviceAuthorizationClient) UpdateOneID(id string) *DeviceAuthorizationUpdateOne {
+	mutation := newDeviceAuthorizationMutation(c.config, OpUpdateOne, withDeviceAuthorizationID(id))
+	return &DeviceAuthorizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DeviceAuthorization.
+func (c *DeviceAuthorizationClient) Delete() *DeviceAuthorizationDelete {
+	mutation := newDeviceAuthorizationMutation(c.config, OpDelete)
+	return &DeviceAuthorizationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DeviceAuthorizationClient) DeleteOne(_m *DeviceAuthorization) *DeviceAuthorizationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DeviceAuthorizationClient) DeleteOneID(id string) *DeviceAuthorizationDeleteOne {
+	builder := c.Delete().Where(deviceauthorization.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DeviceAuthorizationDeleteOne{builder}
+}
+
+// Query returns a query builder for DeviceAuthorization.
+func (c *DeviceAuthorizationClient) Query() *DeviceAuthorizationQuery {
+	return &DeviceAuthorizationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDeviceAuthorization},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DeviceAuthorization entity by its id.
+func (c *DeviceAuthorizationClient) Get(ctx context.Context, id string) (*DeviceAuthorization, error) {
+	return c.Query().Where(deviceauthorization.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DeviceAuthorizationClient) GetX(ctx context.Context, id string) *DeviceAuthorization {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRealm queries the realm edge of a DeviceAuthorization.
+func (c *DeviceAuthorizationClient) QueryRealm(_m *DeviceAuthorization) *RealmQuery {
+	query := (&RealmClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deviceauthorization.Table, deviceauthorization.FieldID, id),
+			sqlgraph.To(realm.Table, realm.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deviceauthorization.RealmTable, deviceauthorization.RealmColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClientApp queries the client_app edge of a DeviceAuthorization.
+func (c *DeviceAuthorizationClient) QueryClientApp(_m *DeviceAuthorization) *ClientAppQuery {
+	query := (&ClientAppClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deviceauthorization.Table, deviceauthorization.FieldID, id),
+			sqlgraph.To(clientapp.Table, clientapp.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deviceauthorization.ClientAppTable, deviceauthorization.ClientAppColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a DeviceAuthorization.
+func (c *DeviceAuthorizationClient) QueryUser(_m *DeviceAuthorization) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deviceauthorization.Table, deviceauthorization.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deviceauthorization.UserTable, deviceauthorization.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DeviceAuthorizationClient) Hooks() []Hook {
+	return c.hooks.DeviceAuthorization
+}
+
+// Interceptors returns the client interceptors.
+func (c *DeviceAuthorizationClient) Interceptors() []Interceptor {
+	return c.inters.DeviceAuthorization
+}
+
+func (c *DeviceAuthorizationClient) mutate(ctx context.Context, m *DeviceAuthorizationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DeviceAuthorizationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DeviceAuthorizationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DeviceAuthorizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DeviceAuthorizationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DeviceAuthorization mutation op: %q", m.Op())
 	}
 }
 
@@ -5281,6 +5488,22 @@ func (c *RealmClient) QueryBulkJobs(_m *Realm) *BulkJobQuery {
 	return query
 }
 
+// QueryDeviceAuthorizations queries the device_authorizations edge of a Realm.
+func (c *RealmClient) QueryDeviceAuthorizations(_m *Realm) *DeviceAuthorizationQuery {
+	query := (&DeviceAuthorizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(realm.Table, realm.FieldID, id),
+			sqlgraph.To(deviceauthorization.Table, deviceauthorization.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, realm.DeviceAuthorizationsTable, realm.DeviceAuthorizationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *RealmClient) Hooks() []Hook {
 	return c.hooks.Realm
@@ -6905,6 +7128,22 @@ func (c *UserClient) QueryDataExports(_m *User) *DataExportQuery {
 	return query
 }
 
+// QueryDeviceAuthorizations queries the device_authorizations edge of a User.
+func (c *UserClient) QueryDeviceAuthorizations(_m *User) *DeviceAuthorizationQuery {
+	query := (&DeviceAuthorizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(deviceauthorization.Table, deviceauthorization.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.DeviceAuthorizationsTable, user.DeviceAuthorizationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	return c.hooks.User
@@ -7083,20 +7322,20 @@ func (c *UserImportJobClient) mutate(ctx context.Context, m *UserImportJobMutati
 type (
 	hooks struct {
 		ApiResource, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole, ClientScope,
-		ClientScopeMapping, Consent, DataExport, EmailOutbox, EmailVerificationToken,
-		FederatedIdentity, Group, GroupClientScope, IdentityProvider, InstanceSettings,
-		KeyRotationLog, KnownAccount, LoginAttempt, LogoutOutbox, MfaBackupCode,
-		MfaMethod, MfaPolicy, PasswordResetToken, Permission, Realm, Role,
-		RoleClientScope, Session, SigningKey, Timeout, Token, TrustedDevice, User,
-		UserImportJob []ent.Hook
+		ClientScopeMapping, Consent, DataExport, DeviceAuthorization, EmailOutbox,
+		EmailVerificationToken, FederatedIdentity, Group, GroupClientScope,
+		IdentityProvider, InstanceSettings, KeyRotationLog, KnownAccount, LoginAttempt,
+		LogoutOutbox, MfaBackupCode, MfaMethod, MfaPolicy, PasswordResetToken,
+		Permission, Realm, Role, RoleClientScope, Session, SigningKey, Timeout, Token,
+		TrustedDevice, User, UserImportJob []ent.Hook
 	}
 	inters struct {
 		ApiResource, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole, ClientScope,
-		ClientScopeMapping, Consent, DataExport, EmailOutbox, EmailVerificationToken,
-		FederatedIdentity, Group, GroupClientScope, IdentityProvider, InstanceSettings,
-		KeyRotationLog, KnownAccount, LoginAttempt, LogoutOutbox, MfaBackupCode,
-		MfaMethod, MfaPolicy, PasswordResetToken, Permission, Realm, Role,
-		RoleClientScope, Session, SigningKey, Timeout, Token, TrustedDevice, User,
-		UserImportJob []ent.Interceptor
+		ClientScopeMapping, Consent, DataExport, DeviceAuthorization, EmailOutbox,
+		EmailVerificationToken, FederatedIdentity, Group, GroupClientScope,
+		IdentityProvider, InstanceSettings, KeyRotationLog, KnownAccount, LoginAttempt,
+		LogoutOutbox, MfaBackupCode, MfaMethod, MfaPolicy, PasswordResetToken,
+		Permission, Realm, Role, RoleClientScope, Session, SigningKey, Timeout, Token,
+		TrustedDevice, User, UserImportJob []ent.Interceptor
 	}
 )

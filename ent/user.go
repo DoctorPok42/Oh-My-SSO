@@ -98,9 +98,11 @@ type UserEdges struct {
 	EmailVerificationTokens []*EmailVerificationToken `json:"email_verification_tokens,omitempty"`
 	// DataExports holds the value of the data_exports edge.
 	DataExports []*DataExport `json:"data_exports,omitempty"`
+	// DeviceAuthorizations holds the value of the device_authorizations edge.
+	DeviceAuthorizations []*DeviceAuthorization `json:"device_authorizations,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [14]bool
+	loadedTypes [15]bool
 }
 
 // RealmOrErr returns the Realm value or an error if the edge
@@ -229,6 +231,15 @@ func (e UserEdges) DataExportsOrErr() ([]*DataExport, error) {
 		return e.DataExports, nil
 	}
 	return nil, &NotLoadedError{edge: "data_exports"}
+}
+
+// DeviceAuthorizationsOrErr returns the DeviceAuthorizations value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) DeviceAuthorizationsOrErr() ([]*DeviceAuthorization, error) {
+	if e.loadedTypes[14] {
+		return e.DeviceAuthorizations, nil
+	}
+	return nil, &NotLoadedError{edge: "device_authorizations"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -485,6 +496,11 @@ func (_m *User) QueryEmailVerificationTokens() *EmailVerificationTokenQuery {
 // QueryDataExports queries the "data_exports" edge of the User entity.
 func (_m *User) QueryDataExports() *DataExportQuery {
 	return NewUserClient(_m.config).QueryDataExports(_m)
+}
+
+// QueryDeviceAuthorizations queries the "device_authorizations" edge of the User entity.
+func (_m *User) QueryDeviceAuthorizations() *DeviceAuthorizationQuery {
+	return NewUserClient(_m.config).QueryDeviceAuthorizations(_m)
 }
 
 // Update returns a builder for updating this User.

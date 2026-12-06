@@ -137,6 +137,15 @@ export const COLUMNS = {
     m("columns.expires", "Expires"),
     "",
   ],
+  device_authorizations: [
+    m("columns.client", "Client"),
+    m("columns.scopes", "Scopes"),
+    m("columns.ip_address", "IP address"),
+    m("columns.device", "Device"),
+    m("columns.created", "Created"),
+    m("columns.expires", "Expires"),
+    "",
+  ],
   audit: [
     m("columns.timestamp", "Timestamp"),
     m("columns.actor", "Actor"),

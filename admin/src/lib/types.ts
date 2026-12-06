@@ -252,6 +252,19 @@ export type ApiResource = {
   created_at: string;
 };
 
+/** A device's sign-in (RFC 8628) that waits for its user to type the code. */
+export type DeviceAuthorizationRow = {
+  id: string;
+  client: NameRef;
+  scopes: string[];
+  ip_address: string;
+  user_agent: string;
+  /** "curl", "Firefox on Windows"…: the device's own request. */
+  device: string;
+  created_at: string;
+  expires_at: string;
+};
+
 export type SessionRow = {
   id: string;
   user: NameRef;
@@ -493,6 +506,10 @@ export type Settings = {
   offline_session_idle_days: number;
   /** An offline session lasts this many days at most. */
   offline_session_max_days: number;
+  /** How long a device's sign-in (RFC 8628) waits for its user, in seconds (60 to 3600). */
+  device_code_lifetime_seconds: number;
+  /** How often a device may ask whether it is signed in, in seconds (1 to 60). */
+  device_poll_interval_seconds: number;
   lockout_threshold: number;
   lockout_duration_minutes: number;
   ip_allowlist: string[];

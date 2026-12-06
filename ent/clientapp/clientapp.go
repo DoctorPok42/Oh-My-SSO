@@ -139,6 +139,8 @@ const (
 	EdgeTokens = "tokens"
 	// EdgeConsents holds the string denoting the consents edge name in mutations.
 	EdgeConsents = "consents"
+	// EdgeDeviceAuthorizations holds the string denoting the device_authorizations edge name in mutations.
+	EdgeDeviceAuthorizations = "device_authorizations"
 	// EdgeClientRoles holds the string denoting the client_roles edge name in mutations.
 	EdgeClientRoles = "client_roles"
 	// EdgeClientGroups holds the string denoting the client_groups edge name in mutations.
@@ -188,6 +190,13 @@ const (
 	ConsentsInverseTable = "consents"
 	// ConsentsColumn is the table column denoting the consents relation/edge.
 	ConsentsColumn = "client_ref_id"
+	// DeviceAuthorizationsTable is the table that holds the device_authorizations relation/edge.
+	DeviceAuthorizationsTable = "device_authorizations"
+	// DeviceAuthorizationsInverseTable is the table name for the DeviceAuthorization entity.
+	// It exists in this package in order to avoid circular dependency with the "deviceauthorization" package.
+	DeviceAuthorizationsInverseTable = "device_authorizations"
+	// DeviceAuthorizationsColumn is the table column denoting the device_authorizations relation/edge.
+	DeviceAuthorizationsColumn = "client_ref_id"
 	// ClientRolesTable is the table that holds the client_roles relation/edge.
 	ClientRolesTable = "client_roles"
 	// ClientRolesInverseTable is the table name for the ClientRole entity.
@@ -680,6 +689,20 @@ func ByConsents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByDeviceAuthorizationsCount orders the results by device_authorizations count.
+func ByDeviceAuthorizationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeviceAuthorizationsStep(), opts...)
+	}
+}
+
+// ByDeviceAuthorizations orders the results by device_authorizations terms.
+func ByDeviceAuthorizations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeviceAuthorizationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByClientRolesCount orders the results by client_roles count.
 func ByClientRolesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -768,6 +791,13 @@ func newConsentsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ConsentsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ConsentsTable, ConsentsColumn),
+	)
+}
+func newDeviceAuthorizationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeviceAuthorizationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeviceAuthorizationsTable, DeviceAuthorizationsColumn),
 	)
 }
 func newClientRolesStep() *sqlgraph.Step {

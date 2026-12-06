@@ -10,6 +10,7 @@ import (
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/clientapp"
 	"sso.internal/sso/ent/dataexport"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/emailoutbox"
 	"sso.internal/sso/ent/emailverificationtoken"
 	"sso.internal/sso/ent/knownaccount"
@@ -174,6 +175,12 @@ func (r *entPurgeRepository) DeleteExpiredTrustedDevices(ctx context.Context, re
 func (r *entPurgeRepository) DeleteExpiredDataExports(ctx context.Context, before time.Time, limit int) (int, error) {
 	return r.client.DataExport.Delete().Where(predicate.DataExport(batch(dataexport.Table, limit, func(t *sql.SelectTable, s *sql.Selector) {
 		s.Where(sql.LT(t.C(dataexport.FieldExpiresAt), before))
+	}))).Exec(ctx)
+}
+
+func (r *entPurgeRepository) DeleteExpiredDeviceAuthorizations(ctx context.Context, before time.Time, limit int) (int, error) {
+	return r.client.DeviceAuthorization.Delete().Where(predicate.DeviceAuthorization(batch(deviceauthorization.Table, limit, func(t *sql.SelectTable, s *sql.Selector) {
+		s.Where(sql.LT(t.C(deviceauthorization.FieldExpiresAt), before))
 	}))).Exec(ctx)
 }
 
