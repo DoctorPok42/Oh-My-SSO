@@ -31,6 +31,8 @@ type InstanceSettings struct {
 	IPAllowlist                 []string
 	MFARequiredGlobally         bool
 	RequirePAR                  bool // every OIDC client must push its authorization requests (RFC 9126)
+	DeviceCodeLifetimeSeconds   int  // how long a device authorization request waits for the user (RFC 8628)
+	DevicePollIntervalSeconds   int  // how often a device may poll /token while it waits
 	NotificationEmailEnabled    bool
 	KeyRotationGraceHours       int
 	KeyRotationIntervalDays     int // 0: no automatic rotation

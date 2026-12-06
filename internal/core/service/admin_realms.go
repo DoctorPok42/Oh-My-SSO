@@ -208,6 +208,8 @@ type SettingsView struct {
 	AccountDeletionEnabled      bool      `json:"account_deletion_enabled"`
 	EmailChangeAllowed          bool      `json:"email_change_allowed"`
 	RequirePAR                  bool      `json:"require_par"` // every OIDC client must use PAR (RFC 9126)
+	DeviceCodeLifetimeSeconds   int       `json:"device_code_lifetime_seconds"`
+	DevicePollIntervalSeconds   int       `json:"device_poll_interval_seconds"`
 	UpdatedAt                   time.Time `json:"updated_at"`
 	UpdatedBy                   string    `json:"updated_by"`
 }
@@ -248,6 +250,7 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		MailFromName: st.MailFromName, MailFromAddress: st.MailFromAddress, MailReplyTo: st.MailReplyTo, MailLogoURL: st.MailLogoURL, BulkLimit: effectiveBulkLimit(st),
 		ExpiredDataRetentionDays: EffectiveRetentionDays(st), AuditLogRetentionDays: EffectiveAuditLogRetentionDays(st),
 		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed, RequirePAR: st.RequirePAR,
+		DeviceCodeLifetimeSeconds: st.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: st.DevicePollIntervalSeconds,
 		UpdatedAt: st.UpdatedAt, UpdatedBy: st.UpdatedBy,
 	}, nil
 }
@@ -290,6 +293,9 @@ type SettingsPatch struct {
 	EmailChangeAllowed *bool
 	// RequirePAR: every OIDC client must push its authorization requests.
 	RequirePAR *bool
+	// Device authorization grant (RFC 8628).
+	DeviceCodeLifetimeSeconds *int
+	DevicePollIntervalSeconds *int
 }
 
 // UpdateSettings validates and applies a patch. Changes apply within a
@@ -323,6 +329,8 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		{"key_rotation_grace_hours", p.KeyRotationGraceHours, int(MinKeyRotationGrace / time.Hour), 365 * 24},
 		{"key_rotation_interval_days", p.KeyRotationIntervalDays, 0, MaxKeyRotationIntervalDays},
 		{"saml_metadata_refresh_hours", p.SAMLMetadataRefreshHours, 0, MaxSAMLMetadataRefreshHours},
+		{"device_code_lifetime_seconds", p.DeviceCodeLifetimeSeconds, MinDeviceCodeLifetimeSeconds, MaxDeviceCodeLifetimeSeconds},
+		{"device_poll_interval_seconds", p.DevicePollIntervalSeconds, 1, MaxDevicePollIntervalSeconds},
 		{"bulk_limit", p.BulkLimit, 1, MaxBulkLimit},
 		{"expired_data_retention_days", p.ExpiredDataRetentionDays, MinRetentionDays, MaxRetentionDays},
 	} {
@@ -412,6 +420,7 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		MailFromName: p.MailFromName, MailFromAddress: p.MailFromAddress, MailReplyTo: p.MailReplyTo, MailLogoURL: p.MailLogoURL, BulkLimit: p.BulkLimit,
 		ExpiredDataRetentionDays: p.ExpiredDataRetentionDays, AuditLogRetentionDays: p.AuditLogRetentionDays,
 		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed, RequirePAR: p.RequirePAR,
+		DeviceCodeLifetimeSeconds: p.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: p.DevicePollIntervalSeconds,
 	}
 	if _, err := s.d.Settings.Update(ctx, st.ID, upd); err != nil {
 		return nil, fmt.Errorf("update settings: %w", err)
@@ -434,6 +443,7 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"offline_session_idle_days": p.OfflineSessionIdleDays, "offline_session_max_days": p.OfflineSessionMaxDays,
 		"lockout_duration_minutes": p.LockoutDurationMinutes, "mfa_step_up_max_age_minutes": p.MFAStepUpMaxAgeMinutes,
 		"key_rotation_grace_hours": p.KeyRotationGraceHours, "key_rotation_interval_days": p.KeyRotationIntervalDays, "saml_metadata_refresh_hours": p.SAMLMetadataRefreshHours, "bulk_limit": p.BulkLimit,
+		"device_code_lifetime_seconds": p.DeviceCodeLifetimeSeconds, "device_poll_interval_seconds": p.DevicePollIntervalSeconds,
 		"expired_data_retention_days": p.ExpiredDataRetentionDays, "audit_log_retention_days": p.AuditLogRetentionDays,
 	}
 	for k, v := range ints {

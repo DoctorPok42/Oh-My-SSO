@@ -21,6 +21,7 @@ import (
 	"sso.internal/sso/ent/clientscopemapping"
 	"sso.internal/sso/ent/consent"
 	"sso.internal/sso/ent/dataexport"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/emailoutbox"
 	"sso.internal/sso/ent/emailverificationtoken"
 	"sso.internal/sso/ent/federatedidentity"
@@ -70,6 +71,7 @@ const (
 	TypeClientScopeMapping     = "ClientScopeMapping"
 	TypeConsent                = "Consent"
 	TypeDataExport             = "DataExport"
+	TypeDeviceAuthorization    = "DeviceAuthorization"
 	TypeEmailOutbox            = "EmailOutbox"
 	TypeEmailVerificationToken = "EmailVerificationToken"
 	TypeFederatedIdentity      = "FederatedIdentity"
@@ -3618,6 +3620,9 @@ type ClientAppMutation struct {
 	consents                        map[string]struct{}
 	removedconsents                 map[string]struct{}
 	clearedconsents                 bool
+	device_authorizations           map[string]struct{}
+	removeddevice_authorizations    map[string]struct{}
+	cleareddevice_authorizations    bool
 	client_roles                    map[string]struct{}
 	removedclient_roles             map[string]struct{}
 	clearedclient_roles             bool
@@ -6759,6 +6764,60 @@ func (m *ClientAppMutation) ResetConsents() {
 	m.removedconsents = nil
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by ids.
+func (m *ClientAppMutation) AddDeviceAuthorizationIDs(ids ...string) {
+	if m.device_authorizations == nil {
+		m.device_authorizations = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.device_authorizations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeviceAuthorizations clears the "device_authorizations" edge to the DeviceAuthorization entity.
+func (m *ClientAppMutation) ClearDeviceAuthorizations() {
+	m.cleareddevice_authorizations = true
+}
+
+// DeviceAuthorizationsCleared reports if the "device_authorizations" edge to the DeviceAuthorization entity was cleared.
+func (m *ClientAppMutation) DeviceAuthorizationsCleared() bool {
+	return m.cleareddevice_authorizations
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (m *ClientAppMutation) RemoveDeviceAuthorizationIDs(ids ...string) {
+	if m.removeddevice_authorizations == nil {
+		m.removeddevice_authorizations = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.device_authorizations, ids[i])
+		m.removeddevice_authorizations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeviceAuthorizations returns the removed IDs of the "device_authorizations" edge to the DeviceAuthorization entity.
+func (m *ClientAppMutation) RemovedDeviceAuthorizationsIDs() (ids []string) {
+	for id := range m.removeddevice_authorizations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeviceAuthorizationsIDs returns the "device_authorizations" edge IDs in the mutation.
+func (m *ClientAppMutation) DeviceAuthorizationsIDs() (ids []string) {
+	for id := range m.device_authorizations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeviceAuthorizations resets all changes to the "device_authorizations" edge.
+func (m *ClientAppMutation) ResetDeviceAuthorizations() {
+	m.device_authorizations = nil
+	m.cleareddevice_authorizations = false
+	m.removeddevice_authorizations = nil
+}
+
 // AddClientRoleIDs adds the "client_roles" edge to the ClientRole entity by ids.
 func (m *ClientAppMutation) AddClientRoleIDs(ids ...string) {
 	if m.client_roles == nil {
@@ -8254,7 +8313,7 @@ func (m *ClientAppMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ClientAppMutation) AddedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.realm != nil {
 		edges = append(edges, clientapp.EdgeRealm)
 	}
@@ -8275,6 +8334,9 @@ func (m *ClientAppMutation) AddedEdges() []string {
 	}
 	if m.consents != nil {
 		edges = append(edges, clientapp.EdgeConsents)
+	}
+	if m.device_authorizations != nil {
+		edges = append(edges, clientapp.EdgeDeviceAuthorizations)
 	}
 	if m.client_roles != nil {
 		edges = append(edges, clientapp.EdgeClientRoles)
@@ -8332,6 +8394,12 @@ func (m *ClientAppMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case clientapp.EdgeDeviceAuthorizations:
+		ids := make([]ent.Value, 0, len(m.device_authorizations))
+		for id := range m.device_authorizations {
+			ids = append(ids, id)
+		}
+		return ids
 	case clientapp.EdgeClientRoles:
 		ids := make([]ent.Value, 0, len(m.client_roles))
 		for id := range m.client_roles {
@@ -8356,7 +8424,7 @@ func (m *ClientAppMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ClientAppMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.removedroles != nil {
 		edges = append(edges, clientapp.EdgeRoles)
 	}
@@ -8374,6 +8442,9 @@ func (m *ClientAppMutation) RemovedEdges() []string {
 	}
 	if m.removedconsents != nil {
 		edges = append(edges, clientapp.EdgeConsents)
+	}
+	if m.removeddevice_authorizations != nil {
+		edges = append(edges, clientapp.EdgeDeviceAuthorizations)
 	}
 	if m.removedclient_roles != nil {
 		edges = append(edges, clientapp.EdgeClientRoles)
@@ -8427,6 +8498,12 @@ func (m *ClientAppMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case clientapp.EdgeDeviceAuthorizations:
+		ids := make([]ent.Value, 0, len(m.removeddevice_authorizations))
+		for id := range m.removeddevice_authorizations {
+			ids = append(ids, id)
+		}
+		return ids
 	case clientapp.EdgeClientRoles:
 		ids := make([]ent.Value, 0, len(m.removedclient_roles))
 		for id := range m.removedclient_roles {
@@ -8451,7 +8528,7 @@ func (m *ClientAppMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ClientAppMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.clearedrealm {
 		edges = append(edges, clientapp.EdgeRealm)
 	}
@@ -8472,6 +8549,9 @@ func (m *ClientAppMutation) ClearedEdges() []string {
 	}
 	if m.clearedconsents {
 		edges = append(edges, clientapp.EdgeConsents)
+	}
+	if m.cleareddevice_authorizations {
+		edges = append(edges, clientapp.EdgeDeviceAuthorizations)
 	}
 	if m.clearedclient_roles {
 		edges = append(edges, clientapp.EdgeClientRoles)
@@ -8503,6 +8583,8 @@ func (m *ClientAppMutation) EdgeCleared(name string) bool {
 		return m.clearedtokens
 	case clientapp.EdgeConsents:
 		return m.clearedconsents
+	case clientapp.EdgeDeviceAuthorizations:
+		return m.cleareddevice_authorizations
 	case clientapp.EdgeClientRoles:
 		return m.clearedclient_roles
 	case clientapp.EdgeClientGroups:
@@ -8548,6 +8630,9 @@ func (m *ClientAppMutation) ResetEdge(name string) error {
 		return nil
 	case clientapp.EdgeConsents:
 		m.ResetConsents()
+		return nil
+	case clientapp.EdgeDeviceAuthorizations:
+		m.ResetDeviceAuthorizations()
 		return nil
 	case clientapp.EdgeClientRoles:
 		m.ResetClientRoles()
@@ -13395,6 +13480,1442 @@ func (m *DataExportMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown DataExport edge %s", name)
+}
+
+// DeviceAuthorizationMutation represents an operation that mutates the DeviceAuthorization nodes in the graph.
+type DeviceAuthorizationMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *string
+	device_code_hash  *string
+	user_code_hash    *string
+	scopes            *[]string
+	appendscopes      []string
+	status            *schema.DeviceAuthorizationStatus
+	ip_address        *string
+	user_agent        *string
+	session_id        *string
+	subject           *string
+	auth_time         *time.Time
+	amr               *[]string
+	appendamr         []string
+	expires_at        *time.Time
+	created_at        *time.Time
+	clearedFields     map[string]struct{}
+	realm             *string
+	clearedrealm      bool
+	client_app        *string
+	clearedclient_app bool
+	user              *string
+	cleareduser       bool
+	done              bool
+	oldValue          func(context.Context) (*DeviceAuthorization, error)
+	predicates        []predicate.DeviceAuthorization
+}
+
+var _ ent.Mutation = (*DeviceAuthorizationMutation)(nil)
+
+// deviceauthorizationOption allows management of the mutation configuration using functional options.
+type deviceauthorizationOption func(*DeviceAuthorizationMutation)
+
+// newDeviceAuthorizationMutation creates new mutation for the DeviceAuthorization entity.
+func newDeviceAuthorizationMutation(c config, op Op, opts ...deviceauthorizationOption) *DeviceAuthorizationMutation {
+	m := &DeviceAuthorizationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDeviceAuthorization,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDeviceAuthorizationID sets the ID field of the mutation.
+func withDeviceAuthorizationID(id string) deviceauthorizationOption {
+	return func(m *DeviceAuthorizationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DeviceAuthorization
+		)
+		m.oldValue = func(ctx context.Context) (*DeviceAuthorization, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DeviceAuthorization.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDeviceAuthorization sets the old DeviceAuthorization of the mutation.
+func withDeviceAuthorization(node *DeviceAuthorization) deviceauthorizationOption {
+	return func(m *DeviceAuthorizationMutation) {
+		m.oldValue = func(context.Context) (*DeviceAuthorization, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DeviceAuthorizationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DeviceAuthorizationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DeviceAuthorization entities.
+func (m *DeviceAuthorizationMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DeviceAuthorizationMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DeviceAuthorizationMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DeviceAuthorization.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetRealmID sets the "realm_id" field.
+func (m *DeviceAuthorizationMutation) SetRealmID(s string) {
+	m.realm = &s
+}
+
+// RealmID returns the value of the "realm_id" field in the mutation.
+func (m *DeviceAuthorizationMutation) RealmID() (r string, exists bool) {
+	v := m.realm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRealmID returns the old "realm_id" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldRealmID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRealmID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRealmID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRealmID: %w", err)
+	}
+	return oldValue.RealmID, nil
+}
+
+// ResetRealmID resets all changes to the "realm_id" field.
+func (m *DeviceAuthorizationMutation) ResetRealmID() {
+	m.realm = nil
+}
+
+// SetClientRefID sets the "client_ref_id" field.
+func (m *DeviceAuthorizationMutation) SetClientRefID(s string) {
+	m.client_app = &s
+}
+
+// ClientRefID returns the value of the "client_ref_id" field in the mutation.
+func (m *DeviceAuthorizationMutation) ClientRefID() (r string, exists bool) {
+	v := m.client_app
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClientRefID returns the old "client_ref_id" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldClientRefID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClientRefID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClientRefID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClientRefID: %w", err)
+	}
+	return oldValue.ClientRefID, nil
+}
+
+// ResetClientRefID resets all changes to the "client_ref_id" field.
+func (m *DeviceAuthorizationMutation) ResetClientRefID() {
+	m.client_app = nil
+}
+
+// SetDeviceCodeHash sets the "device_code_hash" field.
+func (m *DeviceAuthorizationMutation) SetDeviceCodeHash(s string) {
+	m.device_code_hash = &s
+}
+
+// DeviceCodeHash returns the value of the "device_code_hash" field in the mutation.
+func (m *DeviceAuthorizationMutation) DeviceCodeHash() (r string, exists bool) {
+	v := m.device_code_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeviceCodeHash returns the old "device_code_hash" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldDeviceCodeHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeviceCodeHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeviceCodeHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeviceCodeHash: %w", err)
+	}
+	return oldValue.DeviceCodeHash, nil
+}
+
+// ResetDeviceCodeHash resets all changes to the "device_code_hash" field.
+func (m *DeviceAuthorizationMutation) ResetDeviceCodeHash() {
+	m.device_code_hash = nil
+}
+
+// SetUserCodeHash sets the "user_code_hash" field.
+func (m *DeviceAuthorizationMutation) SetUserCodeHash(s string) {
+	m.user_code_hash = &s
+}
+
+// UserCodeHash returns the value of the "user_code_hash" field in the mutation.
+func (m *DeviceAuthorizationMutation) UserCodeHash() (r string, exists bool) {
+	v := m.user_code_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserCodeHash returns the old "user_code_hash" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldUserCodeHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserCodeHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserCodeHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserCodeHash: %w", err)
+	}
+	return oldValue.UserCodeHash, nil
+}
+
+// ResetUserCodeHash resets all changes to the "user_code_hash" field.
+func (m *DeviceAuthorizationMutation) ResetUserCodeHash() {
+	m.user_code_hash = nil
+}
+
+// SetScopes sets the "scopes" field.
+func (m *DeviceAuthorizationMutation) SetScopes(s []string) {
+	m.scopes = &s
+	m.appendscopes = nil
+}
+
+// Scopes returns the value of the "scopes" field in the mutation.
+func (m *DeviceAuthorizationMutation) Scopes() (r []string, exists bool) {
+	v := m.scopes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScopes returns the old "scopes" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldScopes(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScopes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScopes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScopes: %w", err)
+	}
+	return oldValue.Scopes, nil
+}
+
+// AppendScopes adds s to the "scopes" field.
+func (m *DeviceAuthorizationMutation) AppendScopes(s []string) {
+	m.appendscopes = append(m.appendscopes, s...)
+}
+
+// AppendedScopes returns the list of values that were appended to the "scopes" field in this mutation.
+func (m *DeviceAuthorizationMutation) AppendedScopes() ([]string, bool) {
+	if len(m.appendscopes) == 0 {
+		return nil, false
+	}
+	return m.appendscopes, true
+}
+
+// ClearScopes clears the value of the "scopes" field.
+func (m *DeviceAuthorizationMutation) ClearScopes() {
+	m.scopes = nil
+	m.appendscopes = nil
+	m.clearedFields[deviceauthorization.FieldScopes] = struct{}{}
+}
+
+// ScopesCleared returns if the "scopes" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) ScopesCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldScopes]
+	return ok
+}
+
+// ResetScopes resets all changes to the "scopes" field.
+func (m *DeviceAuthorizationMutation) ResetScopes() {
+	m.scopes = nil
+	m.appendscopes = nil
+	delete(m.clearedFields, deviceauthorization.FieldScopes)
+}
+
+// SetStatus sets the "status" field.
+func (m *DeviceAuthorizationMutation) SetStatus(sas schema.DeviceAuthorizationStatus) {
+	m.status = &sas
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *DeviceAuthorizationMutation) Status() (r schema.DeviceAuthorizationStatus, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldStatus(ctx context.Context) (v schema.DeviceAuthorizationStatus, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *DeviceAuthorizationMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetIPAddress sets the "ip_address" field.
+func (m *DeviceAuthorizationMutation) SetIPAddress(s string) {
+	m.ip_address = &s
+}
+
+// IPAddress returns the value of the "ip_address" field in the mutation.
+func (m *DeviceAuthorizationMutation) IPAddress() (r string, exists bool) {
+	v := m.ip_address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIPAddress returns the old "ip_address" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldIPAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIPAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIPAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIPAddress: %w", err)
+	}
+	return oldValue.IPAddress, nil
+}
+
+// ClearIPAddress clears the value of the "ip_address" field.
+func (m *DeviceAuthorizationMutation) ClearIPAddress() {
+	m.ip_address = nil
+	m.clearedFields[deviceauthorization.FieldIPAddress] = struct{}{}
+}
+
+// IPAddressCleared returns if the "ip_address" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) IPAddressCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldIPAddress]
+	return ok
+}
+
+// ResetIPAddress resets all changes to the "ip_address" field.
+func (m *DeviceAuthorizationMutation) ResetIPAddress() {
+	m.ip_address = nil
+	delete(m.clearedFields, deviceauthorization.FieldIPAddress)
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (m *DeviceAuthorizationMutation) SetUserAgent(s string) {
+	m.user_agent = &s
+}
+
+// UserAgent returns the value of the "user_agent" field in the mutation.
+func (m *DeviceAuthorizationMutation) UserAgent() (r string, exists bool) {
+	v := m.user_agent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserAgent returns the old "user_agent" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldUserAgent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserAgent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserAgent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserAgent: %w", err)
+	}
+	return oldValue.UserAgent, nil
+}
+
+// ClearUserAgent clears the value of the "user_agent" field.
+func (m *DeviceAuthorizationMutation) ClearUserAgent() {
+	m.user_agent = nil
+	m.clearedFields[deviceauthorization.FieldUserAgent] = struct{}{}
+}
+
+// UserAgentCleared returns if the "user_agent" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) UserAgentCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldUserAgent]
+	return ok
+}
+
+// ResetUserAgent resets all changes to the "user_agent" field.
+func (m *DeviceAuthorizationMutation) ResetUserAgent() {
+	m.user_agent = nil
+	delete(m.clearedFields, deviceauthorization.FieldUserAgent)
+}
+
+// SetUserID sets the "user_id" field.
+func (m *DeviceAuthorizationMutation) SetUserID(s string) {
+	m.user = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *DeviceAuthorizationMutation) UserID() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldUserID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ClearUserID clears the value of the "user_id" field.
+func (m *DeviceAuthorizationMutation) ClearUserID() {
+	m.user = nil
+	m.clearedFields[deviceauthorization.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldUserID]
+	return ok
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *DeviceAuthorizationMutation) ResetUserID() {
+	m.user = nil
+	delete(m.clearedFields, deviceauthorization.FieldUserID)
+}
+
+// SetSessionID sets the "session_id" field.
+func (m *DeviceAuthorizationMutation) SetSessionID(s string) {
+	m.session_id = &s
+}
+
+// SessionID returns the value of the "session_id" field in the mutation.
+func (m *DeviceAuthorizationMutation) SessionID() (r string, exists bool) {
+	v := m.session_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionID returns the old "session_id" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldSessionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
+	}
+	return oldValue.SessionID, nil
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (m *DeviceAuthorizationMutation) ClearSessionID() {
+	m.session_id = nil
+	m.clearedFields[deviceauthorization.FieldSessionID] = struct{}{}
+}
+
+// SessionIDCleared returns if the "session_id" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) SessionIDCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldSessionID]
+	return ok
+}
+
+// ResetSessionID resets all changes to the "session_id" field.
+func (m *DeviceAuthorizationMutation) ResetSessionID() {
+	m.session_id = nil
+	delete(m.clearedFields, deviceauthorization.FieldSessionID)
+}
+
+// SetSubject sets the "subject" field.
+func (m *DeviceAuthorizationMutation) SetSubject(s string) {
+	m.subject = &s
+}
+
+// Subject returns the value of the "subject" field in the mutation.
+func (m *DeviceAuthorizationMutation) Subject() (r string, exists bool) {
+	v := m.subject
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubject returns the old "subject" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldSubject(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubject is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubject requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubject: %w", err)
+	}
+	return oldValue.Subject, nil
+}
+
+// ClearSubject clears the value of the "subject" field.
+func (m *DeviceAuthorizationMutation) ClearSubject() {
+	m.subject = nil
+	m.clearedFields[deviceauthorization.FieldSubject] = struct{}{}
+}
+
+// SubjectCleared returns if the "subject" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) SubjectCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldSubject]
+	return ok
+}
+
+// ResetSubject resets all changes to the "subject" field.
+func (m *DeviceAuthorizationMutation) ResetSubject() {
+	m.subject = nil
+	delete(m.clearedFields, deviceauthorization.FieldSubject)
+}
+
+// SetAuthTime sets the "auth_time" field.
+func (m *DeviceAuthorizationMutation) SetAuthTime(t time.Time) {
+	m.auth_time = &t
+}
+
+// AuthTime returns the value of the "auth_time" field in the mutation.
+func (m *DeviceAuthorizationMutation) AuthTime() (r time.Time, exists bool) {
+	v := m.auth_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthTime returns the old "auth_time" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldAuthTime(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthTime: %w", err)
+	}
+	return oldValue.AuthTime, nil
+}
+
+// ClearAuthTime clears the value of the "auth_time" field.
+func (m *DeviceAuthorizationMutation) ClearAuthTime() {
+	m.auth_time = nil
+	m.clearedFields[deviceauthorization.FieldAuthTime] = struct{}{}
+}
+
+// AuthTimeCleared returns if the "auth_time" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) AuthTimeCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldAuthTime]
+	return ok
+}
+
+// ResetAuthTime resets all changes to the "auth_time" field.
+func (m *DeviceAuthorizationMutation) ResetAuthTime() {
+	m.auth_time = nil
+	delete(m.clearedFields, deviceauthorization.FieldAuthTime)
+}
+
+// SetAmr sets the "amr" field.
+func (m *DeviceAuthorizationMutation) SetAmr(s []string) {
+	m.amr = &s
+	m.appendamr = nil
+}
+
+// Amr returns the value of the "amr" field in the mutation.
+func (m *DeviceAuthorizationMutation) Amr() (r []string, exists bool) {
+	v := m.amr
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAmr returns the old "amr" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldAmr(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAmr is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAmr requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAmr: %w", err)
+	}
+	return oldValue.Amr, nil
+}
+
+// AppendAmr adds s to the "amr" field.
+func (m *DeviceAuthorizationMutation) AppendAmr(s []string) {
+	m.appendamr = append(m.appendamr, s...)
+}
+
+// AppendedAmr returns the list of values that were appended to the "amr" field in this mutation.
+func (m *DeviceAuthorizationMutation) AppendedAmr() ([]string, bool) {
+	if len(m.appendamr) == 0 {
+		return nil, false
+	}
+	return m.appendamr, true
+}
+
+// ClearAmr clears the value of the "amr" field.
+func (m *DeviceAuthorizationMutation) ClearAmr() {
+	m.amr = nil
+	m.appendamr = nil
+	m.clearedFields[deviceauthorization.FieldAmr] = struct{}{}
+}
+
+// AmrCleared returns if the "amr" field was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) AmrCleared() bool {
+	_, ok := m.clearedFields[deviceauthorization.FieldAmr]
+	return ok
+}
+
+// ResetAmr resets all changes to the "amr" field.
+func (m *DeviceAuthorizationMutation) ResetAmr() {
+	m.amr = nil
+	m.appendamr = nil
+	delete(m.clearedFields, deviceauthorization.FieldAmr)
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *DeviceAuthorizationMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *DeviceAuthorizationMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *DeviceAuthorizationMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DeviceAuthorizationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DeviceAuthorizationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DeviceAuthorization entity.
+// If the DeviceAuthorization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeviceAuthorizationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DeviceAuthorizationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearRealm clears the "realm" edge to the Realm entity.
+func (m *DeviceAuthorizationMutation) ClearRealm() {
+	m.clearedrealm = true
+	m.clearedFields[deviceauthorization.FieldRealmID] = struct{}{}
+}
+
+// RealmCleared reports if the "realm" edge to the Realm entity was cleared.
+func (m *DeviceAuthorizationMutation) RealmCleared() bool {
+	return m.clearedrealm
+}
+
+// RealmIDs returns the "realm" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RealmID instead. It exists only for internal usage by the builders.
+func (m *DeviceAuthorizationMutation) RealmIDs() (ids []string) {
+	if id := m.realm; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRealm resets all changes to the "realm" edge.
+func (m *DeviceAuthorizationMutation) ResetRealm() {
+	m.realm = nil
+	m.clearedrealm = false
+}
+
+// SetClientAppID sets the "client_app" edge to the ClientApp entity by id.
+func (m *DeviceAuthorizationMutation) SetClientAppID(id string) {
+	m.client_app = &id
+}
+
+// ClearClientApp clears the "client_app" edge to the ClientApp entity.
+func (m *DeviceAuthorizationMutation) ClearClientApp() {
+	m.clearedclient_app = true
+	m.clearedFields[deviceauthorization.FieldClientRefID] = struct{}{}
+}
+
+// ClientAppCleared reports if the "client_app" edge to the ClientApp entity was cleared.
+func (m *DeviceAuthorizationMutation) ClientAppCleared() bool {
+	return m.clearedclient_app
+}
+
+// ClientAppID returns the "client_app" edge ID in the mutation.
+func (m *DeviceAuthorizationMutation) ClientAppID() (id string, exists bool) {
+	if m.client_app != nil {
+		return *m.client_app, true
+	}
+	return
+}
+
+// ClientAppIDs returns the "client_app" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ClientAppID instead. It exists only for internal usage by the builders.
+func (m *DeviceAuthorizationMutation) ClientAppIDs() (ids []string) {
+	if id := m.client_app; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetClientApp resets all changes to the "client_app" edge.
+func (m *DeviceAuthorizationMutation) ResetClientApp() {
+	m.client_app = nil
+	m.clearedclient_app = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *DeviceAuthorizationMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[deviceauthorization.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *DeviceAuthorizationMutation) UserCleared() bool {
+	return m.UserIDCleared() || m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *DeviceAuthorizationMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *DeviceAuthorizationMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the DeviceAuthorizationMutation builder.
+func (m *DeviceAuthorizationMutation) Where(ps ...predicate.DeviceAuthorization) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DeviceAuthorizationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DeviceAuthorizationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DeviceAuthorization, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DeviceAuthorizationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DeviceAuthorizationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DeviceAuthorization).
+func (m *DeviceAuthorizationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DeviceAuthorizationMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.realm != nil {
+		fields = append(fields, deviceauthorization.FieldRealmID)
+	}
+	if m.client_app != nil {
+		fields = append(fields, deviceauthorization.FieldClientRefID)
+	}
+	if m.device_code_hash != nil {
+		fields = append(fields, deviceauthorization.FieldDeviceCodeHash)
+	}
+	if m.user_code_hash != nil {
+		fields = append(fields, deviceauthorization.FieldUserCodeHash)
+	}
+	if m.scopes != nil {
+		fields = append(fields, deviceauthorization.FieldScopes)
+	}
+	if m.status != nil {
+		fields = append(fields, deviceauthorization.FieldStatus)
+	}
+	if m.ip_address != nil {
+		fields = append(fields, deviceauthorization.FieldIPAddress)
+	}
+	if m.user_agent != nil {
+		fields = append(fields, deviceauthorization.FieldUserAgent)
+	}
+	if m.user != nil {
+		fields = append(fields, deviceauthorization.FieldUserID)
+	}
+	if m.session_id != nil {
+		fields = append(fields, deviceauthorization.FieldSessionID)
+	}
+	if m.subject != nil {
+		fields = append(fields, deviceauthorization.FieldSubject)
+	}
+	if m.auth_time != nil {
+		fields = append(fields, deviceauthorization.FieldAuthTime)
+	}
+	if m.amr != nil {
+		fields = append(fields, deviceauthorization.FieldAmr)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, deviceauthorization.FieldExpiresAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, deviceauthorization.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DeviceAuthorizationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case deviceauthorization.FieldRealmID:
+		return m.RealmID()
+	case deviceauthorization.FieldClientRefID:
+		return m.ClientRefID()
+	case deviceauthorization.FieldDeviceCodeHash:
+		return m.DeviceCodeHash()
+	case deviceauthorization.FieldUserCodeHash:
+		return m.UserCodeHash()
+	case deviceauthorization.FieldScopes:
+		return m.Scopes()
+	case deviceauthorization.FieldStatus:
+		return m.Status()
+	case deviceauthorization.FieldIPAddress:
+		return m.IPAddress()
+	case deviceauthorization.FieldUserAgent:
+		return m.UserAgent()
+	case deviceauthorization.FieldUserID:
+		return m.UserID()
+	case deviceauthorization.FieldSessionID:
+		return m.SessionID()
+	case deviceauthorization.FieldSubject:
+		return m.Subject()
+	case deviceauthorization.FieldAuthTime:
+		return m.AuthTime()
+	case deviceauthorization.FieldAmr:
+		return m.Amr()
+	case deviceauthorization.FieldExpiresAt:
+		return m.ExpiresAt()
+	case deviceauthorization.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DeviceAuthorizationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case deviceauthorization.FieldRealmID:
+		return m.OldRealmID(ctx)
+	case deviceauthorization.FieldClientRefID:
+		return m.OldClientRefID(ctx)
+	case deviceauthorization.FieldDeviceCodeHash:
+		return m.OldDeviceCodeHash(ctx)
+	case deviceauthorization.FieldUserCodeHash:
+		return m.OldUserCodeHash(ctx)
+	case deviceauthorization.FieldScopes:
+		return m.OldScopes(ctx)
+	case deviceauthorization.FieldStatus:
+		return m.OldStatus(ctx)
+	case deviceauthorization.FieldIPAddress:
+		return m.OldIPAddress(ctx)
+	case deviceauthorization.FieldUserAgent:
+		return m.OldUserAgent(ctx)
+	case deviceauthorization.FieldUserID:
+		return m.OldUserID(ctx)
+	case deviceauthorization.FieldSessionID:
+		return m.OldSessionID(ctx)
+	case deviceauthorization.FieldSubject:
+		return m.OldSubject(ctx)
+	case deviceauthorization.FieldAuthTime:
+		return m.OldAuthTime(ctx)
+	case deviceauthorization.FieldAmr:
+		return m.OldAmr(ctx)
+	case deviceauthorization.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case deviceauthorization.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown DeviceAuthorization field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeviceAuthorizationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case deviceauthorization.FieldRealmID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRealmID(v)
+		return nil
+	case deviceauthorization.FieldClientRefID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClientRefID(v)
+		return nil
+	case deviceauthorization.FieldDeviceCodeHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeviceCodeHash(v)
+		return nil
+	case deviceauthorization.FieldUserCodeHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserCodeHash(v)
+		return nil
+	case deviceauthorization.FieldScopes:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScopes(v)
+		return nil
+	case deviceauthorization.FieldStatus:
+		v, ok := value.(schema.DeviceAuthorizationStatus)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case deviceauthorization.FieldIPAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIPAddress(v)
+		return nil
+	case deviceauthorization.FieldUserAgent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserAgent(v)
+		return nil
+	case deviceauthorization.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case deviceauthorization.FieldSessionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionID(v)
+		return nil
+	case deviceauthorization.FieldSubject:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubject(v)
+		return nil
+	case deviceauthorization.FieldAuthTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthTime(v)
+		return nil
+	case deviceauthorization.FieldAmr:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAmr(v)
+		return nil
+	case deviceauthorization.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case deviceauthorization.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DeviceAuthorization field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DeviceAuthorizationMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DeviceAuthorizationMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeviceAuthorizationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown DeviceAuthorization numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DeviceAuthorizationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(deviceauthorization.FieldScopes) {
+		fields = append(fields, deviceauthorization.FieldScopes)
+	}
+	if m.FieldCleared(deviceauthorization.FieldIPAddress) {
+		fields = append(fields, deviceauthorization.FieldIPAddress)
+	}
+	if m.FieldCleared(deviceauthorization.FieldUserAgent) {
+		fields = append(fields, deviceauthorization.FieldUserAgent)
+	}
+	if m.FieldCleared(deviceauthorization.FieldUserID) {
+		fields = append(fields, deviceauthorization.FieldUserID)
+	}
+	if m.FieldCleared(deviceauthorization.FieldSessionID) {
+		fields = append(fields, deviceauthorization.FieldSessionID)
+	}
+	if m.FieldCleared(deviceauthorization.FieldSubject) {
+		fields = append(fields, deviceauthorization.FieldSubject)
+	}
+	if m.FieldCleared(deviceauthorization.FieldAuthTime) {
+		fields = append(fields, deviceauthorization.FieldAuthTime)
+	}
+	if m.FieldCleared(deviceauthorization.FieldAmr) {
+		fields = append(fields, deviceauthorization.FieldAmr)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DeviceAuthorizationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DeviceAuthorizationMutation) ClearField(name string) error {
+	switch name {
+	case deviceauthorization.FieldScopes:
+		m.ClearScopes()
+		return nil
+	case deviceauthorization.FieldIPAddress:
+		m.ClearIPAddress()
+		return nil
+	case deviceauthorization.FieldUserAgent:
+		m.ClearUserAgent()
+		return nil
+	case deviceauthorization.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case deviceauthorization.FieldSessionID:
+		m.ClearSessionID()
+		return nil
+	case deviceauthorization.FieldSubject:
+		m.ClearSubject()
+		return nil
+	case deviceauthorization.FieldAuthTime:
+		m.ClearAuthTime()
+		return nil
+	case deviceauthorization.FieldAmr:
+		m.ClearAmr()
+		return nil
+	}
+	return fmt.Errorf("unknown DeviceAuthorization nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DeviceAuthorizationMutation) ResetField(name string) error {
+	switch name {
+	case deviceauthorization.FieldRealmID:
+		m.ResetRealmID()
+		return nil
+	case deviceauthorization.FieldClientRefID:
+		m.ResetClientRefID()
+		return nil
+	case deviceauthorization.FieldDeviceCodeHash:
+		m.ResetDeviceCodeHash()
+		return nil
+	case deviceauthorization.FieldUserCodeHash:
+		m.ResetUserCodeHash()
+		return nil
+	case deviceauthorization.FieldScopes:
+		m.ResetScopes()
+		return nil
+	case deviceauthorization.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case deviceauthorization.FieldIPAddress:
+		m.ResetIPAddress()
+		return nil
+	case deviceauthorization.FieldUserAgent:
+		m.ResetUserAgent()
+		return nil
+	case deviceauthorization.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case deviceauthorization.FieldSessionID:
+		m.ResetSessionID()
+		return nil
+	case deviceauthorization.FieldSubject:
+		m.ResetSubject()
+		return nil
+	case deviceauthorization.FieldAuthTime:
+		m.ResetAuthTime()
+		return nil
+	case deviceauthorization.FieldAmr:
+		m.ResetAmr()
+		return nil
+	case deviceauthorization.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case deviceauthorization.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DeviceAuthorization field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DeviceAuthorizationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.realm != nil {
+		edges = append(edges, deviceauthorization.EdgeRealm)
+	}
+	if m.client_app != nil {
+		edges = append(edges, deviceauthorization.EdgeClientApp)
+	}
+	if m.user != nil {
+		edges = append(edges, deviceauthorization.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DeviceAuthorizationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case deviceauthorization.EdgeRealm:
+		if id := m.realm; id != nil {
+			return []ent.Value{*id}
+		}
+	case deviceauthorization.EdgeClientApp:
+		if id := m.client_app; id != nil {
+			return []ent.Value{*id}
+		}
+	case deviceauthorization.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DeviceAuthorizationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DeviceAuthorizationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DeviceAuthorizationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedrealm {
+		edges = append(edges, deviceauthorization.EdgeRealm)
+	}
+	if m.clearedclient_app {
+		edges = append(edges, deviceauthorization.EdgeClientApp)
+	}
+	if m.cleareduser {
+		edges = append(edges, deviceauthorization.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DeviceAuthorizationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case deviceauthorization.EdgeRealm:
+		return m.clearedrealm
+	case deviceauthorization.EdgeClientApp:
+		return m.clearedclient_app
+	case deviceauthorization.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DeviceAuthorizationMutation) ClearEdge(name string) error {
+	switch name {
+	case deviceauthorization.EdgeRealm:
+		m.ClearRealm()
+		return nil
+	case deviceauthorization.EdgeClientApp:
+		m.ClearClientApp()
+		return nil
+	case deviceauthorization.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown DeviceAuthorization unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DeviceAuthorizationMutation) ResetEdge(name string) error {
+	switch name {
+	case deviceauthorization.EdgeRealm:
+		m.ResetRealm()
+		return nil
+	case deviceauthorization.EdgeClientApp:
+		m.ResetClientApp()
+		return nil
+	case deviceauthorization.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown DeviceAuthorization edge %s", name)
 }
 
 // EmailOutboxMutation represents an operation that mutates the EmailOutbox nodes in the graph.
@@ -19803,77 +21324,81 @@ func (m *IdentityProviderMutation) ResetEdge(name string) error {
 // InstanceSettingsMutation represents an operation that mutates the InstanceSettings nodes in the graph.
 type InstanceSettingsMutation struct {
 	config
-	op                             Op
-	typ                            string
-	id                             *string
-	managed_by                     *schema.InstanceSettingsManagedBy
-	min_password_length            *int
-	addmin_password_length         *int
-	password_expiry_days           *int
-	addpassword_expiry_days        *int
-	password_history_count         *int
-	addpassword_history_count      *int
-	password_breach_check_enabled  *bool
-	account_deletion_enabled       *bool
-	email_change_allowed           *bool
-	session_idle_minutes           *int
-	addsession_idle_minutes        *int
-	session_max_hours              *int
-	addsession_max_hours           *int
-	remember_me_enabled            *bool
-	remember_me_idle_days          *int
-	addremember_me_idle_days       *int
-	remember_me_max_days           *int
-	addremember_me_max_days        *int
-	offline_session_idle_days      *int
-	addoffline_session_idle_days   *int
-	offline_session_max_days       *int
-	addoffline_session_max_days    *int
-	lockout_threshold              *int
-	addlockout_threshold           *int
-	lockout_duration_minutes       *int
-	addlockout_duration_minutes    *int
-	ip_allowlist                   *[]string
-	appendip_allowlist             []string
-	mfa_required_globally          *bool
-	require_par                    *bool
-	notification_email_enabled     *bool
-	key_rotation_grace_hours       *int
-	addkey_rotation_grace_hours    *int
-	key_rotation_interval_days     *int
-	addkey_rotation_interval_days  *int
-	key_rotation_claimed_until     *time.Time
-	saml_metadata_refresh_hours    *int
-	addsaml_metadata_refresh_hours *int
-	mfa_step_up_max_age_minutes    *int
-	addmfa_step_up_max_age_minutes *int
-	mfa_trusted_device_enabled     *bool
-	mfa_trusted_device_days        *int
-	addmfa_trusted_device_days     *int
-	password_reset_ttl_minutes     *int
-	addpassword_reset_ttl_minutes  *int
-	invite_ttl_hours               *int
-	addinvite_ttl_hours            *int
-	suspicious_login_email_enabled *bool
-	default_locale                 *string
-	mail_from_name                 *string
-	mail_from_address              *string
-	mail_reply_to                  *string
-	mail_logo_url                  *string
-	bulk_limit                     *int
-	addbulk_limit                  *int
-	expired_data_retention_days    *int
-	addexpired_data_retention_days *int
-	audit_log_retention_days       *int
-	addaudit_log_retention_days    *int
-	updated_at                     *time.Time
-	updated_by                     *string
-	clearedFields                  map[string]struct{}
-	realm                          *string
-	clearedrealm                   bool
-	done                           bool
-	oldValue                       func(context.Context) (*InstanceSettings, error)
-	predicates                     []predicate.InstanceSettings
+	op                              Op
+	typ                             string
+	id                              *string
+	managed_by                      *schema.InstanceSettingsManagedBy
+	min_password_length             *int
+	addmin_password_length          *int
+	password_expiry_days            *int
+	addpassword_expiry_days         *int
+	password_history_count          *int
+	addpassword_history_count       *int
+	password_breach_check_enabled   *bool
+	account_deletion_enabled        *bool
+	email_change_allowed            *bool
+	session_idle_minutes            *int
+	addsession_idle_minutes         *int
+	session_max_hours               *int
+	addsession_max_hours            *int
+	remember_me_enabled             *bool
+	remember_me_idle_days           *int
+	addremember_me_idle_days        *int
+	remember_me_max_days            *int
+	addremember_me_max_days         *int
+	offline_session_idle_days       *int
+	addoffline_session_idle_days    *int
+	offline_session_max_days        *int
+	addoffline_session_max_days     *int
+	lockout_threshold               *int
+	addlockout_threshold            *int
+	lockout_duration_minutes        *int
+	addlockout_duration_minutes     *int
+	ip_allowlist                    *[]string
+	appendip_allowlist              []string
+	mfa_required_globally           *bool
+	require_par                     *bool
+	device_code_lifetime_seconds    *int
+	adddevice_code_lifetime_seconds *int
+	device_poll_interval_seconds    *int
+	adddevice_poll_interval_seconds *int
+	notification_email_enabled      *bool
+	key_rotation_grace_hours        *int
+	addkey_rotation_grace_hours     *int
+	key_rotation_interval_days      *int
+	addkey_rotation_interval_days   *int
+	key_rotation_claimed_until      *time.Time
+	saml_metadata_refresh_hours     *int
+	addsaml_metadata_refresh_hours  *int
+	mfa_step_up_max_age_minutes     *int
+	addmfa_step_up_max_age_minutes  *int
+	mfa_trusted_device_enabled      *bool
+	mfa_trusted_device_days         *int
+	addmfa_trusted_device_days      *int
+	password_reset_ttl_minutes      *int
+	addpassword_reset_ttl_minutes   *int
+	invite_ttl_hours                *int
+	addinvite_ttl_hours             *int
+	suspicious_login_email_enabled  *bool
+	default_locale                  *string
+	mail_from_name                  *string
+	mail_from_address               *string
+	mail_reply_to                   *string
+	mail_logo_url                   *string
+	bulk_limit                      *int
+	addbulk_limit                   *int
+	expired_data_retention_days     *int
+	addexpired_data_retention_days  *int
+	audit_log_retention_days        *int
+	addaudit_log_retention_days     *int
+	updated_at                      *time.Time
+	updated_by                      *string
+	clearedFields                   map[string]struct{}
+	realm                           *string
+	clearedrealm                    bool
+	done                            bool
+	oldValue                        func(context.Context) (*InstanceSettings, error)
+	predicates                      []predicate.InstanceSettings
 }
 
 var _ ent.Mutation = (*InstanceSettingsMutation)(nil)
@@ -20949,6 +22474,118 @@ func (m *InstanceSettingsMutation) ResetRequirePar() {
 	m.require_par = nil
 }
 
+// SetDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field.
+func (m *InstanceSettingsMutation) SetDeviceCodeLifetimeSeconds(i int) {
+	m.device_code_lifetime_seconds = &i
+	m.adddevice_code_lifetime_seconds = nil
+}
+
+// DeviceCodeLifetimeSeconds returns the value of the "device_code_lifetime_seconds" field in the mutation.
+func (m *InstanceSettingsMutation) DeviceCodeLifetimeSeconds() (r int, exists bool) {
+	v := m.device_code_lifetime_seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeviceCodeLifetimeSeconds returns the old "device_code_lifetime_seconds" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldDeviceCodeLifetimeSeconds(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeviceCodeLifetimeSeconds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeviceCodeLifetimeSeconds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeviceCodeLifetimeSeconds: %w", err)
+	}
+	return oldValue.DeviceCodeLifetimeSeconds, nil
+}
+
+// AddDeviceCodeLifetimeSeconds adds i to the "device_code_lifetime_seconds" field.
+func (m *InstanceSettingsMutation) AddDeviceCodeLifetimeSeconds(i int) {
+	if m.adddevice_code_lifetime_seconds != nil {
+		*m.adddevice_code_lifetime_seconds += i
+	} else {
+		m.adddevice_code_lifetime_seconds = &i
+	}
+}
+
+// AddedDeviceCodeLifetimeSeconds returns the value that was added to the "device_code_lifetime_seconds" field in this mutation.
+func (m *InstanceSettingsMutation) AddedDeviceCodeLifetimeSeconds() (r int, exists bool) {
+	v := m.adddevice_code_lifetime_seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeviceCodeLifetimeSeconds resets all changes to the "device_code_lifetime_seconds" field.
+func (m *InstanceSettingsMutation) ResetDeviceCodeLifetimeSeconds() {
+	m.device_code_lifetime_seconds = nil
+	m.adddevice_code_lifetime_seconds = nil
+}
+
+// SetDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field.
+func (m *InstanceSettingsMutation) SetDevicePollIntervalSeconds(i int) {
+	m.device_poll_interval_seconds = &i
+	m.adddevice_poll_interval_seconds = nil
+}
+
+// DevicePollIntervalSeconds returns the value of the "device_poll_interval_seconds" field in the mutation.
+func (m *InstanceSettingsMutation) DevicePollIntervalSeconds() (r int, exists bool) {
+	v := m.device_poll_interval_seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDevicePollIntervalSeconds returns the old "device_poll_interval_seconds" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldDevicePollIntervalSeconds(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDevicePollIntervalSeconds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDevicePollIntervalSeconds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDevicePollIntervalSeconds: %w", err)
+	}
+	return oldValue.DevicePollIntervalSeconds, nil
+}
+
+// AddDevicePollIntervalSeconds adds i to the "device_poll_interval_seconds" field.
+func (m *InstanceSettingsMutation) AddDevicePollIntervalSeconds(i int) {
+	if m.adddevice_poll_interval_seconds != nil {
+		*m.adddevice_poll_interval_seconds += i
+	} else {
+		m.adddevice_poll_interval_seconds = &i
+	}
+}
+
+// AddedDevicePollIntervalSeconds returns the value that was added to the "device_poll_interval_seconds" field in this mutation.
+func (m *InstanceSettingsMutation) AddedDevicePollIntervalSeconds() (r int, exists bool) {
+	v := m.adddevice_poll_interval_seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDevicePollIntervalSeconds resets all changes to the "device_poll_interval_seconds" field.
+func (m *InstanceSettingsMutation) ResetDevicePollIntervalSeconds() {
+	m.device_poll_interval_seconds = nil
+	m.adddevice_poll_interval_seconds = nil
+}
+
 // SetNotificationEmailEnabled sets the "notification_email_enabled" field.
 func (m *InstanceSettingsMutation) SetNotificationEmailEnabled(b bool) {
 	m.notification_email_enabled = &b
@@ -21992,7 +23629,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 41)
+	fields := make([]string, 0, 43)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -22052,6 +23689,12 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	}
 	if m.require_par != nil {
 		fields = append(fields, instancesettings.FieldRequirePar)
+	}
+	if m.device_code_lifetime_seconds != nil {
+		fields = append(fields, instancesettings.FieldDeviceCodeLifetimeSeconds)
+	}
+	if m.device_poll_interval_seconds != nil {
+		fields = append(fields, instancesettings.FieldDevicePollIntervalSeconds)
 	}
 	if m.notification_email_enabled != nil {
 		fields = append(fields, instancesettings.FieldNotificationEmailEnabled)
@@ -22164,6 +23807,10 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.MfaRequiredGlobally()
 	case instancesettings.FieldRequirePar:
 		return m.RequirePar()
+	case instancesettings.FieldDeviceCodeLifetimeSeconds:
+		return m.DeviceCodeLifetimeSeconds()
+	case instancesettings.FieldDevicePollIntervalSeconds:
+		return m.DevicePollIntervalSeconds()
 	case instancesettings.FieldNotificationEmailEnabled:
 		return m.NotificationEmailEnabled()
 	case instancesettings.FieldKeyRotationGraceHours:
@@ -22255,6 +23902,10 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldMfaRequiredGlobally(ctx)
 	case instancesettings.FieldRequirePar:
 		return m.OldRequirePar(ctx)
+	case instancesettings.FieldDeviceCodeLifetimeSeconds:
+		return m.OldDeviceCodeLifetimeSeconds(ctx)
+	case instancesettings.FieldDevicePollIntervalSeconds:
+		return m.OldDevicePollIntervalSeconds(ctx)
 	case instancesettings.FieldNotificationEmailEnabled:
 		return m.OldNotificationEmailEnabled(ctx)
 	case instancesettings.FieldKeyRotationGraceHours:
@@ -22446,6 +24097,20 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetRequirePar(v)
 		return nil
+	case instancesettings.FieldDeviceCodeLifetimeSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeviceCodeLifetimeSeconds(v)
+		return nil
+	case instancesettings.FieldDevicePollIntervalSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDevicePollIntervalSeconds(v)
+		return nil
 	case instancesettings.FieldNotificationEmailEnabled:
 		v, ok := value.(bool)
 		if !ok {
@@ -22634,6 +24299,12 @@ func (m *InstanceSettingsMutation) AddedFields() []string {
 	if m.addlockout_duration_minutes != nil {
 		fields = append(fields, instancesettings.FieldLockoutDurationMinutes)
 	}
+	if m.adddevice_code_lifetime_seconds != nil {
+		fields = append(fields, instancesettings.FieldDeviceCodeLifetimeSeconds)
+	}
+	if m.adddevice_poll_interval_seconds != nil {
+		fields = append(fields, instancesettings.FieldDevicePollIntervalSeconds)
+	}
 	if m.addkey_rotation_grace_hours != nil {
 		fields = append(fields, instancesettings.FieldKeyRotationGraceHours)
 	}
@@ -22694,6 +24365,10 @@ func (m *InstanceSettingsMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedLockoutThreshold()
 	case instancesettings.FieldLockoutDurationMinutes:
 		return m.AddedLockoutDurationMinutes()
+	case instancesettings.FieldDeviceCodeLifetimeSeconds:
+		return m.AddedDeviceCodeLifetimeSeconds()
+	case instancesettings.FieldDevicePollIntervalSeconds:
+		return m.AddedDevicePollIntervalSeconds()
 	case instancesettings.FieldKeyRotationGraceHours:
 		return m.AddedKeyRotationGraceHours()
 	case instancesettings.FieldKeyRotationIntervalDays:
@@ -22799,6 +24474,20 @@ func (m *InstanceSettingsMutation) AddField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddLockoutDurationMinutes(v)
+		return nil
+	case instancesettings.FieldDeviceCodeLifetimeSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeviceCodeLifetimeSeconds(v)
+		return nil
+	case instancesettings.FieldDevicePollIntervalSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDevicePollIntervalSeconds(v)
 		return nil
 	case instancesettings.FieldKeyRotationGraceHours:
 		v, ok := value.(int)
@@ -22977,6 +24666,12 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldRequirePar:
 		m.ResetRequirePar()
+		return nil
+	case instancesettings.FieldDeviceCodeLifetimeSeconds:
+		m.ResetDeviceCodeLifetimeSeconds()
+		return nil
+	case instancesettings.FieldDevicePollIntervalSeconds:
+		m.ResetDevicePollIntervalSeconds()
 		return nil
 	case instancesettings.FieldNotificationEmailEnabled:
 		m.ResetNotificationEmailEnabled()
@@ -31248,73 +32943,76 @@ func (m *PermissionMutation) ResetEdge(name string) error {
 // RealmMutation represents an operation that mutates the Realm nodes in the graph.
 type RealmMutation struct {
 	config
-	op                        Op
-	typ                       string
-	id                        *string
-	name                      *string
-	is_system_realm           *bool
-	display_name              *string
-	created_at                *time.Time
-	updated_at                *time.Time
-	status                    *schema.RealmStatus
-	pairwise_subject_salt     *string
-	clearedFields             map[string]struct{}
-	users                     map[string]struct{}
-	removedusers              map[string]struct{}
-	clearedusers              bool
-	roles                     map[string]struct{}
-	removedroles              map[string]struct{}
-	clearedroles              bool
-	groups                    map[string]struct{}
-	removedgroups             map[string]struct{}
-	clearedgroups             bool
-	permissions               map[string]struct{}
-	removedpermissions        map[string]struct{}
-	clearedpermissions        bool
-	client_scopes             map[string]struct{}
-	removedclient_scopes      map[string]struct{}
-	clearedclient_scopes      bool
-	api_resources             map[string]struct{}
-	removedapi_resources      map[string]struct{}
-	clearedapi_resources      bool
-	client_apps               map[string]struct{}
-	removedclient_apps        map[string]struct{}
-	clearedclient_apps        bool
-	sessions                  map[string]struct{}
-	removedsessions           map[string]struct{}
-	clearedsessions           bool
-	signing_keys              map[string]struct{}
-	removedsigning_keys       map[string]struct{}
-	clearedsigning_keys       bool
-	audit_logs                map[string]struct{}
-	removedaudit_logs         map[string]struct{}
-	clearedaudit_logs         bool
-	identity_providers        map[string]struct{}
-	removedidentity_providers map[string]struct{}
-	clearedidentity_providers bool
-	instance_settings         *string
-	clearedinstance_settings  bool
-	timeouts                  map[string]struct{}
-	removedtimeouts           map[string]struct{}
-	clearedtimeouts           bool
-	mfa_policies              map[string]struct{}
-	removedmfa_policies       map[string]struct{}
-	clearedmfa_policies       bool
-	known_accounts            map[string]struct{}
-	removedknown_accounts     map[string]struct{}
-	clearedknown_accounts     bool
-	trusted_devices           map[string]struct{}
-	removedtrusted_devices    map[string]struct{}
-	clearedtrusted_devices    bool
-	user_import_jobs          map[string]struct{}
-	removeduser_import_jobs   map[string]struct{}
-	cleareduser_import_jobs   bool
-	bulk_jobs                 map[string]struct{}
-	removedbulk_jobs          map[string]struct{}
-	clearedbulk_jobs          bool
-	done                      bool
-	oldValue                  func(context.Context) (*Realm, error)
-	predicates                []predicate.Realm
+	op                           Op
+	typ                          string
+	id                           *string
+	name                         *string
+	is_system_realm              *bool
+	display_name                 *string
+	created_at                   *time.Time
+	updated_at                   *time.Time
+	status                       *schema.RealmStatus
+	pairwise_subject_salt        *string
+	clearedFields                map[string]struct{}
+	users                        map[string]struct{}
+	removedusers                 map[string]struct{}
+	clearedusers                 bool
+	roles                        map[string]struct{}
+	removedroles                 map[string]struct{}
+	clearedroles                 bool
+	groups                       map[string]struct{}
+	removedgroups                map[string]struct{}
+	clearedgroups                bool
+	permissions                  map[string]struct{}
+	removedpermissions           map[string]struct{}
+	clearedpermissions           bool
+	client_scopes                map[string]struct{}
+	removedclient_scopes         map[string]struct{}
+	clearedclient_scopes         bool
+	api_resources                map[string]struct{}
+	removedapi_resources         map[string]struct{}
+	clearedapi_resources         bool
+	client_apps                  map[string]struct{}
+	removedclient_apps           map[string]struct{}
+	clearedclient_apps           bool
+	sessions                     map[string]struct{}
+	removedsessions              map[string]struct{}
+	clearedsessions              bool
+	signing_keys                 map[string]struct{}
+	removedsigning_keys          map[string]struct{}
+	clearedsigning_keys          bool
+	audit_logs                   map[string]struct{}
+	removedaudit_logs            map[string]struct{}
+	clearedaudit_logs            bool
+	identity_providers           map[string]struct{}
+	removedidentity_providers    map[string]struct{}
+	clearedidentity_providers    bool
+	instance_settings            *string
+	clearedinstance_settings     bool
+	timeouts                     map[string]struct{}
+	removedtimeouts              map[string]struct{}
+	clearedtimeouts              bool
+	mfa_policies                 map[string]struct{}
+	removedmfa_policies          map[string]struct{}
+	clearedmfa_policies          bool
+	known_accounts               map[string]struct{}
+	removedknown_accounts        map[string]struct{}
+	clearedknown_accounts        bool
+	trusted_devices              map[string]struct{}
+	removedtrusted_devices       map[string]struct{}
+	clearedtrusted_devices       bool
+	user_import_jobs             map[string]struct{}
+	removeduser_import_jobs      map[string]struct{}
+	cleareduser_import_jobs      bool
+	bulk_jobs                    map[string]struct{}
+	removedbulk_jobs             map[string]struct{}
+	clearedbulk_jobs             bool
+	device_authorizations        map[string]struct{}
+	removeddevice_authorizations map[string]struct{}
+	cleareddevice_authorizations bool
+	done                         bool
+	oldValue                     func(context.Context) (*Realm, error)
+	predicates                   []predicate.Realm
 }
 
 var _ ent.Mutation = (*RealmMutation)(nil)
@@ -32656,6 +34354,60 @@ func (m *RealmMutation) ResetBulkJobs() {
 	m.removedbulk_jobs = nil
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by ids.
+func (m *RealmMutation) AddDeviceAuthorizationIDs(ids ...string) {
+	if m.device_authorizations == nil {
+		m.device_authorizations = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.device_authorizations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeviceAuthorizations clears the "device_authorizations" edge to the DeviceAuthorization entity.
+func (m *RealmMutation) ClearDeviceAuthorizations() {
+	m.cleareddevice_authorizations = true
+}
+
+// DeviceAuthorizationsCleared reports if the "device_authorizations" edge to the DeviceAuthorization entity was cleared.
+func (m *RealmMutation) DeviceAuthorizationsCleared() bool {
+	return m.cleareddevice_authorizations
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (m *RealmMutation) RemoveDeviceAuthorizationIDs(ids ...string) {
+	if m.removeddevice_authorizations == nil {
+		m.removeddevice_authorizations = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.device_authorizations, ids[i])
+		m.removeddevice_authorizations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeviceAuthorizations returns the removed IDs of the "device_authorizations" edge to the DeviceAuthorization entity.
+func (m *RealmMutation) RemovedDeviceAuthorizationsIDs() (ids []string) {
+	for id := range m.removeddevice_authorizations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeviceAuthorizationsIDs returns the "device_authorizations" edge IDs in the mutation.
+func (m *RealmMutation) DeviceAuthorizationsIDs() (ids []string) {
+	for id := range m.device_authorizations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeviceAuthorizations resets all changes to the "device_authorizations" edge.
+func (m *RealmMutation) ResetDeviceAuthorizations() {
+	m.device_authorizations = nil
+	m.cleareddevice_authorizations = false
+	m.removeddevice_authorizations = nil
+}
+
 // Where appends a list predicates to the RealmMutation builder.
 func (m *RealmMutation) Where(ps ...predicate.Realm) {
 	m.predicates = append(m.predicates, ps...)
@@ -32906,7 +34658,7 @@ func (m *RealmMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RealmMutation) AddedEdges() []string {
-	edges := make([]string, 0, 18)
+	edges := make([]string, 0, 19)
 	if m.users != nil {
 		edges = append(edges, realm.EdgeUsers)
 	}
@@ -32960,6 +34712,9 @@ func (m *RealmMutation) AddedEdges() []string {
 	}
 	if m.bulk_jobs != nil {
 		edges = append(edges, realm.EdgeBulkJobs)
+	}
+	if m.device_authorizations != nil {
+		edges = append(edges, realm.EdgeDeviceAuthorizations)
 	}
 	return edges
 }
@@ -33074,13 +34829,19 @@ func (m *RealmMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case realm.EdgeDeviceAuthorizations:
+		ids := make([]ent.Value, 0, len(m.device_authorizations))
+		for id := range m.device_authorizations {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RealmMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 18)
+	edges := make([]string, 0, 19)
 	if m.removedusers != nil {
 		edges = append(edges, realm.EdgeUsers)
 	}
@@ -33131,6 +34892,9 @@ func (m *RealmMutation) RemovedEdges() []string {
 	}
 	if m.removedbulk_jobs != nil {
 		edges = append(edges, realm.EdgeBulkJobs)
+	}
+	if m.removeddevice_authorizations != nil {
+		edges = append(edges, realm.EdgeDeviceAuthorizations)
 	}
 	return edges
 }
@@ -33241,13 +35005,19 @@ func (m *RealmMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case realm.EdgeDeviceAuthorizations:
+		ids := make([]ent.Value, 0, len(m.removeddevice_authorizations))
+		for id := range m.removeddevice_authorizations {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RealmMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 18)
+	edges := make([]string, 0, 19)
 	if m.clearedusers {
 		edges = append(edges, realm.EdgeUsers)
 	}
@@ -33302,6 +35072,9 @@ func (m *RealmMutation) ClearedEdges() []string {
 	if m.clearedbulk_jobs {
 		edges = append(edges, realm.EdgeBulkJobs)
 	}
+	if m.cleareddevice_authorizations {
+		edges = append(edges, realm.EdgeDeviceAuthorizations)
+	}
 	return edges
 }
 
@@ -33345,6 +35118,8 @@ func (m *RealmMutation) EdgeCleared(name string) bool {
 		return m.cleareduser_import_jobs
 	case realm.EdgeBulkJobs:
 		return m.clearedbulk_jobs
+	case realm.EdgeDeviceAuthorizations:
+		return m.cleareddevice_authorizations
 	}
 	return false
 }
@@ -33417,6 +35192,9 @@ func (m *RealmMutation) ResetEdge(name string) error {
 		return nil
 	case realm.EdgeBulkJobs:
 		m.ResetBulkJobs()
+		return nil
+	case realm.EdgeDeviceAuthorizations:
+		m.ResetDeviceAuthorizations()
 		return nil
 	}
 	return fmt.Errorf("unknown Realm edge %s", name)
@@ -41527,6 +43305,9 @@ type UserMutation struct {
 	data_exports                     map[string]struct{}
 	removeddata_exports              map[string]struct{}
 	cleareddata_exports              bool
+	device_authorizations            map[string]struct{}
+	removeddevice_authorizations     map[string]struct{}
+	cleareddevice_authorizations     bool
 	done                             bool
 	oldValue                         func(context.Context) (*User, error)
 	predicates                       []predicate.User
@@ -43320,6 +45101,60 @@ func (m *UserMutation) ResetDataExports() {
 	m.removeddata_exports = nil
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by ids.
+func (m *UserMutation) AddDeviceAuthorizationIDs(ids ...string) {
+	if m.device_authorizations == nil {
+		m.device_authorizations = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.device_authorizations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeviceAuthorizations clears the "device_authorizations" edge to the DeviceAuthorization entity.
+func (m *UserMutation) ClearDeviceAuthorizations() {
+	m.cleareddevice_authorizations = true
+}
+
+// DeviceAuthorizationsCleared reports if the "device_authorizations" edge to the DeviceAuthorization entity was cleared.
+func (m *UserMutation) DeviceAuthorizationsCleared() bool {
+	return m.cleareddevice_authorizations
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (m *UserMutation) RemoveDeviceAuthorizationIDs(ids ...string) {
+	if m.removeddevice_authorizations == nil {
+		m.removeddevice_authorizations = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.device_authorizations, ids[i])
+		m.removeddevice_authorizations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeviceAuthorizations returns the removed IDs of the "device_authorizations" edge to the DeviceAuthorization entity.
+func (m *UserMutation) RemovedDeviceAuthorizationsIDs() (ids []string) {
+	for id := range m.removeddevice_authorizations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeviceAuthorizationsIDs returns the "device_authorizations" edge IDs in the mutation.
+func (m *UserMutation) DeviceAuthorizationsIDs() (ids []string) {
+	for id := range m.device_authorizations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeviceAuthorizations resets all changes to the "device_authorizations" edge.
+func (m *UserMutation) ResetDeviceAuthorizations() {
+	m.device_authorizations = nil
+	m.cleareddevice_authorizations = false
+	m.removeddevice_authorizations = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -43889,7 +45724,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 14)
+	edges := make([]string, 0, 15)
 	if m.realm != nil {
 		edges = append(edges, user.EdgeRealm)
 	}
@@ -43931,6 +45766,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.data_exports != nil {
 		edges = append(edges, user.EdgeDataExports)
+	}
+	if m.device_authorizations != nil {
+		edges = append(edges, user.EdgeDeviceAuthorizations)
 	}
 	return edges
 }
@@ -44021,13 +45859,19 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeDeviceAuthorizations:
+		ids := make([]ent.Value, 0, len(m.device_authorizations))
+		for id := range m.device_authorizations {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 14)
+	edges := make([]string, 0, 15)
 	if m.removedroles != nil {
 		edges = append(edges, user.EdgeRoles)
 	}
@@ -44066,6 +45910,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removeddata_exports != nil {
 		edges = append(edges, user.EdgeDataExports)
+	}
+	if m.removeddevice_authorizations != nil {
+		edges = append(edges, user.EdgeDeviceAuthorizations)
 	}
 	return edges
 }
@@ -44152,13 +45999,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeDeviceAuthorizations:
+		ids := make([]ent.Value, 0, len(m.removeddevice_authorizations))
+		for id := range m.removeddevice_authorizations {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 14)
+	edges := make([]string, 0, 15)
 	if m.clearedrealm {
 		edges = append(edges, user.EdgeRealm)
 	}
@@ -44201,6 +46054,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	if m.cleareddata_exports {
 		edges = append(edges, user.EdgeDataExports)
 	}
+	if m.cleareddevice_authorizations {
+		edges = append(edges, user.EdgeDeviceAuthorizations)
+	}
 	return edges
 }
 
@@ -44236,6 +46092,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedemail_verification_tokens
 	case user.EdgeDataExports:
 		return m.cleareddata_exports
+	case user.EdgeDeviceAuthorizations:
+		return m.cleareddevice_authorizations
 	}
 	return false
 }
@@ -44296,6 +46154,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeDataExports:
 		m.ResetDataExports()
+		return nil
+	case user.EdgeDeviceAuthorizations:
+		m.ResetDeviceAuthorizations()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

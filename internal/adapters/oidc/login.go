@@ -252,6 +252,10 @@ func (a *Adapter) mustPickAccount(ar *authRequest, sess *domain.Session) bool {
 // that is one round trip less for the user, and every caller has already done
 // what that route's checkBrowser would, with browserMatches.
 func (a *Adapter) redirectToCallback(w http.ResponseWriter, r *http.Request, ar *authRequest) {
+	if ar.DeviceID != "" {
+		a.finishDevice(w, r, ar)
+		return
+	}
 	realm, _ := realmFrom(r.Context())
 	cb := r.Clone(op.ContextWithIssuer(r.Context(), a.issuer(realm.Name)))
 	cb.Method = http.MethodGet
@@ -263,11 +267,13 @@ func (a *Adapter) redirectToCallback(w http.ResponseWriter, r *http.Request, ar 
 // authError sends the user back to the application with an OAuth error
 // (the redirect_uri was validated at /authorize), then forgets the request.
 func (a *Adapter) authError(w http.ResponseWriter, r *http.Request, ar *authRequest, e *oidc.Error) {
+	if ar.DeviceID != "" {
+		a.denyDevice(w, r, ar, e)
+		return
+	}
 	realm, _ := realmFrom(r.Context())
 	r = r.WithContext(op.ContextWithIssuer(r.Context(), a.issuer(realm.Name)))
-	if err := a.storage.DeleteAuthRequest(r.Context(), ar.ID); err != nil {
-		a.logger.WarnContext(r.Context(), "oidc: delete authorization request", "error", err)
-	}
+	a.forgetAuthRequest(r, ar)
 	op.AuthRequestError(w, r, ar, e, a.provider)
 }
 

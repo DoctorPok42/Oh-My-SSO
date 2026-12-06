@@ -179,6 +179,7 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 		Auth: auth, Sessions: sessions, RBAC: rbac, Users: users, Clients: clients, Realms: realms,
 		Tokens: tokens, SigningKeys: signingKeys, KeyManager: km, MFA: mfa, Consent: consent, Audit: audit,
 		Accounts: known, Timeouts: timeouts, Resources: entstore.NewApiResourceRepository(client), Settings: settings,
+		DeviceAuthorizations: entstore.NewDeviceAuthorizationRepository(client),
 	}, service.WithIdentityCoreClock(clock.Now))
 
 	// The issuer must be the server's own URL, known once it listens.

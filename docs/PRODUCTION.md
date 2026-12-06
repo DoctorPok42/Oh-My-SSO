@@ -513,6 +513,19 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `invalid_dpop_proof`. An API that accepts these tokens must check the proof itself (signature, `htm`, `htu`, `iat`,
   `ath`, the key's thumbprint equal to `cnf.jkt`, each `jti` once) or ask `/introspect`; one that cannot must refuse
   tokens with a `cnf` claim, as the Admin API does. Server nonces (`DPoP-Nonce`) are not used.
+- **Device authorization grant** (RFC 8628: CLI, TV, connected object): allow the grant per client (console: Grant
+  types > Device code; CLI: `--grant urn:ietf:params:oauth:grant-type:device_code`), no redirect URI needed. The device
+  posts `client_id` and `scope` (with `openid`) to `/r/<realm>/oidc/device_authorization`, authenticated as on
+  `/token`, shows the `user_code`, then polls `/token` (`grant_type=urn:ietf:params:oauth:grant-type:device_code`) with
+  its `device_code`: `authorization_pending`, `slow_down` (faster than the interval), `access_denied`, `expired_token`,
+  or its tokens, once (DPoP, `offline_access` and ID token as for a code; without `offline_access` they end with the
+  approving browser session). The user types the code at `/r/<realm>/oidc/device` (case and dashes ignored), signs in,
+  and approves on a consent page always shown, warning against codes sent by others, never remembered. Settings >
+  Sessions: `device_code_lifetime_seconds` (600, 60–3600), `device_poll_interval_seconds` (5, 1–60). Sessions >
+  Devices (pending) lists waiting requests with the device's IP and cancels them (`access_denied`). Audited:
+  `device.approved`, `device.denied`, `device.cancelled` (not the requests: any public `client_id` can make one). Both
+  endpoints count against `RATE_LIMIT_OIDC_PER_IP`, bounding user code guesses (8 letters of 20). No `resource`
+  indicator on this grant yet.
 - **API resources** (RFC 8707, console: Applications > API Resources; API: `/api-resources`): declare each API that
   accepts the realm's access tokens with its identifier (an absolute URI, usually its base URL, which cannot change)
   and its scopes (OIDC client scopes, one at least). A client asks for a token meant for it with `resource=<identifier>`

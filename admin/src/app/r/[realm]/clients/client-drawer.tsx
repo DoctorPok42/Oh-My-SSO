@@ -536,6 +536,11 @@ function OidcFields({
   const grants = [
     { id: "authorization_code", label: t("clients.grant.code", "Authorization code (users sign in)") },
     { id: "refresh_token", label: t("clients.grant.refresh", "Refresh token") },
+    // RFC 8628: the name the protocol gives it.
+    {
+      id: "urn:ietf:params:oauth:grant-type:device_code",
+      label: t("clients.grant.device_code", "Device code (TV, command line: no redirect URI)"),
+    },
     ...(draft.isPublic
       ? []
       : [

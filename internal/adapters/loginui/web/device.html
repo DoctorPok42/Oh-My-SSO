@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{t "device.page_title" "Sign in on a device · {realm}" "realm" .RealmDisplay}}</title>
+<link rel="icon" type="image/svg+xml" href="{{.Assets}}/icon.svg">
+<link rel="stylesheet" href="{{.Assets}}/omsso.css">
+<link rel="stylesheet" href="{{.Assets}}/login.css">
+</head>
+<body>
+<main class="auth">
+<div class="auth-inner">
+<div class="auth-card">
+  {{template "logo"}}
+  <header>
+    <p class="auth-eyebrow">{{.RealmDisplay}}</p>
+    <h1 class="auth-title">{{t "device.title" "Sign in on a device"}}</h1>
+    <p class="auth-subtitle">{{t "device.subtitle" "Enter the code your device shows: a TV, a command line, a connected object."}}</p>
+  </header>
+
+  <div class="auth-body">
+  {{if .Error}}<p class="banner banner-danger" role="alert">{{t "device.error" "This code is wrong or has expired. Check it on your device, or start the sign-in again there."}}</p>{{end}}
+
+  <form method="post" class="stack" action="{{.Action}}">
+    <div>
+      <label class="label" for="user_code">{{t "device.field.code" "Code"}}</label>
+      <input class="input" id="user_code" name="user_code" value="{{.UserCode}}" required autofocus
+        autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">
+    </div>
+    {{if .UserCode}}<p class="small">{{t "device.check" "Check that this code is the one your device shows."}}</p>{{end}}
+    <button type="submit" class="btn btn-md btn-block">{{t "device.submit" "Continue"}}</button>
+  </form>
+  </div>
+</div>
+{{template "auth-footer"}}
+</div>
+</main>
+</body>
+</html>

@@ -86,6 +86,9 @@ func itemScopes(items []core.ConsentItem) []string {
 // the response (consent page, or an error for the application).
 func (a *Adapter) consentStep(w http.ResponseWriter, r *http.Request, ar *authRequest, pc *core.ProtocolClient,
 	sess *domain.Session, as *core.IdentityAssertion) bool {
+	if ar.DeviceID != "" && ar.ConsentDone {
+		return true // a device's approval: once, never remembered (device.go)
+	}
 	ctx := r.Context()
 	items := consentItems(ar, as)
 	dec, err := a.core.CheckConsent(ctx, core.ConsentCheck{
@@ -93,8 +96,8 @@ func (a *Adapter) consentStep(w http.ResponseWriter, r *http.Request, ar *authRe
 		ClientRef: pc.App.ID,
 		Scopes:    itemScopes(items),
 		// prompt=consent asks for the screen once per request: after
-		// "Allow", the reload must go on.
-		Force: ar.hasPrompt(oidc.PromptConsent) && !ar.ConsentDone,
+		// "Allow", the reload must go on. A device's sign-in always asks.
+		Force: (ar.hasPrompt(oidc.PromptConsent) || ar.DeviceID != "") && !ar.ConsentDone,
 	})
 	switch {
 	case err == nil:
@@ -155,6 +158,7 @@ func (a *Adapter) renderConsent(w http.ResponseWriter, r *http.Request, ar *auth
 		RequestID:      ar.ID,
 		Token:          token,
 		Assets:         base + assetsPath,
+		Device:         ar.DeviceID != "",
 	})
 }
 
@@ -203,12 +207,18 @@ func (a *Adapter) handleConsent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A device's approval is not stored as a consent: its AuditLog entry is
+	// written when the device's request is decided (device.go).
+	device := ar.DeviceID != ""
 	switch r.PostForm.Get("decision") {
 	case "allow":
-		_, err := a.core.GrantConsent(ctx, core.ConsentGrant{
-			SessionID: sess.ID, ClientRef: ar.ClientRef, Items: items,
-			IPAddress: remoteIP(r), UserAgent: r.UserAgent(),
-		})
+		var err error
+		if !device {
+			_, err = a.core.GrantConsent(ctx, core.ConsentGrant{
+				SessionID: sess.ID, ClientRef: ar.ClientRef, Items: items,
+				IPAddress: remoteIP(r), UserAgent: r.UserAgent(),
+			})
+		}
 		switch {
 		case err == nil:
 		case errors.Is(err, core.ErrSessionInvalid):
@@ -230,6 +240,10 @@ func (a *Adapter) handleConsent(w http.ResponseWriter, r *http.Request) {
 		// The login page checks everything again, then goes to the callback.
 		http.Redirect(w, r, loginURL, http.StatusSeeOther)
 	case "deny":
+		if device {
+			a.authError(w, r, ar, oidc.ErrAccessDenied().WithDescription("the user denied access"))
+			return
+		}
 		if err := a.core.DenyConsent(ctx, core.ConsentDenial{
 			SessionID: sess.ID, ClientRef: ar.ClientRef, Scopes: itemScopes(items),
 			IPAddress: remoteIP(r), UserAgent: r.UserAgent(),
@@ -245,6 +259,9 @@ func (a *Adapter) handleConsent(w http.ResponseWriter, r *http.Request) {
 // consentStillValid is checked again at the code exchange: a consent revoked
 // in the seconds between the login page and /token gives no token.
 func (a *Adapter) consentStillValid(ctx context.Context, ar *authRequest, as *core.IdentityAssertion) error {
+	if ar.DeviceID != "" {
+		return nil // approved once, when the device's request was decided
+	}
 	dec, err := a.core.CheckConsent(ctx, core.ConsentCheck{
 		SessionID: ar.SessionID, ClientRef: ar.ClientRef, Scopes: itemScopes(consentItems(ar, as)),
 	})

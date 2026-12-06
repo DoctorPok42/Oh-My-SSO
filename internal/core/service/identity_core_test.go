@@ -370,6 +370,7 @@ type coreFixture struct {
 	users      *fakeUserRepo
 	// resources: the realm's API resources (RFC 8707), none by default.
 	resources *fakeAPIResources
+	devices   *fakeDeviceRepo
 }
 
 // advance moves the shared fake clock forward.
@@ -478,6 +479,7 @@ func newCoreFixture(t *testing.T) *coreFixture {
 		Notifier: f.notifier,
 	}, service.WithConsentClock(clock))
 	f.resources = &fakeAPIResources{}
+	f.devices = &fakeDeviceRepo{byID: map[string]*domain.DeviceAuthorization{}}
 	f.core = service.NewIdentityCore(service.IdentityCoreDeps{
 		Resources:   f.resources,
 		Auth:        service.NewAuthService(users, f.attempts, service.WithTimeoutChecker(f.timeouts)),
@@ -492,6 +494,8 @@ func newCoreFixture(t *testing.T) *coreFixture {
 		Timeouts:    f.timeouts,
 		Consent:     f.consent,
 		Audit:       f.audit,
+
+		DeviceAuthorizations: f.devices,
 	}, service.WithIdentityCoreClock(clock))
 	return f
 }

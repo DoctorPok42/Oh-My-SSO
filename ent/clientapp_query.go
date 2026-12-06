@@ -18,6 +18,7 @@ import (
 	"sso.internal/sso/ent/clientscope"
 	"sso.internal/sso/ent/clientscopemapping"
 	"sso.internal/sso/ent/consent"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/group"
 	"sso.internal/sso/ent/predicate"
 	"sso.internal/sso/ent/realm"
@@ -28,20 +29,21 @@ import (
 // ClientAppQuery is the builder for querying ClientApp entities.
 type ClientAppQuery struct {
 	config
-	ctx                     *QueryContext
-	order                   []clientapp.OrderOption
-	inters                  []Interceptor
-	predicates              []predicate.ClientApp
-	withRealm               *RealmQuery
-	withRoles               *RoleQuery
-	withGroups              *GroupQuery
-	withClientScopes        *ClientScopeQuery
-	withServiceRoles        *RoleQuery
-	withTokens              *TokenQuery
-	withConsents            *ConsentQuery
-	withClientRoles         *ClientRoleQuery
-	withClientGroups        *ClientGroupQuery
-	withClientScopeMappings *ClientScopeMappingQuery
+	ctx                      *QueryContext
+	order                    []clientapp.OrderOption
+	inters                   []Interceptor
+	predicates               []predicate.ClientApp
+	withRealm                *RealmQuery
+	withRoles                *RoleQuery
+	withGroups               *GroupQuery
+	withClientScopes         *ClientScopeQuery
+	withServiceRoles         *RoleQuery
+	withTokens               *TokenQuery
+	withConsents             *ConsentQuery
+	withDeviceAuthorizations *DeviceAuthorizationQuery
+	withClientRoles          *ClientRoleQuery
+	withClientGroups         *ClientGroupQuery
+	withClientScopeMappings  *ClientScopeMappingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -225,6 +227,28 @@ func (_q *ClientAppQuery) QueryConsents() *ConsentQuery {
 			sqlgraph.From(clientapp.Table, clientapp.FieldID, selector),
 			sqlgraph.To(consent.Table, consent.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, clientapp.ConsentsTable, clientapp.ConsentsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryDeviceAuthorizations chains the current query on the "device_authorizations" edge.
+func (_q *ClientAppQuery) QueryDeviceAuthorizations() *DeviceAuthorizationQuery {
+	query := (&DeviceAuthorizationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clientapp.Table, clientapp.FieldID, selector),
+			sqlgraph.To(deviceauthorization.Table, deviceauthorization.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, clientapp.DeviceAuthorizationsTable, clientapp.DeviceAuthorizationsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -485,21 +509,22 @@ func (_q *ClientAppQuery) Clone() *ClientAppQuery {
 		return nil
 	}
 	return &ClientAppQuery{
-		config:                  _q.config,
-		ctx:                     _q.ctx.Clone(),
-		order:                   append([]clientapp.OrderOption{}, _q.order...),
-		inters:                  append([]Interceptor{}, _q.inters...),
-		predicates:              append([]predicate.ClientApp{}, _q.predicates...),
-		withRealm:               _q.withRealm.Clone(),
-		withRoles:               _q.withRoles.Clone(),
-		withGroups:              _q.withGroups.Clone(),
-		withClientScopes:        _q.withClientScopes.Clone(),
-		withServiceRoles:        _q.withServiceRoles.Clone(),
-		withTokens:              _q.withTokens.Clone(),
-		withConsents:            _q.withConsents.Clone(),
-		withClientRoles:         _q.withClientRoles.Clone(),
-		withClientGroups:        _q.withClientGroups.Clone(),
-		withClientScopeMappings: _q.withClientScopeMappings.Clone(),
+		config:                   _q.config,
+		ctx:                      _q.ctx.Clone(),
+		order:                    append([]clientapp.OrderOption{}, _q.order...),
+		inters:                   append([]Interceptor{}, _q.inters...),
+		predicates:               append([]predicate.ClientApp{}, _q.predicates...),
+		withRealm:                _q.withRealm.Clone(),
+		withRoles:                _q.withRoles.Clone(),
+		withGroups:               _q.withGroups.Clone(),
+		withClientScopes:         _q.withClientScopes.Clone(),
+		withServiceRoles:         _q.withServiceRoles.Clone(),
+		withTokens:               _q.withTokens.Clone(),
+		withConsents:             _q.withConsents.Clone(),
+		withDeviceAuthorizations: _q.withDeviceAuthorizations.Clone(),
+		withClientRoles:          _q.withClientRoles.Clone(),
+		withClientGroups:         _q.withClientGroups.Clone(),
+		withClientScopeMappings:  _q.withClientScopeMappings.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -580,6 +605,17 @@ func (_q *ClientAppQuery) WithConsents(opts ...func(*ConsentQuery)) *ClientAppQu
 		opt(query)
 	}
 	_q.withConsents = query
+	return _q
+}
+
+// WithDeviceAuthorizations tells the query-builder to eager-load the nodes that are connected to
+// the "device_authorizations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ClientAppQuery) WithDeviceAuthorizations(opts ...func(*DeviceAuthorizationQuery)) *ClientAppQuery {
+	query := (&DeviceAuthorizationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withDeviceAuthorizations = query
 	return _q
 }
 
@@ -694,7 +730,7 @@ func (_q *ClientAppQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cl
 	var (
 		nodes       = []*ClientApp{}
 		_spec       = _q.querySpec()
-		loadedTypes = [10]bool{
+		loadedTypes = [11]bool{
 			_q.withRealm != nil,
 			_q.withRoles != nil,
 			_q.withGroups != nil,
@@ -702,6 +738,7 @@ func (_q *ClientAppQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cl
 			_q.withServiceRoles != nil,
 			_q.withTokens != nil,
 			_q.withConsents != nil,
+			_q.withDeviceAuthorizations != nil,
 			_q.withClientRoles != nil,
 			_q.withClientGroups != nil,
 			_q.withClientScopeMappings != nil,
@@ -770,6 +807,15 @@ func (_q *ClientAppQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cl
 		if err := _q.loadConsents(ctx, query, nodes,
 			func(n *ClientApp) { n.Edges.Consents = []*Consent{} },
 			func(n *ClientApp, e *Consent) { n.Edges.Consents = append(n.Edges.Consents, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withDeviceAuthorizations; query != nil {
+		if err := _q.loadDeviceAuthorizations(ctx, query, nodes,
+			func(n *ClientApp) { n.Edges.DeviceAuthorizations = []*DeviceAuthorization{} },
+			func(n *ClientApp, e *DeviceAuthorization) {
+				n.Edges.DeviceAuthorizations = append(n.Edges.DeviceAuthorizations, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -1117,6 +1163,36 @@ func (_q *ClientAppQuery) loadConsents(ctx context.Context, query *ConsentQuery,
 	}
 	query.Where(predicate.Consent(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(clientapp.ConsentsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ClientRefID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "client_ref_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ClientAppQuery) loadDeviceAuthorizations(ctx context.Context, query *DeviceAuthorizationQuery, nodes []*ClientApp, init func(*ClientApp), assign func(*ClientApp, *DeviceAuthorization)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[string]*ClientApp)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(deviceauthorization.FieldClientRefID)
+	}
+	query.Where(predicate.DeviceAuthorization(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(clientapp.DeviceAuthorizationsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

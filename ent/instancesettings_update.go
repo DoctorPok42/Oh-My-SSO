@@ -377,6 +377,48 @@ func (_u *InstanceSettingsUpdate) SetNillableRequirePar(v *bool) *InstanceSettin
 	return _u
 }
 
+// SetDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field.
+func (_u *InstanceSettingsUpdate) SetDeviceCodeLifetimeSeconds(v int) *InstanceSettingsUpdate {
+	_u.mutation.ResetDeviceCodeLifetimeSeconds()
+	_u.mutation.SetDeviceCodeLifetimeSeconds(v)
+	return _u
+}
+
+// SetNillableDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableDeviceCodeLifetimeSeconds(v *int) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetDeviceCodeLifetimeSeconds(*v)
+	}
+	return _u
+}
+
+// AddDeviceCodeLifetimeSeconds adds value to the "device_code_lifetime_seconds" field.
+func (_u *InstanceSettingsUpdate) AddDeviceCodeLifetimeSeconds(v int) *InstanceSettingsUpdate {
+	_u.mutation.AddDeviceCodeLifetimeSeconds(v)
+	return _u
+}
+
+// SetDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field.
+func (_u *InstanceSettingsUpdate) SetDevicePollIntervalSeconds(v int) *InstanceSettingsUpdate {
+	_u.mutation.ResetDevicePollIntervalSeconds()
+	_u.mutation.SetDevicePollIntervalSeconds(v)
+	return _u
+}
+
+// SetNillableDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableDevicePollIntervalSeconds(v *int) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetDevicePollIntervalSeconds(*v)
+	}
+	return _u
+}
+
+// AddDevicePollIntervalSeconds adds value to the "device_poll_interval_seconds" field.
+func (_u *InstanceSettingsUpdate) AddDevicePollIntervalSeconds(v int) *InstanceSettingsUpdate {
+	_u.mutation.AddDevicePollIntervalSeconds(v)
+	return _u
+}
+
 // SetNotificationEmailEnabled sets the "notification_email_enabled" field.
 func (_u *InstanceSettingsUpdate) SetNotificationEmailEnabled(v bool) *InstanceSettingsUpdate {
 	_u.mutation.SetNotificationEmailEnabled(v)
@@ -904,6 +946,18 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.RequirePar(); ok {
 		_spec.SetField(instancesettings.FieldRequirePar, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.DeviceCodeLifetimeSeconds(); ok {
+		_spec.SetField(instancesettings.FieldDeviceCodeLifetimeSeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDeviceCodeLifetimeSeconds(); ok {
+		_spec.AddField(instancesettings.FieldDeviceCodeLifetimeSeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.DevicePollIntervalSeconds(); ok {
+		_spec.SetField(instancesettings.FieldDevicePollIntervalSeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDevicePollIntervalSeconds(); ok {
+		_spec.AddField(instancesettings.FieldDevicePollIntervalSeconds, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.NotificationEmailEnabled(); ok {
 		_spec.SetField(instancesettings.FieldNotificationEmailEnabled, field.TypeBool, value)
 	}
@@ -1367,6 +1421,48 @@ func (_u *InstanceSettingsUpdateOne) SetNillableRequirePar(v *bool) *InstanceSet
 	if v != nil {
 		_u.SetRequirePar(*v)
 	}
+	return _u
+}
+
+// SetDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field.
+func (_u *InstanceSettingsUpdateOne) SetDeviceCodeLifetimeSeconds(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.ResetDeviceCodeLifetimeSeconds()
+	_u.mutation.SetDeviceCodeLifetimeSeconds(v)
+	return _u
+}
+
+// SetNillableDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableDeviceCodeLifetimeSeconds(v *int) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetDeviceCodeLifetimeSeconds(*v)
+	}
+	return _u
+}
+
+// AddDeviceCodeLifetimeSeconds adds value to the "device_code_lifetime_seconds" field.
+func (_u *InstanceSettingsUpdateOne) AddDeviceCodeLifetimeSeconds(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.AddDeviceCodeLifetimeSeconds(v)
+	return _u
+}
+
+// SetDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field.
+func (_u *InstanceSettingsUpdateOne) SetDevicePollIntervalSeconds(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.ResetDevicePollIntervalSeconds()
+	_u.mutation.SetDevicePollIntervalSeconds(v)
+	return _u
+}
+
+// SetNillableDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableDevicePollIntervalSeconds(v *int) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetDevicePollIntervalSeconds(*v)
+	}
+	return _u
+}
+
+// AddDevicePollIntervalSeconds adds value to the "device_poll_interval_seconds" field.
+func (_u *InstanceSettingsUpdateOne) AddDevicePollIntervalSeconds(v int) *InstanceSettingsUpdateOne {
+	_u.mutation.AddDevicePollIntervalSeconds(v)
 	return _u
 }
 
@@ -1926,6 +2022,18 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if value, ok := _u.mutation.RequirePar(); ok {
 		_spec.SetField(instancesettings.FieldRequirePar, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DeviceCodeLifetimeSeconds(); ok {
+		_spec.SetField(instancesettings.FieldDeviceCodeLifetimeSeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDeviceCodeLifetimeSeconds(); ok {
+		_spec.AddField(instancesettings.FieldDeviceCodeLifetimeSeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.DevicePollIntervalSeconds(); ok {
+		_spec.SetField(instancesettings.FieldDevicePollIntervalSeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDevicePollIntervalSeconds(); ok {
+		_spec.AddField(instancesettings.FieldDevicePollIntervalSeconds, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.NotificationEmailEnabled(); ok {
 		_spec.SetField(instancesettings.FieldNotificationEmailEnabled, field.TypeBool, value)

@@ -42,6 +42,8 @@ type UpdateInstanceSettingsParams struct {
 	IPAllowlist                 []string
 	MFARequiredGlobally         *bool
 	RequirePAR                  *bool
+	DeviceCodeLifetimeSeconds   *int
+	DevicePollIntervalSeconds   *int
 	NotificationEmailEnabled    *bool
 	KeyRotationGraceHours       *int
 	KeyRotationIntervalDays     *int

@@ -200,6 +200,7 @@ func (ClientApp) Edges() []ent.Edge {
 
 		edge.To("tokens", Token.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("consents", Consent.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("device_authorizations", DeviceAuthorization.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

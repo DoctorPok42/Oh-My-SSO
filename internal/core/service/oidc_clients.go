@@ -21,6 +21,9 @@ const (
 	GrantAuthorizationCode = "authorization_code"
 	GrantRefreshToken      = "refresh_token"
 	GrantClientCredentials = "client_credentials"
+	// GrantDeviceCode: the device authorization grant (RFC 8628), for a
+	// device without a browser (a CLI, a TV).
+	GrantDeviceCode = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 // Client authentication methods at the token endpoint (RFC 7591 names).
@@ -281,16 +284,18 @@ func NormalizeOIDCClient(in OIDCClientInput) (*NormalizedOIDCClient, error) {
 		grants = []string{GrantAuthorizationCode, GrantRefreshToken}
 	}
 	for _, g := range grants {
-		if g != GrantAuthorizationCode && g != GrantRefreshToken && g != GrantClientCredentials {
-			return nil, bad(i18n.M("admin.error.grant_unsupported", "grant type \"{grant}\" is not supported (only authorization_code, refresh_token and client_credentials)", "grant", g))
+		if g != GrantAuthorizationCode && g != GrantRefreshToken && g != GrantClientCredentials && g != GrantDeviceCode {
+			return nil, bad(i18n.M("admin.error.grant_unsupported", "grant type \"{grant}\" is not supported (only authorization_code, refresh_token, client_credentials and the device code)", "grant", g))
 		}
 		out.GrantTypes = appendUnique(out.GrantTypes, g)
 	}
 	// A machine client (client_credentials alone) has no user, so no code,
-	// no redirect URI and no refresh token (RFC 6749, section 4.4.3).
+	// no redirect URI and no refresh token (RFC 6749, section 4.4.3). A
+	// device (device code alone) has a user but no redirect URI.
 	withCode := slices.Contains(out.GrantTypes, GrantAuthorizationCode)
-	if !withCode && slices.Contains(out.GrantTypes, GrantRefreshToken) {
-		return nil, bad(i18n.M("admin.error.code_grant_required", "the authorization_code grant is required"))
+	withUser := withCode || slices.Contains(out.GrantTypes, GrantDeviceCode)
+	if !withUser && slices.Contains(out.GrantTypes, GrantRefreshToken) {
+		return nil, bad(i18n.M("admin.error.code_grant_required", "the refresh_token grant needs the authorization_code or the device code grant"))
 	}
 	if in.Public && slices.Contains(out.GrantTypes, GrantClientCredentials) {
 		return nil, bad(i18n.M("admin.error.client_credentials_public", "a public client cannot use the client_credentials grant"))

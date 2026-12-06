@@ -564,6 +564,8 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		AccountDeletionEnabled      *bool     `json:"account_deletion_enabled"`
 		EmailChangeAllowed          *bool     `json:"email_change_allowed"`
 		RequirePAR                  *bool     `json:"require_par"`
+		DeviceCodeLifetimeSeconds   *int      `json:"device_code_lifetime_seconds"`
+		DevicePollIntervalSeconds   *int      `json:"device_poll_interval_seconds"`
 	}
 	if !decode(w, r, &in) {
 		return

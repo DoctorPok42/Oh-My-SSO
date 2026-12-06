@@ -446,6 +446,63 @@ var (
 			},
 		},
 	}
+	// DeviceAuthorizationsColumns holds the columns for the "device_authorizations" table.
+	DeviceAuthorizationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true},
+		{Name: "device_code_hash", Type: field.TypeString, Unique: true},
+		{Name: "user_code_hash", Type: field.TypeString},
+		{Name: "scopes", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeString, Default: "pending"},
+		{Name: "ip_address", Type: field.TypeString, Nullable: true},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true},
+		{Name: "session_id", Type: field.TypeString, Nullable: true},
+		{Name: "subject", Type: field.TypeString, Nullable: true},
+		{Name: "auth_time", Type: field.TypeTime, Nullable: true},
+		{Name: "amr", Type: field.TypeJSON, Nullable: true},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "client_ref_id", Type: field.TypeString},
+		{Name: "realm_id", Type: field.TypeString},
+		{Name: "user_id", Type: field.TypeString, Nullable: true},
+	}
+	// DeviceAuthorizationsTable holds the schema information for the "device_authorizations" table.
+	DeviceAuthorizationsTable = &schema.Table{
+		Name:       "device_authorizations",
+		Columns:    DeviceAuthorizationsColumns,
+		PrimaryKey: []*schema.Column{DeviceAuthorizationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "device_authorizations_client_apps_device_authorizations",
+				Columns:    []*schema.Column{DeviceAuthorizationsColumns[13]},
+				RefColumns: []*schema.Column{ClientAppsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "device_authorizations_realms_device_authorizations",
+				Columns:    []*schema.Column{DeviceAuthorizationsColumns[14]},
+				RefColumns: []*schema.Column{RealmsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "device_authorizations_users_device_authorizations",
+				Columns:    []*schema.Column{DeviceAuthorizationsColumns[15]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "deviceauthorization_realm_id_user_code_hash",
+				Unique:  true,
+				Columns: []*schema.Column{DeviceAuthorizationsColumns[14], DeviceAuthorizationsColumns[2]},
+			},
+			{
+				Name:    "deviceauthorization_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{DeviceAuthorizationsColumns[11]},
+			},
+		},
+	}
 	// EmailOutboxColumns holds the columns for the "email_outbox" table.
 	EmailOutboxColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true},
@@ -692,6 +749,8 @@ var (
 		{Name: "ip_allowlist", Type: field.TypeJSON, Nullable: true},
 		{Name: "mfa_required_globally", Type: field.TypeBool, Default: false},
 		{Name: "require_par", Type: field.TypeBool, Default: false},
+		{Name: "device_code_lifetime_seconds", Type: field.TypeInt, Default: 600},
+		{Name: "device_poll_interval_seconds", Type: field.TypeInt, Default: 5},
 		{Name: "notification_email_enabled", Type: field.TypeBool, Default: false},
 		{Name: "key_rotation_grace_hours", Type: field.TypeInt, Default: 24},
 		{Name: "key_rotation_interval_days", Type: field.TypeInt, Default: 90},
@@ -723,7 +782,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "instance_settings_realms_instance_settings",
-				Columns:    []*schema.Column{InstanceSettingsColumns[41]},
+				Columns:    []*schema.Column{InstanceSettingsColumns[43]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -1647,6 +1706,7 @@ var (
 		ClientScopeMappingsTable,
 		ConsentsTable,
 		DataExportsTable,
+		DeviceAuthorizationsTable,
 		EmailOutboxTable,
 		EmailVerificationTokensTable,
 		FederatedIdentitiesTable,
@@ -1697,6 +1757,9 @@ func init() {
 	ConsentsTable.ForeignKeys[0].RefTable = ClientAppsTable
 	ConsentsTable.ForeignKeys[1].RefTable = UsersTable
 	DataExportsTable.ForeignKeys[0].RefTable = UsersTable
+	DeviceAuthorizationsTable.ForeignKeys[0].RefTable = ClientAppsTable
+	DeviceAuthorizationsTable.ForeignKeys[1].RefTable = RealmsTable
+	DeviceAuthorizationsTable.ForeignKeys[2].RefTable = UsersTable
 	EmailOutboxTable.ForeignKeys[0].RefTable = UsersTable
 	EmailOutboxTable.Annotation = &entsql.Annotation{
 		Table: "email_outbox",

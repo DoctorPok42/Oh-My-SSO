@@ -473,6 +473,33 @@ export function SettingsForm({
                 )}
               </div>
             </Card>
+            <Card>
+              <CardTitle>{t("settings.session.device", "Devices without a browser")}</CardTitle>
+              <CardDescription>
+                {t(
+                  "settings.session.device_hint",
+                  "A TV, a command line or a connected object shows a code; the user types it on a phone or a computer (device authorization grant). Only the applications allowed the device code grant can do this.",
+                )}
+              </CardDescription>
+              <div className="mt-4 space-y-4">
+                {num(
+                  "device_code_lifetime_seconds",
+                  t("settings.session.device_lifetime", "Code lifetime (seconds)"),
+                  t(
+                    "settings.session.device_lifetime_hint",
+                    "How long the user has to type the code and sign in. 60 to 3600.",
+                  ),
+                )}
+                {num(
+                  "device_poll_interval_seconds",
+                  t("settings.session.device_interval", "Polling interval (seconds)"),
+                  t(
+                    "settings.session.device_interval_hint",
+                    "How often the device may ask whether it is signed in; a faster device is told to slow down. 1 to 60.",
+                  ),
+                )}
+              </div>
+            </Card>
           </>
         )}
 

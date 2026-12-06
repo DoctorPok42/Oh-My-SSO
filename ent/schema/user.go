@@ -97,6 +97,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("email_outbox", EmailOutbox.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("email_verification_tokens", EmailVerificationToken.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("data_exports", DataExport.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("device_authorizations", DeviceAuthorization.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

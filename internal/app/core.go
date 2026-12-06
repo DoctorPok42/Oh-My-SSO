@@ -56,6 +56,7 @@ type Core struct {
 	Groups      repository.GroupRepository
 	Scopes      repository.ClientScopeRepository
 	Resources   repository.ApiResourceRepository
+	Devices     repository.DeviceAuthorizationRepository // device authorization requests (RFC 8628)
 	Permissions repository.PermissionRepository
 	Admin       repository.AdminRepository
 
@@ -125,6 +126,7 @@ func BuildCore() *Core {
 	c.Groups = entstore.NewGroupRepository(client)
 	c.Scopes = entstore.NewClientScopeRepository(client)
 	c.Resources = entstore.NewApiResourceRepository(client)
+	c.Devices = entstore.NewDeviceAuthorizationRepository(client)
 	c.Permissions = entstore.NewPermissionRepository(client)
 	c.Admin = entstore.NewAdminRepository(client)
 	sessionRepo := entstore.NewSessionRepository(client)
@@ -349,6 +351,8 @@ func BuildCore() *Core {
 		Accounts:    c.KnownAccounts,
 		Resources:   c.Resources,
 		Settings:    c.Settings,
+
+		DeviceAuthorizations: c.Devices,
 	})
 
 	c.OIDCClients = service.NewOIDCClientService(c.Clients, c.Scopes, c.Roles, c.Groups)
@@ -503,7 +507,7 @@ func (c *Core) AdminService(rights service.RightsRecorder) *service.AdminService
 	return service.NewAdminService(service.AdminDeps{
 		Tx:     c.Tx,
 		Realms: c.Realms, Users: c.Users, Clients: c.Clients, Scopes: c.Scopes, Resources: c.Resources, Roles: c.Roles, Groups: c.Groups,
-		Permissions: c.Permissions, Settings: c.Settings, Audit: c.Audit,
+		Permissions: c.Permissions, Settings: c.Settings, Audit: c.Audit, DeviceAuthorizations: c.Devices,
 		Access: entstore.NewAccessRepository(c.Ent), MfaMethods: entstore.NewMfaMethodRepository(c.Ent), Admin: c.Admin,
 		Sessions: c.Sessions, KeyRotation: c.KeyRotation, MFA: c.MFA, MFAPolicy: c.MFAPolicy,
 		PasswordReset: c.PasswordReset, Lockout: c.Lockout, OIDCClients: c.OIDCClients, SAMLClients: c.SAMLClients, SAMLMetadata: c.SAMLMetadata,

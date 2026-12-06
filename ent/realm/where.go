@@ -905,6 +905,29 @@ func HasBulkJobsWith(preds ...predicate.BulkJob) predicate.Realm {
 	})
 }
 
+// HasDeviceAuthorizations applies the HasEdge predicate on the "device_authorizations" edge.
+func HasDeviceAuthorizations() predicate.Realm {
+	return predicate.Realm(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeviceAuthorizationsTable, DeviceAuthorizationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeviceAuthorizationsWith applies the HasEdge predicate on the "device_authorizations" edge with a given conditions (other predicates).
+func HasDeviceAuthorizationsWith(preds ...predicate.DeviceAuthorization) predicate.Realm {
+	return predicate.Realm(func(s *sql.Selector) {
+		step := newDeviceAuthorizationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Realm) predicate.Realm {
 	return predicate.Realm(sql.AndPredicates(predicates...))

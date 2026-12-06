@@ -92,6 +92,10 @@ func (r *purgeRepo) DeleteUnusedKnownAccounts(ctx context.Context, realmID strin
 func (r *purgeRepo) DeleteExpiredTrustedDevices(ctx context.Context, realmID string, before time.Time, limit int) (int, error) {
 	return r.del("trusted")(ctx, realmID, before, limit)
 }
+func (r *purgeRepo) DeleteExpiredDeviceAuthorizations(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
 func (r *purgeRepo) DeleteExpiredDataExports(_ context.Context, before time.Time, limit int) (int, error) {
 	r.exportsBefore = before
 	n := min(r.stock["/exports"], limit)

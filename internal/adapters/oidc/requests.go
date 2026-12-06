@@ -67,6 +67,9 @@ type authRequest struct {
 	// DPoPJKT: the dpop_jkt of the request (RFC 9449, section 10); the code
 	// needs a proof of that key.
 	DPoPJKT string `json:"dpop,omitempty"`
+	// DeviceID: the sign-in of a device's request (RFC 8628, device.go), not
+	// of an application in this browser: no redirect URI, no code.
+	DeviceID string `json:"dev,omitempty"`
 
 	// What the application asked of the login: a second factor (acr_values
 	// or an "acr" claim request, see requiresMFA), and claims in the

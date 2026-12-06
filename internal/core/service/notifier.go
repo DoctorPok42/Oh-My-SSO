@@ -51,6 +51,8 @@ func DefaultInstanceSettings(realmID string) *domain.InstanceSettings {
 		BulkLimit:                  DefaultBulkLimit,
 		ExpiredDataRetentionDays:   DefaultRetentionDays,
 		AuditLogRetentionDays:      DefaultAuditLogRetentionDays,
+		DeviceCodeLifetimeSeconds:  DefaultDeviceCodeLifetimeSeconds,
+		DevicePollIntervalSeconds:  DefaultDevicePollIntervalSeconds,
 	}
 }
 

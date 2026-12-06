@@ -162,6 +162,16 @@ func RequirePar(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldRequirePar, v))
 }
 
+// DeviceCodeLifetimeSeconds applies equality check predicate on the "device_code_lifetime_seconds" field. It's identical to DeviceCodeLifetimeSecondsEQ.
+func DeviceCodeLifetimeSeconds(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DevicePollIntervalSeconds applies equality check predicate on the "device_poll_interval_seconds" field. It's identical to DevicePollIntervalSecondsEQ.
+func DevicePollIntervalSeconds(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldDevicePollIntervalSeconds, v))
+}
+
 // NotificationEmailEnabled applies equality check predicate on the "notification_email_enabled" field. It's identical to NotificationEmailEnabledEQ.
 func NotificationEmailEnabled(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldNotificationEmailEnabled, v))
@@ -924,6 +934,86 @@ func RequireParEQ(v bool) predicate.InstanceSettings {
 // RequireParNEQ applies the NEQ predicate on the "require_par" field.
 func RequireParNEQ(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldNEQ(FieldRequirePar, v))
+}
+
+// DeviceCodeLifetimeSecondsEQ applies the EQ predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DeviceCodeLifetimeSecondsNEQ applies the NEQ predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsNEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DeviceCodeLifetimeSecondsIn applies the In predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldDeviceCodeLifetimeSeconds, vs...))
+}
+
+// DeviceCodeLifetimeSecondsNotIn applies the NotIn predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsNotIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldDeviceCodeLifetimeSeconds, vs...))
+}
+
+// DeviceCodeLifetimeSecondsGT applies the GT predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsGT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DeviceCodeLifetimeSecondsGTE applies the GTE predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsGTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DeviceCodeLifetimeSecondsLT applies the LT predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsLT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DeviceCodeLifetimeSecondsLTE applies the LTE predicate on the "device_code_lifetime_seconds" field.
+func DeviceCodeLifetimeSecondsLTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldDeviceCodeLifetimeSeconds, v))
+}
+
+// DevicePollIntervalSecondsEQ applies the EQ predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldDevicePollIntervalSeconds, v))
+}
+
+// DevicePollIntervalSecondsNEQ applies the NEQ predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsNEQ(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldDevicePollIntervalSeconds, v))
+}
+
+// DevicePollIntervalSecondsIn applies the In predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldDevicePollIntervalSeconds, vs...))
+}
+
+// DevicePollIntervalSecondsNotIn applies the NotIn predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsNotIn(vs ...int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldDevicePollIntervalSeconds, vs...))
+}
+
+// DevicePollIntervalSecondsGT applies the GT predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsGT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldDevicePollIntervalSeconds, v))
+}
+
+// DevicePollIntervalSecondsGTE applies the GTE predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsGTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldDevicePollIntervalSeconds, v))
+}
+
+// DevicePollIntervalSecondsLT applies the LT predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsLT(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldDevicePollIntervalSeconds, v))
+}
+
+// DevicePollIntervalSecondsLTE applies the LTE predicate on the "device_poll_interval_seconds" field.
+func DevicePollIntervalSecondsLTE(v int) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldDevicePollIntervalSeconds, v))
 }
 
 // NotificationEmailEnabledEQ applies the EQ predicate on the "notification_email_enabled" field.

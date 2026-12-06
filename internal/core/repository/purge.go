@@ -41,6 +41,9 @@ type PurgeRepository interface {
 	// DeleteExpiredDataExports removes the personal data exports (every
 	// realm) that expired before `before`.
 	DeleteExpiredDataExports(ctx context.Context, before time.Time, limit int) (int, error)
+	// DeleteExpiredDeviceAuthorizations removes the device authorization
+	// requests (every realm) that expired before `before`.
+	DeleteExpiredDeviceAuthorizations(ctx context.Context, before time.Time, limit int) (int, error)
 	// DeleteAuditLogs removes the entries of the realm's audit log written
 	// before `before` (its own retention, audit_log_retention_days).
 	DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, limit int) (int, error)

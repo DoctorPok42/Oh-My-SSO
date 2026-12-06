@@ -3192,6 +3192,29 @@ func HasConsentsWith(preds ...predicate.Consent) predicate.ClientApp {
 	})
 }
 
+// HasDeviceAuthorizations applies the HasEdge predicate on the "device_authorizations" edge.
+func HasDeviceAuthorizations() predicate.ClientApp {
+	return predicate.ClientApp(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeviceAuthorizationsTable, DeviceAuthorizationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeviceAuthorizationsWith applies the HasEdge predicate on the "device_authorizations" edge with a given conditions (other predicates).
+func HasDeviceAuthorizationsWith(preds ...predicate.DeviceAuthorization) predicate.ClientApp {
+	return predicate.ClientApp(func(s *sql.Selector) {
+		step := newDeviceAuthorizationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasClientRoles applies the HasEdge predicate on the "client_roles" edge.
 func HasClientRoles() predicate.ClientApp {
 	return predicate.ClientApp(func(s *sql.Selector) {

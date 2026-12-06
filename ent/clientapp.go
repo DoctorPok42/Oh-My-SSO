@@ -152,6 +152,8 @@ type ClientAppEdges struct {
 	Tokens []*Token `json:"tokens,omitempty"`
 	// Consents holds the value of the consents edge.
 	Consents []*Consent `json:"consents,omitempty"`
+	// DeviceAuthorizations holds the value of the device_authorizations edge.
+	DeviceAuthorizations []*DeviceAuthorization `json:"device_authorizations,omitempty"`
 	// ClientRoles holds the value of the client_roles edge.
 	ClientRoles []*ClientRole `json:"client_roles,omitempty"`
 	// ClientGroups holds the value of the client_groups edge.
@@ -160,7 +162,7 @@ type ClientAppEdges struct {
 	ClientScopeMappings []*ClientScopeMapping `json:"client_scope_mappings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [10]bool
+	loadedTypes [11]bool
 }
 
 // RealmOrErr returns the Realm value or an error if the edge
@@ -228,10 +230,19 @@ func (e ClientAppEdges) ConsentsOrErr() ([]*Consent, error) {
 	return nil, &NotLoadedError{edge: "consents"}
 }
 
+// DeviceAuthorizationsOrErr returns the DeviceAuthorizations value or an error if the edge
+// was not loaded in eager-loading.
+func (e ClientAppEdges) DeviceAuthorizationsOrErr() ([]*DeviceAuthorization, error) {
+	if e.loadedTypes[7] {
+		return e.DeviceAuthorizations, nil
+	}
+	return nil, &NotLoadedError{edge: "device_authorizations"}
+}
+
 // ClientRolesOrErr returns the ClientRoles value or an error if the edge
 // was not loaded in eager-loading.
 func (e ClientAppEdges) ClientRolesOrErr() ([]*ClientRole, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[8] {
 		return e.ClientRoles, nil
 	}
 	return nil, &NotLoadedError{edge: "client_roles"}
@@ -240,7 +251,7 @@ func (e ClientAppEdges) ClientRolesOrErr() ([]*ClientRole, error) {
 // ClientGroupsOrErr returns the ClientGroups value or an error if the edge
 // was not loaded in eager-loading.
 func (e ClientAppEdges) ClientGroupsOrErr() ([]*ClientGroup, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[9] {
 		return e.ClientGroups, nil
 	}
 	return nil, &NotLoadedError{edge: "client_groups"}
@@ -249,7 +260,7 @@ func (e ClientAppEdges) ClientGroupsOrErr() ([]*ClientGroup, error) {
 // ClientScopeMappingsOrErr returns the ClientScopeMappings value or an error if the edge
 // was not loaded in eager-loading.
 func (e ClientAppEdges) ClientScopeMappingsOrErr() ([]*ClientScopeMapping, error) {
-	if e.loadedTypes[9] {
+	if e.loadedTypes[10] {
 		return e.ClientScopeMappings, nil
 	}
 	return nil, &NotLoadedError{edge: "client_scope_mappings"}
@@ -689,6 +700,11 @@ func (_m *ClientApp) QueryTokens() *TokenQuery {
 // QueryConsents queries the "consents" edge of the ClientApp entity.
 func (_m *ClientApp) QueryConsents() *ConsentQuery {
 	return NewClientAppClient(_m.config).QueryConsents(_m)
+}
+
+// QueryDeviceAuthorizations queries the "device_authorizations" edge of the ClientApp entity.
+func (_m *ClientApp) QueryDeviceAuthorizations() *DeviceAuthorizationQuery {
+	return NewClientAppClient(_m.config).QueryDeviceAuthorizations(_m)
 }
 
 // QueryClientRoles queries the "client_roles" edge of the ClientApp entity.

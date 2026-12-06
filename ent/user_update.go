@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"sso.internal/sso/ent/consent"
 	"sso.internal/sso/ent/dataexport"
+	"sso.internal/sso/ent/deviceauthorization"
 	"sso.internal/sso/ent/emailoutbox"
 	"sso.internal/sso/ent/emailverificationtoken"
 	"sso.internal/sso/ent/federatedidentity"
@@ -566,6 +567,21 @@ func (_u *UserUpdate) AddDataExports(v ...*DataExport) *UserUpdate {
 	return _u.AddDataExportIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_u *UserUpdate) AddDeviceAuthorizationIDs(ids ...string) *UserUpdate {
+	_u.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *UserUpdate) AddDeviceAuthorizations(v ...*DeviceAuthorization) *UserUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceAuthorizationIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -842,6 +858,27 @@ func (_u *UserUpdate) RemoveDataExports(v ...*DataExport) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveDataExportIDs(ids...)
+}
+
+// ClearDeviceAuthorizations clears all "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *UserUpdate) ClearDeviceAuthorizations() *UserUpdate {
+	_u.mutation.ClearDeviceAuthorizations()
+	return _u
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to DeviceAuthorization entities by IDs.
+func (_u *UserUpdate) RemoveDeviceAuthorizationIDs(ids ...string) *UserUpdate {
+	_u.mutation.RemoveDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceAuthorizations removes "device_authorizations" edges to DeviceAuthorization entities.
+func (_u *UserUpdate) RemoveDeviceAuthorizations(v ...*DeviceAuthorization) *UserUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceAuthorizationIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1596,6 +1633,51 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.DeviceAuthorizationsTable,
+			Columns: []string{user.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceAuthorizationsIDs(); len(nodes) > 0 && !_u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.DeviceAuthorizationsTable,
+			Columns: []string{user.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.DeviceAuthorizationsTable,
+			Columns: []string{user.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -2139,6 +2221,21 @@ func (_u *UserUpdateOne) AddDataExports(v ...*DataExport) *UserUpdateOne {
 	return _u.AddDataExportIDs(ids...)
 }
 
+// AddDeviceAuthorizationIDs adds the "device_authorizations" edge to the DeviceAuthorization entity by IDs.
+func (_u *UserUpdateOne) AddDeviceAuthorizationIDs(ids ...string) *UserUpdateOne {
+	_u.mutation.AddDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// AddDeviceAuthorizations adds the "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *UserUpdateOne) AddDeviceAuthorizations(v ...*DeviceAuthorization) *UserUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceAuthorizationIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -2415,6 +2512,27 @@ func (_u *UserUpdateOne) RemoveDataExports(v ...*DataExport) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveDataExportIDs(ids...)
+}
+
+// ClearDeviceAuthorizations clears all "device_authorizations" edges to the DeviceAuthorization entity.
+func (_u *UserUpdateOne) ClearDeviceAuthorizations() *UserUpdateOne {
+	_u.mutation.ClearDeviceAuthorizations()
+	return _u
+}
+
+// RemoveDeviceAuthorizationIDs removes the "device_authorizations" edge to DeviceAuthorization entities by IDs.
+func (_u *UserUpdateOne) RemoveDeviceAuthorizationIDs(ids ...string) *UserUpdateOne {
+	_u.mutation.RemoveDeviceAuthorizationIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceAuthorizations removes "device_authorizations" edges to DeviceAuthorization entities.
+func (_u *UserUpdateOne) RemoveDeviceAuthorizations(v ...*DeviceAuthorization) *UserUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceAuthorizationIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -3192,6 +3310,51 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(dataexport.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.DeviceAuthorizationsTable,
+			Columns: []string{user.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceAuthorizationsIDs(); len(nodes) > 0 && !_u.mutation.DeviceAuthorizationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.DeviceAuthorizationsTable,
+			Columns: []string{user.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceAuthorizationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.DeviceAuthorizationsTable,
+			Columns: []string{user.DeviceAuthorizationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

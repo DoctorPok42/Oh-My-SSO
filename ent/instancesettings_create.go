@@ -286,6 +286,34 @@ func (_c *InstanceSettingsCreate) SetNillableRequirePar(v *bool) *InstanceSettin
 	return _c
 }
 
+// SetDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field.
+func (_c *InstanceSettingsCreate) SetDeviceCodeLifetimeSeconds(v int) *InstanceSettingsCreate {
+	_c.mutation.SetDeviceCodeLifetimeSeconds(v)
+	return _c
+}
+
+// SetNillableDeviceCodeLifetimeSeconds sets the "device_code_lifetime_seconds" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableDeviceCodeLifetimeSeconds(v *int) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetDeviceCodeLifetimeSeconds(*v)
+	}
+	return _c
+}
+
+// SetDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field.
+func (_c *InstanceSettingsCreate) SetDevicePollIntervalSeconds(v int) *InstanceSettingsCreate {
+	_c.mutation.SetDevicePollIntervalSeconds(v)
+	return _c
+}
+
+// SetNillableDevicePollIntervalSeconds sets the "device_poll_interval_seconds" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableDevicePollIntervalSeconds(v *int) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetDevicePollIntervalSeconds(*v)
+	}
+	return _c
+}
+
 // SetNotificationEmailEnabled sets the "notification_email_enabled" field.
 func (_c *InstanceSettingsCreate) SetNotificationEmailEnabled(v bool) *InstanceSettingsCreate {
 	_c.mutation.SetNotificationEmailEnabled(v)
@@ -706,6 +734,14 @@ func (_c *InstanceSettingsCreate) defaults() {
 		v := instancesettings.DefaultRequirePar
 		_c.mutation.SetRequirePar(v)
 	}
+	if _, ok := _c.mutation.DeviceCodeLifetimeSeconds(); !ok {
+		v := instancesettings.DefaultDeviceCodeLifetimeSeconds
+		_c.mutation.SetDeviceCodeLifetimeSeconds(v)
+	}
+	if _, ok := _c.mutation.DevicePollIntervalSeconds(); !ok {
+		v := instancesettings.DefaultDevicePollIntervalSeconds
+		_c.mutation.SetDevicePollIntervalSeconds(v)
+	}
 	if _, ok := _c.mutation.NotificationEmailEnabled(); !ok {
 		v := instancesettings.DefaultNotificationEmailEnabled
 		_c.mutation.SetNotificationEmailEnabled(v)
@@ -851,6 +887,12 @@ func (_c *InstanceSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.RequirePar(); !ok {
 		return &ValidationError{Name: "require_par", err: errors.New(`ent: missing required field "InstanceSettings.require_par"`)}
+	}
+	if _, ok := _c.mutation.DeviceCodeLifetimeSeconds(); !ok {
+		return &ValidationError{Name: "device_code_lifetime_seconds", err: errors.New(`ent: missing required field "InstanceSettings.device_code_lifetime_seconds"`)}
+	}
+	if _, ok := _c.mutation.DevicePollIntervalSeconds(); !ok {
+		return &ValidationError{Name: "device_poll_interval_seconds", err: errors.New(`ent: missing required field "InstanceSettings.device_poll_interval_seconds"`)}
 	}
 	if _, ok := _c.mutation.NotificationEmailEnabled(); !ok {
 		return &ValidationError{Name: "notification_email_enabled", err: errors.New(`ent: missing required field "InstanceSettings.notification_email_enabled"`)}
@@ -1027,6 +1069,14 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 	if value, ok := _c.mutation.RequirePar(); ok {
 		_spec.SetField(instancesettings.FieldRequirePar, field.TypeBool, value)
 		_node.RequirePar = value
+	}
+	if value, ok := _c.mutation.DeviceCodeLifetimeSeconds(); ok {
+		_spec.SetField(instancesettings.FieldDeviceCodeLifetimeSeconds, field.TypeInt, value)
+		_node.DeviceCodeLifetimeSeconds = value
+	}
+	if value, ok := _c.mutation.DevicePollIntervalSeconds(); ok {
+		_spec.SetField(instancesettings.FieldDevicePollIntervalSeconds, field.TypeInt, value)
+		_node.DevicePollIntervalSeconds = value
 	}
 	if value, ok := _c.mutation.NotificationEmailEnabled(); ok {
 		_spec.SetField(instancesettings.FieldNotificationEmailEnabled, field.TypeBool, value)

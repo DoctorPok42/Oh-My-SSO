@@ -36,6 +36,9 @@ type Consent func(*sql.Selector)
 // DataExport is the predicate function for dataexport builders.
 type DataExport func(*sql.Selector)
 
+// DeviceAuthorization is the predicate function for deviceauthorization builders.
+type DeviceAuthorization func(*sql.Selector)
+
 // EmailOutbox is the predicate function for emailoutbox builders.
 type EmailOutbox func(*sql.Selector)
 

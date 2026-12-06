@@ -112,7 +112,9 @@ type PurgeCounts struct {
 	TrustedDevices int
 	Emails         int // e-mails of the outbox
 	DataExports    int // every realm: they expire on their own date
-	AuditLogs      int
+	// DeviceAuthorizations: every realm, once expired.
+	DeviceAuthorizations int
+	AuditLogs            int
 }
 
 func (c PurgeCounts) Total() int {
@@ -121,7 +123,7 @@ func (c PurgeCounts) Total() int {
 
 // ended: the rows of data that had ended (all but the audit log).
 func (c PurgeCounts) ended() int {
-	return c.Sessions + c.Tokens + c.ResetLinks + c.LoginAttempts + c.KnownAccounts + c.TrustedDevices + c.Emails + c.DataExports
+	return c.Sessions + c.Tokens + c.ResetLinks + c.LoginAttempts + c.KnownAccounts + c.TrustedDevices + c.Emails + c.DataExports + c.DeviceAuthorizations
 }
 
 func (c *PurgeCounts) add(o PurgeCounts) {
@@ -133,6 +135,7 @@ func (c *PurgeCounts) add(o PurgeCounts) {
 	c.TrustedDevices += o.TrustedDevices
 	c.Emails += o.Emails
 	c.DataExports += o.DataExports
+	c.DeviceAuthorizations += o.DeviceAuthorizations
 	c.AuditLogs += o.AuditLogs
 }
 
@@ -213,6 +216,12 @@ func (s *PurgeService) PurgeAll(ctx context.Context) (PurgeCounts, error) {
 	}
 	if err != nil {
 		errs = append(errs, fmt.Errorf("data exports: %w", err))
+	}
+	// Device authorization requests: useless once expired.
+	n, err = drain(ctx, func(limit int) (int, error) { return s.d.Purge.DeleteExpiredDeviceAuthorizations(ctx, now, limit) })
+	total.DeviceAuthorizations += n
+	if err != nil {
+		errs = append(errs, fmt.Errorf("device authorizations: %w", err))
 	}
 	if s.d.DueDeletions != nil && ctx.Err() == nil {
 		n, err := s.d.DueDeletions(ctx)

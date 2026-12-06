@@ -395,6 +395,27 @@ func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (s *Server) handleListDeviceAuthorizations(w http.ResponseWriter, r *http.Request) {
+	p := page(r)
+	v, total, err := s.d.Admin.ListDeviceAuthorizations(r.Context(), realmFrom(r), p)
+	if err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	for i := range v {
+		v[i].Device = notify.DescribeUserAgent(v[i].UserAgent)
+	}
+	writeJSON(w, http.StatusOK, list[service.DeviceAuthorizationView]{Items: items(v), Total: total, Offset: p.Offset, Limit: p.Limit})
+}
+
+func (s *Server) handleCancelDeviceAuthorization(w http.ResponseWriter, r *http.Request) {
+	if err := s.d.Admin.CancelDeviceAuthorization(r.Context(), adminFrom(r).actor, realmFrom(r), chi.URLParam(r, "id")); err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	p := page(r)
 	q := r.URL.Query()
