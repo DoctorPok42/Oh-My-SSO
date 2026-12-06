@@ -158,7 +158,7 @@ func TestDevice_AuthorizationEndpoint(t *testing.T) {
 	require.Equal(t, "http://sso.example/r/acme/oidc/device", resp.VerificationURI)
 	require.Equal(t, resp.VerificationURI+"?user_code="+resp.UserCode, resp.VerificationURIComplete)
 	require.Equal(t, 5, resp.Interval)
-	require.InDelta(t, 600, resp.ExpiresIn, 1)
+	require.Equal(t, 600, resp.ExpiresIn)
 
 	require.Len(t, h.fc.started, 1)
 	got := h.fc.started[0]

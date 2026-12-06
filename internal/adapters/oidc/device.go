@@ -69,13 +69,12 @@ func (a *Adapter) handleDeviceAuthorization(w http.ResponseWriter, r *http.Reque
 
 	deviceCode := rand.Text()
 	var userCode string
-	var d *domain.DeviceAuthorization
 	for range 3 { // a user code already taken in the realm: draw another one
 		cfg := op.UserCodeBase20
 		if userCode, err = op.NewUserCode([]rune(cfg.CharSet), cfg.CharAmount, cfg.DashInterval); err != nil {
 			break
 		}
-		d, err = a.core.StartDeviceAuthorization(ctx, core.DeviceRequest{
+		_, err = a.core.StartDeviceAuthorization(ctx, core.DeviceRequest{
 			RealmID: realm.ID, ClientRef: pc.App.ID, DeviceCode: deviceCode, UserCode: canonicalUserCode(userCode),
 			Scopes: grantedScopes(pc, requested), IPAddress: remoteIP(r), UserAgent: r.UserAgent(),
 		})
@@ -87,7 +86,8 @@ func (a *Adapter) handleDeviceAuthorization(w http.ResponseWriter, r *http.Reque
 		op.RequestError(w, r, oidc.ErrServerError().WithParent(err), a.logger)
 		return
 	}
-	_, interval := a.core.DeviceFlowPolicy(ctx, realm.ID)
+	// The policy, not ExpiresAt read back: the database keeps microseconds.
+	lifetime, interval := a.core.DeviceFlowPolicy(ctx, realm.ID)
 	verification := a.issuer(realm.Name) + devicePath
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(oidc.DeviceAuthorizationResponse{
@@ -95,7 +95,7 @@ func (a *Adapter) handleDeviceAuthorization(w http.ResponseWriter, r *http.Reque
 		UserCode:                userCode,
 		VerificationURI:         verification,
 		VerificationURIComplete: verification + "?user_code=" + url.QueryEscape(userCode),
-		ExpiresIn:               int(d.ExpiresAt.Sub(a.now()) / time.Second),
+		ExpiresIn:               int(lifetime / time.Second),
 		Interval:                int(interval / time.Second),
 	})
 }
