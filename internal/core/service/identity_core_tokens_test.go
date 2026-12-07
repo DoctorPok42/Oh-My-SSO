@@ -31,6 +31,11 @@ func (f *fakeTokenRepo) Create(_ context.Context, p repository.CreateTokenParams
 	}
 	f.byJTI[p.JTI] = t
 	cp := *t
+	if f.onCreate != nil {
+		f.mu.Unlock()
+		f.onCreate(&cp)
+		f.mu.Lock()
+	}
 	return &cp, nil
 }
 
@@ -85,6 +90,17 @@ func (f *fakeTokenRepo) RevokeFamily(_ context.Context, familyID string) (int, e
 		}
 	}
 	return n, nil
+}
+
+func (f *fakeTokenRepo) ExistsInFamily(_ context.Context, familyID, clientRefID string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, t := range f.byJTI {
+		if familyID != "" && t.FamilyID == familyID && t.ClientRefID == clientRefID {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (f *fakeTokenRepo) get(jti string) domain.Token {

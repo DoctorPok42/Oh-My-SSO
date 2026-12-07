@@ -22,6 +22,9 @@ type TokenRepository interface {
 	// RevokeFamily revokes every token of a family and returns how many
 	// were still active.
 	RevokeFamily(ctx context.Context, familyID string) (int, error)
+	// ExistsInFamily: the family holds a token of the client, revoked or
+	// not. False for an empty familyID.
+	ExistsInFamily(ctx context.Context, familyID, clientRefID string) (bool, error)
 	RevokeByUserAndClient(ctx context.Context, userID, clientRefID string) (int, error)
 	// RevokeByClient revokes every active token issued to a client, for
 	// any user, and returns how many (a timeout on the client).

@@ -192,6 +192,10 @@ describe("client form <-> Admin API body", () => {
       "create",
     );
     expect(pub).toMatchObject({ grant_types: ["authorization_code"], service_role_ids: [] });
+    // Nor token exchange.
+    const exchange = "urn:ietf:params:oauth:grant-type:token-exchange";
+    expect(clientBody({ ...machine, grantTypes: [exchange] }, "update").grant_types).toEqual([exchange]);
+    expect(clientBody({ ...machine, isPublic: true, grantTypes: [exchange] }, "update").grant_types).toEqual([]);
   });
 });
 

@@ -24,6 +24,9 @@ const (
 	// GrantDeviceCode: the device authorization grant (RFC 8628), for a
 	// device without a browser (a CLI, a TV).
 	GrantDeviceCode = "urn:ietf:params:oauth:grant-type:device_code"
+	// GrantTokenExchange: token exchange (RFC 8693), for a service calling
+	// another one on behalf of a user whose access token it received.
+	GrantTokenExchange = "urn:ietf:params:oauth:grant-type:token-exchange"
 )
 
 // Client authentication methods at the token endpoint (RFC 7591 names).
@@ -284,8 +287,8 @@ func NormalizeOIDCClient(in OIDCClientInput) (*NormalizedOIDCClient, error) {
 		grants = []string{GrantAuthorizationCode, GrantRefreshToken}
 	}
 	for _, g := range grants {
-		if g != GrantAuthorizationCode && g != GrantRefreshToken && g != GrantClientCredentials && g != GrantDeviceCode {
-			return nil, bad(i18n.M("admin.error.grant_unsupported", "grant type \"{grant}\" is not supported (only authorization_code, refresh_token, client_credentials and the device code)", "grant", g))
+		if g != GrantAuthorizationCode && g != GrantRefreshToken && g != GrantClientCredentials && g != GrantDeviceCode && g != GrantTokenExchange {
+			return nil, bad(i18n.M("admin.error.grant_unsupported", "grant type \"{grant}\" is not supported (only authorization_code, refresh_token, client_credentials, the device code and token exchange)", "grant", g))
 		}
 		out.GrantTypes = appendUnique(out.GrantTypes, g)
 	}
@@ -299,6 +302,13 @@ func NormalizeOIDCClient(in OIDCClientInput) (*NormalizedOIDCClient, error) {
 	}
 	if in.Public && slices.Contains(out.GrantTypes, GrantClientCredentials) {
 		return nil, bad(i18n.M("admin.error.client_credentials_public", "a public client cannot use the client_credentials grant"))
+	}
+	if in.Public && slices.Contains(out.GrantTypes, GrantTokenExchange) {
+		return nil, bad(i18n.M("admin.error.token_exchange_public", "a public client cannot use the token exchange grant"))
+	}
+	// Its tokens carry admin rights: ExchangeToken refuses it anyway.
+	if out.ClientID == domain.InternalAdminClientID && slices.Contains(out.GrantTypes, GrantTokenExchange) {
+		return nil, bad(i18n.M("admin.error.token_exchange_console", "the admin console's client cannot use the token exchange grant"))
 	}
 
 	if withCode && len(in.RedirectURIs) == 0 {

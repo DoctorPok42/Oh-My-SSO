@@ -327,6 +327,20 @@ type TokenRequest struct {
 	DPoPJKT string
 }
 
+// TokenExchange (RFC 8693): a client trades a user's access token for an
+// access token of its own, for the same user and session.
+type TokenExchange struct {
+	SubjectJTI string // the jti of the access token given (subject_token)
+	ClientRef  string // the authenticated client asking, ClientApp.ID
+	// Scopes of the new token, each one of the subject token's (else
+	// ErrScopeNotGranted).
+	Scopes []string
+	// Resources: the API resources (RFC 8707) of the new token, as
+	// CheckResources returned them for the client asking: its audience.
+	Resources []string
+	DPoPJKT   string // as TokenRequest.DPoPJKT
+}
+
 // IssuedTokens is returned once, when tokens are created.
 //
 // RefreshToken only exists in memory: the database stores its SHA-256. The
@@ -540,6 +554,17 @@ type IdentityCore interface {
 	// token's audience and its scopes are narrowed to theirs. Audited as
 	// token.issued. dpopJKT: as TokenRequest.DPoPJKT.
 	IssueServiceAccountToken(ctx context.Context, clientRef string, requestedScopes, resources []string, dpopJKT string) (*domain.Token, error)
+	// ExchangeToken records the access token of a token exchange (RFC
+	// 8693). The subject token must be a live access token of a user (else
+	// ErrTokenInvalid); the client, an active confidential client of the
+	// session's realm allowing the grant (else ErrForbidden), that the user
+	// may still use (RBAC, timeouts, as IssueTokens). The new token keeps
+	// the subject token's session and token family, so it is revoked with
+	// them, and never outlives the subject token. No refresh token. Never for
+	// the admin console's client (ErrForbidden). Audited as token.exchanged,
+	// once per client and token family. Call IssueIdentityAssertion and
+	// CheckConsent for the client first.
+	ExchangeToken(ctx context.Context, req TokenExchange) (*domain.Token, error)
 	// InspectRefreshToken returns the record of a raw refresh token without
 	// consuming it. Unknown, expired, revoked or not a refresh token:
 	// ErrTokenInvalid. Already exchanged: it is a replay, the whole family

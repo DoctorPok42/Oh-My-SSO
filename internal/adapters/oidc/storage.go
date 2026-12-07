@@ -319,6 +319,9 @@ func (s *storage) CreateAccessToken(ctx context.Context, request op.TokenRequest
 	if sa, ok := request.(*serviceAccountRequest); ok {
 		return sa.token.JTI, sa.token.ExpiresAt, nil
 	}
+	if ex, ok := request.(*exchangeRequest); ok {
+		return ex.issued.token.JTI, ex.issued.token.ExpiresAt, nil
+	}
 	ar, ok := request.(*authRequest)
 	if !ok {
 		return "", time.Time{}, oidc.ErrUnsupportedGrantType()
@@ -560,6 +563,8 @@ func (s *storage) requestAssertion(ctx context.Context, request any) (*core.Iden
 		return s.a.assertionFor(ctx, r)
 	case *refreshRequest:
 		return r.assertion, r.client, nil
+	case *exchangeRequest:
+		return r.assertion, r.client, nil
 	}
 	return nil, nil, fmt.Errorf("oidc: unexpected request type %T", request)
 }
@@ -570,6 +575,8 @@ func issuedFor(request any) *issuedAccess {
 	case *authRequest:
 		return &r.issued
 	case *refreshRequest:
+		return &r.issued
+	case *exchangeRequest:
 		return &r.issued
 	}
 	return nil

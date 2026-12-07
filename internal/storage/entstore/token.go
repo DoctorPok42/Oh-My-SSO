@@ -136,6 +136,13 @@ func (r *entTokenRepository) RevokeFamily(ctx context.Context, familyID string) 
 		Save(ctx)
 }
 
+func (r *entTokenRepository) ExistsInFamily(ctx context.Context, familyID, clientRefID string) (bool, error) {
+	if familyID == "" {
+		return false, nil
+	}
+	return r.client.Token.Query().Where(token.FamilyID(familyID), token.ClientRefID(clientRefID)).Exist(ctx)
+}
+
 // RevokeByUserAndClient is one UPDATE ... WHERE: the tokens are found through
 // their session (sessions carry the user id, tokens do not).
 func (r *entTokenRepository) RevokeByUserAndClient(ctx context.Context, userID, clientRefID string) (int, error) {

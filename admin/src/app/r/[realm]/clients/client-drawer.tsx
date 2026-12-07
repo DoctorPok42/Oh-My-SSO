@@ -548,6 +548,11 @@ function OidcFields({
             id: "client_credentials",
             label: t("clients.grant.client_credentials", "Client credentials (service account)"),
           },
+          // RFC 8693.
+          {
+            id: "urn:ietf:params:oauth:grant-type:token-exchange",
+            label: t("clients.grant.token_exchange", "Token exchange (an API calling another one on behalf of a user)"),
+          },
         ]),
   ];
   return (

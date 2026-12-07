@@ -178,6 +178,9 @@ export function draftFromClient(c: Client): ClientDraft {
  * client_id, public, pairwise or certificates (the API refuses them on PATCH;
  * certificates have their own endpoints).
  */
+/** Grants only a confidential client may use. */
+const CONFIDENTIAL_GRANTS = new Set(["client_credentials", "urn:ietf:params:oauth:grant-type:token-exchange"]);
+
 export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBody {
   const body: ClientBody = {
     name: d.name.trim(),
@@ -190,8 +193,8 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
     allowed_group_ids: d.groupIds,
   };
   if (d.protocol === "oidc") {
-    // A public client cannot keep a secret, so it has no service account.
-    const grants = d.isPublic ? d.grantTypes.filter((g) => g !== "client_credentials") : d.grantTypes;
+    // A public client cannot keep a secret: no service account, no token exchange.
+    const grants = d.isPublic ? d.grantTypes.filter((g) => !CONFIDENTIAL_GRANTS.has(g)) : d.grantTypes;
     const keyed = !d.isPublic && d.authMethod === "private_key_jwt";
     Object.assign(body, {
       grant_types: grants,
