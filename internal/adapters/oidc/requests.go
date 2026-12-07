@@ -196,6 +196,22 @@ func (r *serviceAccountRequest) GetAudience() []string {
 }
 func (r *serviceAccountRequest) GetScopes() []string { return r.token.Scopes }
 
+// exchangeRequest is a token exchange (token_exchange.go). Its token is
+// already recorded (ExchangeToken): the library signs it, with the claims
+// the client asking gets for the user. Not an op.RefreshTokenRequest (no
+// SetCurrentScopes): the library would add a refresh token.
+type exchangeRequest struct {
+	assertion *core.IdentityAssertion
+	client    *core.ProtocolClient
+	issued    issuedAccess
+}
+
+var _ op.TokenRequest = (*exchangeRequest)(nil)
+
+func (r *exchangeRequest) GetSubject() string    { return r.assertion.Subject }
+func (r *exchangeRequest) GetAudience() []string { return r.issued.audience(r.client.App.ClientID) }
+func (r *exchangeRequest) GetScopes() []string   { return r.issued.token.Scopes }
+
 var errAuthRequestNotFound = errors.New("oidc: authorization request not found or expired")
 
 func (a *Adapter) saveAuthRequest(ctx context.Context, ar *authRequest) error {

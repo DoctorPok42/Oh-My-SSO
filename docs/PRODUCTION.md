@@ -526,6 +526,13 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `device.approved`, `device.denied`, `device.cancelled` (not the requests: any public `client_id` can make one). Both
   endpoints count against `RATE_LIMIT_OIDC_PER_IP`, bounding user code guesses (8 letters of 20). No `resource`
   indicator on this grant yet.
+- **Token exchange** (RFC 8693): allow the grant on a confidential client (console: Grant types > Token exchange;
+  CLI: `--grant urn:ietf:params:oauth:grant-type:token-exchange`; never `sso-admin`). It posts to `/token` the user's
+  access token as `subject_token` (`subject_token_type=urn:ietf:params:oauth:token-type:access_token`), with optional
+  `scope` and `resource` (or `audience`). It gets its own access token for the same session: scopes among the subject
+  token's, never longer-lived, revoked with it, and only if the user may use the client (roles, MFA, consent). Any live
+  user token of the realm is accepted: allow the grant only to trusted services. Audited once per client and grant
+  (`token.exchanged`). Exchanges count against `RATE_LIMIT_OIDC_PER_IP`: keep the token until `expires_in`.
 - **API resources** (RFC 8707, console: Applications > API Resources; API: `/api-resources`): declare each API that
   accepts the realm's access tokens with its identifier (an absolute URI, usually its base URL, which cannot change)
   and its scopes (OIDC client scopes, one at least). A client asks for a token meant for it with `resource=<identifier>`

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/service"
 )
 
@@ -76,6 +77,25 @@ func TestNormalizeOIDCClient(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, []string{service.GrantDeviceCode, "refresh_token"}, got.GrantTypes)
 		require.Empty(t, got.RedirectURIs)
+	})
+
+	t.Run("token exchange: an API without redirect URI, never a public client", func(t *testing.T) {
+		got, err := service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
+			in.GrantTypes = []string{service.GrantTokenExchange}
+			in.RedirectURIs = nil
+		}))
+		require.NoError(t, err)
+		require.Equal(t, []string{service.GrantTokenExchange}, got.GrantTypes)
+		_, err = service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
+			in.Public = true
+			in.GrantTypes = []string{service.GrantTokenExchange}
+		}))
+		require.ErrorIs(t, err, service.ErrInvalidClientConfig)
+		_, err = service.NormalizeOIDCClient(base(func(in *service.OIDCClientInput) {
+			in.ClientID = domain.InternalAdminClientID
+			in.GrantTypes = []string{"authorization_code", service.GrantTokenExchange}
+		}))
+		require.ErrorIs(t, err, service.ErrInvalidClientConfig, "the admin console's client")
 	})
 
 	t.Run("web client that also has a service account", func(t *testing.T) {

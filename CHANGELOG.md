@@ -5,6 +5,11 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
+Last release of the 3.2 milestone (OIDC, OAuth and SAML standards): the device authorization grant and token exchange
+on top of 1.1.0-rc.5.
+
 ### Manual steps
 - The database gains a `device_authorizations` table and two columns on `instance_settings`
   (`device_code_lifetime_seconds`, `device_poll_interval_seconds`): the `migrate` image applies them.
@@ -14,6 +19,8 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
   `/oidc/device_authorization`, the user types it at `/r/<realm>/oidc/device`, signs in and approves on an always-shown
   consent page, and the device gets its tokens from `/token`. The grant is allowed per client, the code lifetime and
   poll interval are set per realm, pending requests are listed and cancelled in Sessions, and each decision is audited.
+- Token exchange (RFC 8693): a confidential client allowed the grant trades a user's access token for its own, to
+  call another API on behalf of that user; the new token keeps the session and never outlives the one given.
 
 ## [1.1.0-rc.5] - 2026-12-06
 

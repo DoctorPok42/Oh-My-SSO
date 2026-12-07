@@ -20,6 +20,7 @@ const (
 	AuthAccessDenied            = "auth.access_denied"             // signed in, but no right to the application
 	TokenReuseDetected          = "token.reuse_detected"           // a refresh token was replayed: its family is revoked
 	TokenIssued                 = "token.issued"                   // a client got a token for its own service account (client_credentials)
+	TokenExchanged              = "token.exchanged"                // a client traded a user's access token for one of its own (RFC 8693)
 
 	// Users.
 	UserInvited                = "user.invited"
@@ -194,6 +195,7 @@ var Catalog = []ActionInfo{
 	{AuthAccessDenied, "Authentication", "Access to an application denied"},
 	{TokenReuseDetected, "Authentication", "Refresh token reuse detected"},
 	{TokenIssued, "Authentication", "Service account token issued"},
+	{TokenExchanged, "Authentication", "User token exchanged by a service"},
 
 	{UserInvited, "Users", "User invited"},
 	{UserActivationLinkSent, "Users", "Activation link sent"},

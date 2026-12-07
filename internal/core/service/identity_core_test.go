@@ -229,6 +229,8 @@ type fakeTokenRepo struct {
 	sessionUser func(sessionID string) string
 	// failRevokeByClient: the next RevokeByClient fails (timeout_test.go).
 	failRevokeByClient bool
+	// onCreate, when set, runs after each Create (a concurrent request).
+	onCreate func(*domain.Token)
 }
 
 func (f *fakeTokenRepo) GetByJTI(_ context.Context, jti string) (*domain.Token, error) {

@@ -250,6 +250,107 @@ func (s *IdentityCoreService) auditServiceAccountToken(ctx context.Context, clie
 	}
 }
 
+func (s *IdentityCoreService) ExchangeToken(ctx context.Context, req core.TokenExchange) (*domain.Token, error) {
+	subject, err := s.LookupToken(ctx, req.SubjectJTI)
+	if err != nil {
+		return nil, err
+	}
+	now := s.now()
+	// A service account token has no user to act for.
+	if subject.Type != domain.TokenAccessToken || subject.SessionID == "" || subject.Revoked || !now.Before(subject.ExpiresAt) {
+		return nil, core.ErrTokenInvalid
+	}
+	sess, client, err := s.tokenContext(ctx, subject.SessionID, req.ClientRef)
+	if err != nil {
+		return nil, err
+	}
+	// The admin console's tokens carry the admin's rights (entitlements):
+	// never minted from a token given to another application.
+	if client.ClientType == domain.ClientAppTypePublic || client.ClientID == domain.InternalAdminClientID ||
+		!slices.Contains(client.AllowedGrantTypes, GrantTokenExchange) {
+		return nil, core.ErrForbidden
+	}
+	if err := checkDPoPRequired(client, req.DPoPJKT); err != nil {
+		return nil, err
+	}
+	for _, sc := range req.Scopes {
+		if !slices.Contains(subject.Scopes, sc) {
+			return nil, fmt.Errorf("%w: %q is not a scope of the subject token", core.ErrScopeNotGranted, sc)
+		}
+	}
+	g, err := s.newTokenGrant(ctx, client.RealmID, req.Scopes, req.Resources, nil)
+	if err != nil {
+		return nil, err
+	}
+	// Exchanging again and again must not keep a user's access alive.
+	exp := capToSession(now.Add(seconds(client.AccessTokenTTL, defaultAccessTokenTTL)), s.sessionEnd(ctx, sess))
+	if subject.ExpiresAt.Before(exp) {
+		exp = subject.ExpiresAt
+	}
+	// Audited once per client and grant: a service exchanges again each time
+	// its token expires.
+	seen, err := s.tokens.ExistsInFamily(ctx, subject.FamilyID, client.ID)
+	if err != nil {
+		return nil, fmt.Errorf("exchange token: %w", err)
+	}
+	tok, err := s.tokens.Create(ctx, repository.CreateTokenParams{
+		SessionID:   sess.ID,
+		ClientRefID: client.ID,
+		Type:        domain.TokenAccessToken,
+		JTI:         uuid.NewString(),
+		ExpiresAt:   exp,
+		Scopes:      g.accessScopes,
+		Audience:    g.audience,
+		FamilyID:    subject.FamilyID, // revoking the grant revokes this token too
+		DPoPJKT:     req.DPoPJKT,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("exchange token: %w", err)
+	}
+	// The subject token's grant or session revoked since it was checked: the
+	// revocation may have run before this insert, so the new token escaped it.
+	if cur, err := s.tokens.GetByID(ctx, subject.ID); err != nil || cur.Revoked {
+		if rerr := s.tokens.Revoke(ctx, tok.ID); rerr != nil {
+			s.logger.ErrorContext(ctx, "exchange token: could not revoke the token after a revocation race", "error", rerr)
+		}
+		return nil, core.ErrTokenInvalid
+	}
+	if !seen {
+		s.auditTokenExchange(ctx, sess, client, subject, tok)
+	}
+	return tok, nil
+}
+
+// auditTokenExchange records token.exchanged: the client acted for the
+// user. As for token.issued, the token stands if the entry is lost.
+func (s *IdentityCoreService) auditTokenExchange(ctx context.Context, sess *domain.Session, client *domain.ClientApp, subject, tok *domain.Token) {
+	if s.audit == nil {
+		return
+	}
+	if _, err := s.audit.Create(ctx, repository.CreateAuditLogParams{
+		RealmID:      client.RealmID,
+		ActorType:    domain.AuditActorClient,
+		TargetUserID: sess.UserID,
+		Action:       audit.TokenExchanged,
+		ResourceType: "Token",
+		ResourceID:   tok.JTI,
+		Level:        domain.AuditLogInfo,
+		Status:       domain.AuditLogSuccess,
+		Details: map[string]interface{}{
+			"client_ref":         client.ID,
+			"client_id":          client.ClientID,
+			"session_id":         sess.ID,
+			"subject_jti":        subject.JTI,
+			"subject_client_ref": subject.ClientRefID,
+			"scopes":             tok.Scopes,
+			"audience":           tok.Audience,
+			"expires_at":         tok.ExpiresAt,
+		},
+	}); err != nil {
+		s.logger.ErrorContext(ctx, "exchange token: could not write the audit log", "error", err)
+	}
+}
+
 func (s *IdentityCoreService) InspectRefreshToken(ctx context.Context, rawToken string) (*domain.Token, error) {
 	if rawToken == "" {
 		return nil, core.ErrTokenInvalid

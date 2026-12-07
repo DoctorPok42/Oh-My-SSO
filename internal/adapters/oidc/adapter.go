@@ -191,7 +191,7 @@ func (a *Adapter) routes() http.Handler {
 	r.With(noStore, a.clientAssertion, a.dpopProof("/oidc/par")).Handle("/oidc/par", a.cors.Handler(http.HandlerFunc(a.handlePAR)))
 	// a.cors first: the library adds its CORS headers inside, so the errors of
 	// our own middlewares would not reach a browser app.
-	r.With(noStore, a.cors.Handler, a.clientAssertion, readResources, a.dpopProof("/oidc/token"), dpopTokenType, a.deviceGrant).Handle("/oidc/token", a.provider)
+	r.With(noStore, a.cors.Handler, a.clientAssertion, readResources, a.dpopProof("/oidc/token"), dpopTokenType, a.deviceGrant, a.tokenExchangeGrant).Handle("/oidc/token", a.provider)
 	// Device authorization grant (device.go): no CORS, devices are not browsers.
 	r.With(noStore, a.clientAssertion).Post("/oidc/device_authorization", a.handleDeviceAuthorization)
 	r.With(a.bindBrowser).Get(devicePath, a.handleDevicePage)
@@ -273,7 +273,8 @@ func noStore(next http.Handler) http.Handler {
 // only what this IdP really accepts (it lists implicit, device and JWT
 // profile flows by default).
 //
-// The device authorization endpoint is ours (device.go), not the library's.
+// The device authorization endpoint is ours (device.go), not the library's;
+// so is the token exchange grant (token_exchange.go).
 func (a *Adapter) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 	realm, _ := realmFrom(r.Context())
 	ctx := op.ContextWithIssuer(r.Context(), a.issuer(realm.Name))
@@ -281,7 +282,8 @@ func (a *Adapter) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 
 	d.ResponseTypesSupported = []string{string(oidc.ResponseTypeCode)}
 	d.ResponseModesSupported = []string{string(oidc.ResponseModeQuery), string(oidc.ResponseModeFormPost)}
-	d.GrantTypesSupported = []oidc.GrantType{oidc.GrantTypeCode, oidc.GrantTypeRefreshToken, oidc.GrantTypeClientCredentials, oidc.GrantTypeDeviceCode}
+	d.GrantTypesSupported = []oidc.GrantType{oidc.GrantTypeCode, oidc.GrantTypeRefreshToken, oidc.GrantTypeClientCredentials,
+		oidc.GrantTypeDeviceCode, oidc.GrantTypeTokenExchange}
 	d.SubjectTypesSupported = []string{"public", "pairwise"}
 	d.CodeChallengeMethodsSupported = []oidc.CodeChallengeMethod{oidc.CodeChallengeMethodS256}
 	d.TokenEndpointAuthMethodsSupported = []oidc.AuthMethod{oidc.AuthMethodBasic, oidc.AuthMethodPost, oidc.AuthMethodPrivateKeyJWT, oidc.AuthMethodNone}
