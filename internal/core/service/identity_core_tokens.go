@@ -251,14 +251,9 @@ func (s *IdentityCoreService) auditServiceAccountToken(ctx context.Context, clie
 }
 
 func (s *IdentityCoreService) ExchangeToken(ctx context.Context, req core.TokenExchange) (*domain.Token, error) {
-	subject, err := s.LookupToken(ctx, req.SubjectJTI)
+	subject, err := s.liveUserAccessToken(ctx, req.SubjectJTI)
 	if err != nil {
 		return nil, err
-	}
-	now := s.now()
-	// A service account token has no user to act for.
-	if subject.Type != domain.TokenAccessToken || subject.SessionID == "" || subject.Revoked || !now.Before(subject.ExpiresAt) {
-		return nil, core.ErrTokenInvalid
 	}
 	sess, client, err := s.tokenContext(ctx, subject.SessionID, req.ClientRef)
 	if err != nil {
@@ -273,17 +268,15 @@ func (s *IdentityCoreService) ExchangeToken(ctx context.Context, req core.TokenE
 	if err := checkDPoPRequired(client, req.DPoPJKT); err != nil {
 		return nil, err
 	}
-	for _, sc := range req.Scopes {
-		if !slices.Contains(subject.Scopes, sc) {
-			return nil, fmt.Errorf("%w: %q is not a scope of the subject token", core.ErrScopeNotGranted, sc)
-		}
+	if i := slices.IndexFunc(req.Scopes, func(sc string) bool { return !slices.Contains(subject.Scopes, sc) }); i >= 0 {
+		return nil, fmt.Errorf("%w: %q is not a scope of the subject token", core.ErrScopeNotGranted, req.Scopes[i])
 	}
 	g, err := s.newTokenGrant(ctx, client.RealmID, req.Scopes, req.Resources, nil)
 	if err != nil {
 		return nil, err
 	}
 	// Exchanging again and again must not keep a user's access alive.
-	exp := capToSession(now.Add(seconds(client.AccessTokenTTL, defaultAccessTokenTTL)), s.sessionEnd(ctx, sess))
+	exp := capToSession(s.now().Add(seconds(client.AccessTokenTTL, defaultAccessTokenTTL)), s.sessionEnd(ctx, sess))
 	if subject.ExpiresAt.Before(exp) {
 		exp = subject.ExpiresAt
 	}
@@ -307,18 +300,39 @@ func (s *IdentityCoreService) ExchangeToken(ctx context.Context, req core.TokenE
 	if err != nil {
 		return nil, fmt.Errorf("exchange token: %w", err)
 	}
-	// The subject token's grant or session revoked since it was checked: the
-	// revocation may have run before this insert, so the new token escaped it.
-	if cur, err := s.tokens.GetByID(ctx, subject.ID); err != nil || cur.Revoked {
-		if rerr := s.tokens.Revoke(ctx, tok.ID); rerr != nil {
-			s.logger.ErrorContext(ctx, "exchange token: could not revoke the token after a revocation race", "error", rerr)
-		}
-		return nil, core.ErrTokenInvalid
+	if err := s.closeExchangeRace(ctx, subject, tok); err != nil {
+		return nil, err
 	}
 	if !seen {
 		s.auditTokenExchange(ctx, sess, client, subject, tok)
 	}
 	return tok, nil
+}
+
+// liveUserAccessToken: an access token of a user, neither revoked nor
+// expired. A service account token has no user to act for.
+func (s *IdentityCoreService) liveUserAccessToken(ctx context.Context, jti string) (*domain.Token, error) {
+	tok, err := s.LookupToken(ctx, jti)
+	if err != nil {
+		return nil, err
+	}
+	if tok.Type != domain.TokenAccessToken || tok.SessionID == "" || tok.Revoked || !s.now().Before(tok.ExpiresAt) {
+		return nil, core.ErrTokenInvalid
+	}
+	return tok, nil
+}
+
+// closeExchangeRace: the subject token's grant or session revoked since it
+// was checked. The revocation may have run before tok was inserted, so tok
+// escaped it: revoke it now.
+func (s *IdentityCoreService) closeExchangeRace(ctx context.Context, subject, tok *domain.Token) error {
+	if cur, err := s.tokens.GetByID(ctx, subject.ID); err == nil && !cur.Revoked {
+		return nil
+	}
+	if err := s.tokens.Revoke(ctx, tok.ID); err != nil {
+		s.logger.ErrorContext(ctx, "exchange token: could not revoke the token after a revocation race", "error", err)
+	}
+	return core.ErrTokenInvalid
 }
 
 // auditTokenExchange records token.exchanged: the client acted for the

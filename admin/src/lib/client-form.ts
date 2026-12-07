@@ -179,7 +179,7 @@ export function draftFromClient(c: Client): ClientDraft {
  * certificates have their own endpoints).
  */
 /** Grants only a confidential client may use. */
-const CONFIDENTIAL_GRANTS = ["client_credentials", "urn:ietf:params:oauth:grant-type:token-exchange"];
+const CONFIDENTIAL_GRANTS = new Set(["client_credentials", "urn:ietf:params:oauth:grant-type:token-exchange"]);
 
 export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBody {
   const body: ClientBody = {
@@ -194,7 +194,7 @@ export function clientBody(d: ClientDraft, mode: "create" | "update"): ClientBod
   };
   if (d.protocol === "oidc") {
     // A public client cannot keep a secret: no service account, no token exchange.
-    const grants = d.isPublic ? d.grantTypes.filter((g) => !CONFIDENTIAL_GRANTS.includes(g)) : d.grantTypes;
+    const grants = d.isPublic ? d.grantTypes.filter((g) => !CONFIDENTIAL_GRANTS.has(g)) : d.grantTypes;
     const keyed = !d.isPublic && d.authMethod === "private_key_jwt";
     Object.assign(body, {
       grant_types: grants,
