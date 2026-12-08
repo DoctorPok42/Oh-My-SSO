@@ -539,6 +539,11 @@ export type Settings = {
   mail_reply_to: string;
   /** https image shown in the header of every e-mail; "" = the product initial. */
   mail_logo_url: string;
+  /** Administrator alerts (master realm only): addresses e-mailed and a URL posted to. */
+  alert_emails: string[];
+  alert_webhook_url: string;
+  /** A webhook secret is stored (it is never sent back). */
+  alert_webhook_secret_set: boolean;
   /** The languages the IdP can show (its translation files), English first. */
   languages: { tag: string; name: string }[];
 };

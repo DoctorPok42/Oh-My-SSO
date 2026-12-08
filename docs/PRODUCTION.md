@@ -609,6 +609,11 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `auth.mfa_failed`, lockouts `user.locked`… every action of the audit log), `omsso_tokens_issued_total{type}`,
   `omsso_dependency_up{dependency}` (`postgresql`, `valkey`, `kms` with a real signature, `smtp` connection; checked
   at each scrape; absent when not configured), and the Go runtime and process metrics (`go_*`, `process_*`).
+- **Administrator alerts** (master realm, Settings > General): expiring SAML certificates, failed or overdue key
+  rotation, failing e-mails, a locked master account, a failed purge or an unreachable KMS are e-mailed and posted as
+  JSON to the webhook, each at most once a day (hourly for outages). With a secret, posts carry
+  `X-OMSSO-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<unix>.<body>">`. Private webhook addresses need
+  `BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true`.
 - **Sizing**: Argon2id uses 64 MiB of RAM per password hash; `PASSWORD_HASH_CONCURRENCY` (default 4) caps parallel
   hashes. Each Go process opens at most 25 database connections.
 - Optional `GEOIP_DB_PATH` (MaxMind / DB-IP country `.mmdb`, mounted read-only in `idp`) enables the "sign-in from a

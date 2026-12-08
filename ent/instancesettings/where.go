@@ -267,6 +267,16 @@ func AuditLogRetentionDays(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldAuditLogRetentionDays, v))
 }
 
+// AlertWebhookURL applies equality check predicate on the "alert_webhook_url" field. It's identical to AlertWebhookURLEQ.
+func AlertWebhookURL(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookSecretSealed applies equality check predicate on the "alert_webhook_secret_sealed" field. It's identical to AlertWebhookSecretSealedEQ.
+func AlertWebhookSecretSealed(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldAlertWebhookSecretSealed, v))
+}
+
 // UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
 func UpdatedAt(v time.Time) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldUpdatedAt, v))
@@ -1819,6 +1829,156 @@ func AuditLogRetentionDaysLT(v int) predicate.InstanceSettings {
 // AuditLogRetentionDaysLTE applies the LTE predicate on the "audit_log_retention_days" field.
 func AuditLogRetentionDaysLTE(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldLTE(FieldAuditLogRetentionDays, v))
+}
+
+// AlertEmailsIsNil applies the IsNil predicate on the "alert_emails" field.
+func AlertEmailsIsNil() predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIsNull(FieldAlertEmails))
+}
+
+// AlertEmailsNotNil applies the NotNil predicate on the "alert_emails" field.
+func AlertEmailsNotNil() predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotNull(FieldAlertEmails))
+}
+
+// AlertWebhookURLEQ applies the EQ predicate on the "alert_webhook_url" field.
+func AlertWebhookURLEQ(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLNEQ applies the NEQ predicate on the "alert_webhook_url" field.
+func AlertWebhookURLNEQ(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLIn applies the In predicate on the "alert_webhook_url" field.
+func AlertWebhookURLIn(vs ...string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldAlertWebhookURL, vs...))
+}
+
+// AlertWebhookURLNotIn applies the NotIn predicate on the "alert_webhook_url" field.
+func AlertWebhookURLNotIn(vs ...string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldAlertWebhookURL, vs...))
+}
+
+// AlertWebhookURLGT applies the GT predicate on the "alert_webhook_url" field.
+func AlertWebhookURLGT(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLGTE applies the GTE predicate on the "alert_webhook_url" field.
+func AlertWebhookURLGTE(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLLT applies the LT predicate on the "alert_webhook_url" field.
+func AlertWebhookURLLT(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLLTE applies the LTE predicate on the "alert_webhook_url" field.
+func AlertWebhookURLLTE(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLContains applies the Contains predicate on the "alert_webhook_url" field.
+func AlertWebhookURLContains(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldContains(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLHasPrefix applies the HasPrefix predicate on the "alert_webhook_url" field.
+func AlertWebhookURLHasPrefix(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldHasPrefix(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLHasSuffix applies the HasSuffix predicate on the "alert_webhook_url" field.
+func AlertWebhookURLHasSuffix(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldHasSuffix(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLEqualFold applies the EqualFold predicate on the "alert_webhook_url" field.
+func AlertWebhookURLEqualFold(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEqualFold(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookURLContainsFold applies the ContainsFold predicate on the "alert_webhook_url" field.
+func AlertWebhookURLContainsFold(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldContainsFold(FieldAlertWebhookURL, v))
+}
+
+// AlertWebhookSecretSealedEQ applies the EQ predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedEQ(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedNEQ applies the NEQ predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedNEQ(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedIn applies the In predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedIn(vs ...string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIn(FieldAlertWebhookSecretSealed, vs...))
+}
+
+// AlertWebhookSecretSealedNotIn applies the NotIn predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedNotIn(vs ...string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotIn(FieldAlertWebhookSecretSealed, vs...))
+}
+
+// AlertWebhookSecretSealedGT applies the GT predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedGT(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGT(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedGTE applies the GTE predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedGTE(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldGTE(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedLT applies the LT predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedLT(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLT(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedLTE applies the LTE predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedLTE(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldLTE(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedContains applies the Contains predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedContains(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldContains(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedHasPrefix applies the HasPrefix predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedHasPrefix(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldHasPrefix(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedHasSuffix applies the HasSuffix predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedHasSuffix(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldHasSuffix(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedIsNil applies the IsNil predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedIsNil() predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIsNull(FieldAlertWebhookSecretSealed))
+}
+
+// AlertWebhookSecretSealedNotNil applies the NotNil predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedNotNil() predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotNull(FieldAlertWebhookSecretSealed))
+}
+
+// AlertWebhookSecretSealedEqualFold applies the EqualFold predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedEqualFold(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEqualFold(FieldAlertWebhookSecretSealed, v))
+}
+
+// AlertWebhookSecretSealedContainsFold applies the ContainsFold predicate on the "alert_webhook_secret_sealed" field.
+func AlertWebhookSecretSealedContainsFold(v string) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldContainsFold(FieldAlertWebhookSecretSealed, v))
 }
 
 // UpdatedAtEQ applies the EQ predicate on the "updated_at" field.

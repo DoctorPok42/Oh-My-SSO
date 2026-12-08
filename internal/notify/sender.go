@@ -33,6 +33,9 @@ const (
 	TemplateDataExportReady    Template = "data_export_ready"
 	TemplateAccountDeletion    Template = "account_deletion_scheduled"
 	TemplateEmailChanged       Template = "email_changed"
+	// TemplateAdminAlert: an administrator alert (AlertSender), sent to the
+	// alert recipients of the master realm, not to an account.
+	TemplateAdminAlert Template = "admin_alert"
 )
 
 // AllTemplates lists every template: LoadTemplates parses each one at
@@ -43,7 +46,7 @@ var AllTemplates = []Template{
 	TemplateMfaReset, TemplateBackupCodesRegenerated, TemplateAccountLocked,
 	TemplateAppConnected, TemplateTest, TemplateAccountInvite, TemplateAdminRecovery,
 	TemplateUserImportFinished, TemplateEmailVerification, TemplateDataExportReady, TemplateAccountDeletion,
-	TemplateEmailChanged,
+	TemplateEmailChanged, TemplateAdminAlert,
 }
 
 // Sender is what a realm changes in the identity of its e-mails (Settings >
@@ -72,6 +75,11 @@ type EmailSender interface {
 // ErrPermanent marks a failure that retrying will not fix (bad address,
 // template error, rejected credentials...). The dispatcher does not retry it.
 var ErrPermanent = errors.New("notify: permanent failure")
+
+// ErrRecipient marks a failure due to the recipient (an address the mail
+// server refused, or that is not one), not to the mail server: it does not
+// count towards the "e-mails are not leaving" alert (WatchFailures).
+var ErrRecipient = errors.New("notify: recipient refused")
 
 // Message is a rendered e-mail, before MIME encoding.
 type Message struct {

@@ -1,0 +1,25 @@
+{{define "subject"}}{{t "email.alert.subject" "Alert: {title}" "title" .AlertTitle}}{{end}}
+
+{{define "text"}}{{.AlertTitle}}
+
+{{.AlertText}}
+
+{{template "details.txt" .}}{{if .AlertDetail}}
+{{t "email.alert.detail" "What the server saw"}}:
+{{.AlertDetail}}
+{{end}}{{if .AlertURL}}
+{{t "email.button.console" "Open the admin console"}}:
+{{.AlertURL}}
+{{end}}
+{{t "email.alert.why" "You receive this because your address is in the alert recipients of the master realm (Settings > General > Administrator alerts)."}}
+{{end}}
+
+{{define "html"}}{{template "badge.danger" (t "email.badge.admin_alert" "Alert")}}
+{{template "title" .AlertTitle}}
+<p>{{.AlertText}}</p>
+{{template "details" .}}
+{{if .AlertDetail}}<p style="font-size:13px;line-height:20px;color:#565b70;">{{t "email.alert.detail" "What the server saw"}}</p>
+<p style="font-family:'IBM Plex Mono',SFMono-Regular,Consolas,Menlo,monospace;font-size:13px;line-height:20px;color:#13151f;word-break:break-word;">{{.AlertDetail}}</p>{{end}}
+{{if .AlertURL}}{{template "button" (button .AlertURL (t "email.button.console" "Open the admin console"))}}{{end}}
+{{template "muted" (t "email.alert.why" "You receive this because your address is in the alert recipients of the master realm (Settings > General > Administrator alerts).")}}
+{{end}}

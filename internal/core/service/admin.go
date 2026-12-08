@@ -194,6 +194,8 @@ type AdminDeps struct {
 	EmailEnabled bool
 	// KMSBackend: "local_dev" keys live in one process only (see CreateRealm).
 	KMSBackend string
+	// Secrets seals the alert webhook's secret (EnvelopeService).
+	Secrets SecretSealer
 
 	Now    func() time.Time
 	Logger *slog.Logger

@@ -10,6 +10,7 @@ import (
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/i18n"
 )
 
 // Data that has ended is kept for the realm's expired_data_retention_days
@@ -82,8 +83,10 @@ type PurgeDeps struct {
 	// DueDeletions deletes the accounts whose owner asked for it and whose
 	// time came (ErasureService.DeleteDue). Optional.
 	DueDeletions func(context.Context) (int, error)
-	Logger       *slog.Logger
-	Now          func() time.Time
+	// Alerts: told when a pass fails (optional).
+	Alerts Alerter
+	Logger *slog.Logger
+	Now    func() time.Time
 }
 
 // PurgeService deletes the data that ended longer ago than the retention
@@ -147,6 +150,13 @@ func (s *PurgeService) Run(ctx context.Context, every time.Duration) {
 	for {
 		if _, err := s.PurgeAll(ctx); err != nil && ctx.Err() == nil {
 			s.d.Logger.WarnContext(ctx, "purge", "error", err)
+			if s.d.Alerts != nil {
+				s.d.Alerts.Raise(ctx, AdminAlert{
+					Kind:    domain.AlertPurgeFailed,
+					Message: i18n.M("alert.purge_failed.text", "The hourly purge of ended data failed. It is tried again every hour; meanwhile, ended sessions, tokens and old audit entries are kept."),
+					Detail:  err.Error(),
+				})
+			}
 		}
 		select {
 		case <-ctx.Done():

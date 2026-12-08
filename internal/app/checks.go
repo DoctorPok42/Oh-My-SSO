@@ -61,21 +61,42 @@ func (c *Core) signWithKMS(ctx context.Context) error {
 // and holds the key.
 func SignWithKMS(ctx context.Context, km keymanager.KeyManager, realms repository.RealmRepository,
 	keys repository.SigningKeyRepository) error {
-	master, err := realms.GetByName(ctx, "master")
-	if err != nil {
-		return fmt.Errorf("master realm (idp-admin bootstrap creates it): %w", err)
-	}
-	list, err := keys.ListByRealm(ctx, master.ID)
+	ref, err := masterSigningKey(ctx, realms, keys)
 	if err != nil {
 		return err
 	}
+	_, err = km.Sign(ctx, ref, []byte("omsso-health"))
+	return err
+}
+
+// probeKMS is SignWithKMS for the alerts (AlertService.RunWatcher): only the
+// key manager failing to sign counts. A database that does not answer, or a
+// master realm not bootstrapped yet, is not a key manager outage.
+func (c *Core) probeKMS(ctx context.Context) error {
+	ref, err := masterSigningKey(ctx, c.Realms, c.SigningKeys)
+	if err != nil {
+		return nil
+	}
+	_, err = c.KeyManager.Sign(ctx, ref, []byte("omsso-health"))
+	return err
+}
+
+// masterSigningKey: the key manager reference of the master realm's JWT key.
+func masterSigningKey(ctx context.Context, realms repository.RealmRepository, keys repository.SigningKeyRepository) (string, error) {
+	master, err := realms.GetByName(ctx, "master")
+	if err != nil {
+		return "", fmt.Errorf("master realm (idp-admin bootstrap creates it): %w", err)
+	}
+	list, err := keys.ListByRealm(ctx, master.ID)
+	if err != nil {
+		return "", err
+	}
 	for _, k := range list {
 		if k.Status == domain.SigningKeyActive && k.Purpose == domain.SigningKeyPurposeJWT {
-			_, err := km.Sign(ctx, k.KMSKeyReference, []byte("omsso-health"))
-			return err
+			return k.KMSKeyReference, nil
 		}
 	}
-	return errors.New("the master realm has no active signing key")
+	return "", errors.New("the master realm has no active signing key")
 }
 
 // dialSMTP: the mail server accepts a connection. No AUTH: it runs at each

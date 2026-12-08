@@ -761,6 +761,58 @@ func (_u *InstanceSettingsUpdate) AddAuditLogRetentionDays(v int) *InstanceSetti
 	return _u
 }
 
+// SetAlertEmails sets the "alert_emails" field.
+func (_u *InstanceSettingsUpdate) SetAlertEmails(v []string) *InstanceSettingsUpdate {
+	_u.mutation.SetAlertEmails(v)
+	return _u
+}
+
+// AppendAlertEmails appends value to the "alert_emails" field.
+func (_u *InstanceSettingsUpdate) AppendAlertEmails(v []string) *InstanceSettingsUpdate {
+	_u.mutation.AppendAlertEmails(v)
+	return _u
+}
+
+// ClearAlertEmails clears the value of the "alert_emails" field.
+func (_u *InstanceSettingsUpdate) ClearAlertEmails() *InstanceSettingsUpdate {
+	_u.mutation.ClearAlertEmails()
+	return _u
+}
+
+// SetAlertWebhookURL sets the "alert_webhook_url" field.
+func (_u *InstanceSettingsUpdate) SetAlertWebhookURL(v string) *InstanceSettingsUpdate {
+	_u.mutation.SetAlertWebhookURL(v)
+	return _u
+}
+
+// SetNillableAlertWebhookURL sets the "alert_webhook_url" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableAlertWebhookURL(v *string) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetAlertWebhookURL(*v)
+	}
+	return _u
+}
+
+// SetAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field.
+func (_u *InstanceSettingsUpdate) SetAlertWebhookSecretSealed(v string) *InstanceSettingsUpdate {
+	_u.mutation.SetAlertWebhookSecretSealed(v)
+	return _u
+}
+
+// SetNillableAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableAlertWebhookSecretSealed(v *string) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetAlertWebhookSecretSealed(*v)
+	}
+	return _u
+}
+
+// ClearAlertWebhookSecretSealed clears the value of the "alert_webhook_secret_sealed" field.
+func (_u *InstanceSettingsUpdate) ClearAlertWebhookSecretSealed() *InstanceSettingsUpdate {
+	_u.mutation.ClearAlertWebhookSecretSealed()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *InstanceSettingsUpdate) SetUpdatedAt(v time.Time) *InstanceSettingsUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -1047,6 +1099,26 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.AddedAuditLogRetentionDays(); ok {
 		_spec.AddField(instancesettings.FieldAuditLogRetentionDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AlertEmails(); ok {
+		_spec.SetField(instancesettings.FieldAlertEmails, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAlertEmails(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, instancesettings.FieldAlertEmails, value)
+		})
+	}
+	if _u.mutation.AlertEmailsCleared() {
+		_spec.ClearField(instancesettings.FieldAlertEmails, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AlertWebhookURL(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AlertWebhookSecretSealed(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString, value)
+	}
+	if _u.mutation.AlertWebhookSecretSealedCleared() {
+		_spec.ClearField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(instancesettings.FieldUpdatedAt, field.TypeTime, value)
@@ -1808,6 +1880,58 @@ func (_u *InstanceSettingsUpdateOne) AddAuditLogRetentionDays(v int) *InstanceSe
 	return _u
 }
 
+// SetAlertEmails sets the "alert_emails" field.
+func (_u *InstanceSettingsUpdateOne) SetAlertEmails(v []string) *InstanceSettingsUpdateOne {
+	_u.mutation.SetAlertEmails(v)
+	return _u
+}
+
+// AppendAlertEmails appends value to the "alert_emails" field.
+func (_u *InstanceSettingsUpdateOne) AppendAlertEmails(v []string) *InstanceSettingsUpdateOne {
+	_u.mutation.AppendAlertEmails(v)
+	return _u
+}
+
+// ClearAlertEmails clears the value of the "alert_emails" field.
+func (_u *InstanceSettingsUpdateOne) ClearAlertEmails() *InstanceSettingsUpdateOne {
+	_u.mutation.ClearAlertEmails()
+	return _u
+}
+
+// SetAlertWebhookURL sets the "alert_webhook_url" field.
+func (_u *InstanceSettingsUpdateOne) SetAlertWebhookURL(v string) *InstanceSettingsUpdateOne {
+	_u.mutation.SetAlertWebhookURL(v)
+	return _u
+}
+
+// SetNillableAlertWebhookURL sets the "alert_webhook_url" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableAlertWebhookURL(v *string) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetAlertWebhookURL(*v)
+	}
+	return _u
+}
+
+// SetAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field.
+func (_u *InstanceSettingsUpdateOne) SetAlertWebhookSecretSealed(v string) *InstanceSettingsUpdateOne {
+	_u.mutation.SetAlertWebhookSecretSealed(v)
+	return _u
+}
+
+// SetNillableAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableAlertWebhookSecretSealed(v *string) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetAlertWebhookSecretSealed(*v)
+	}
+	return _u
+}
+
+// ClearAlertWebhookSecretSealed clears the value of the "alert_webhook_secret_sealed" field.
+func (_u *InstanceSettingsUpdateOne) ClearAlertWebhookSecretSealed() *InstanceSettingsUpdateOne {
+	_u.mutation.ClearAlertWebhookSecretSealed()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *InstanceSettingsUpdateOne) SetUpdatedAt(v time.Time) *InstanceSettingsUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
@@ -2124,6 +2248,26 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if value, ok := _u.mutation.AddedAuditLogRetentionDays(); ok {
 		_spec.AddField(instancesettings.FieldAuditLogRetentionDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AlertEmails(); ok {
+		_spec.SetField(instancesettings.FieldAlertEmails, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAlertEmails(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, instancesettings.FieldAlertEmails, value)
+		})
+	}
+	if _u.mutation.AlertEmailsCleared() {
+		_spec.ClearField(instancesettings.FieldAlertEmails, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AlertWebhookURL(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AlertWebhookSecretSealed(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString, value)
+	}
+	if _u.mutation.AlertWebhookSecretSealedCleared() {
+		_spec.ClearField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(instancesettings.FieldUpdatedAt, field.TypeTime, value)

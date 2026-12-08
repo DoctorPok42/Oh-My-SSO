@@ -4,10 +4,12 @@ import {
   auditRetentionChoices,
   fieldSection,
   MAIL_FIELDS,
+  newWebhookSecret,
   NUMBERS,
   settingsDiff,
   settingsSection,
   shortensAuditRetention,
+  type AlertsForm,
 } from "@/lib/settings-form";
 import type { MfaPolicies, Settings } from "@/lib/types";
 import { attributeText, profileOf, profilePatch, sameSet, suggestKeys } from "@/lib/user-form";
@@ -117,6 +119,9 @@ describe("settings form", () => {
     mail_from_address: "",
     mail_reply_to: "",
     mail_logo_url: "",
+    alert_emails: ["ops@example.test"],
+    alert_webhook_url: "",
+    alert_webhook_secret_set: true,
     languages: [
       { tag: "en", name: "English" },
       { tag: "fr", name: "Français" },
@@ -165,6 +170,25 @@ describe("settings form", () => {
     expect(settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, emailChange: true })).toEqual({
       email_change_allowed: true,
     });
+  });
+
+  it("sends the alert settings only when they change", () => {
+    const toggles = { notif: true, suspicious: false, remember: true, breach: false };
+    const diff = (alerts: AlertsForm) =>
+      settingsDiff(before, form, "10.0.0.0/8\n", toggles, undefined, undefined, alerts);
+    expect(diff({ emails: " ops@example.test\n\n", url: " ", secret: null })).toEqual({});
+    expect(
+      diff({ emails: "ops@example.test\noncall@example.test", url: "https://hooks.example.test", secret: null }),
+    ).toEqual({
+      alert_emails: ["ops@example.test", "oncall@example.test"],
+      alert_webhook_url: "https://hooks.example.test",
+    });
+    // The secret is write-only: sent when typed, "" removes it.
+    expect(diff({ emails: "ops@example.test", url: "", secret: "s3cret-s3cret-s3cret" })).toEqual({
+      alert_webhook_secret: "s3cret-s3cret-s3cret",
+    });
+    expect(diff({ emails: "ops@example.test", url: "", secret: "" })).toEqual({ alert_webhook_secret: "" });
+    expect(newWebhookSecret()).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("sends the realm's require_par only when it changes", () => {

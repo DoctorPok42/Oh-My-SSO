@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -100,4 +101,55 @@ func TestRunRetirer_FailedRotationIsLoggedAndRetriedLater(t *testing.T) {
 	require.Contains(t, logs.String(), "kms down")
 	require.EqualValues(t, 1, km.calls.Load(), "one try, then the claim holds the others off")
 	require.True(t, f.settings.claimedUntil.After(f.now), "the claim is kept after a failure")
+}
+
+// recordingAlerter keeps the kinds of the alerts raised.
+type recordingAlerter struct {
+	mu    sync.Mutex
+	kinds []domain.AdminAlertKind
+}
+
+func (r *recordingAlerter) Raise(_ context.Context, a service.AdminAlert) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.kinds = append(r.kinds, a.Kind)
+}
+
+func (r *recordingAlerter) has(k domain.AdminAlertKind) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Contains(r.kinds, k)
+}
+
+// The rotation fails (alert), then the claim holds the next tries off while
+// the key is past its interval plus a day (overdue alert).
+func TestRunRetirer_AlertsWhenRotationFailsOrIsOverdue(t *testing.T) {
+	f := newRotFixtureOn(t, "vault")
+	f.settings.intervalDays = 90
+	f.rotate(t, service.RotateInput{})
+	f.advance(92 * 24 * time.Hour)
+
+	alerts := &recordingAlerter{}
+	rot := service.NewKeyRotationService(f.keys, f.logs, f.settings, &failingKM{KeyManager: f.km}, "vault",
+		service.WithKeyRotationClock(func() time.Time { return f.now }),
+		service.WithKeyRotationLogger(slog.New(slog.NewTextHandler(&lockedBuf{}, nil))),
+		service.WithKeyRotationAlerts(alerts))
+	runRetirer(t, rot, func() bool {
+		return alerts.has(domain.AlertKeyRotationFailed) && alerts.has(domain.AlertKeyRotationOverdue)
+	}, 0)
+}
+
+// A key within its interval raises nothing.
+func TestRunRetirer_NoAlertBeforeTheInterval(t *testing.T) {
+	f := newRotFixtureOn(t, "vault")
+	f.settings.intervalDays = 90
+	f.rotate(t, service.RotateInput{})
+	f.advance(30 * 24 * time.Hour)
+
+	alerts := &recordingAlerter{}
+	rot := service.NewKeyRotationService(f.keys, f.logs, f.settings, f.km, "vault",
+		service.WithKeyRotationClock(func() time.Time { return f.now }), service.WithKeyRotationAlerts(alerts))
+	var ticks atomic.Int32
+	runRetirer(t, rot, func() bool { return ticks.Add(1) > 3 }, 50*time.Millisecond)
+	require.Empty(t, alerts.kinds)
 }

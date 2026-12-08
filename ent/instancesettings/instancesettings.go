@@ -97,6 +97,12 @@ const (
 	FieldExpiredDataRetentionDays = "expired_data_retention_days"
 	// FieldAuditLogRetentionDays holds the string denoting the audit_log_retention_days field in the database.
 	FieldAuditLogRetentionDays = "audit_log_retention_days"
+	// FieldAlertEmails holds the string denoting the alert_emails field in the database.
+	FieldAlertEmails = "alert_emails"
+	// FieldAlertWebhookURL holds the string denoting the alert_webhook_url field in the database.
+	FieldAlertWebhookURL = "alert_webhook_url"
+	// FieldAlertWebhookSecretSealed holds the string denoting the alert_webhook_secret_sealed field in the database.
+	FieldAlertWebhookSecretSealed = "alert_webhook_secret_sealed"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
 	// FieldUpdatedBy holds the string denoting the updated_by field in the database.
@@ -158,6 +164,9 @@ var Columns = []string{
 	FieldBulkLimit,
 	FieldExpiredDataRetentionDays,
 	FieldAuditLogRetentionDays,
+	FieldAlertEmails,
+	FieldAlertWebhookURL,
+	FieldAlertWebhookSecretSealed,
 	FieldUpdatedAt,
 	FieldUpdatedBy,
 }
@@ -251,6 +260,8 @@ var (
 	DefaultExpiredDataRetentionDays int
 	// DefaultAuditLogRetentionDays holds the default value on creation for the "audit_log_retention_days" field.
 	DefaultAuditLogRetentionDays int
+	// DefaultAlertWebhookURL holds the default value on creation for the "alert_webhook_url" field.
+	DefaultAlertWebhookURL string
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
@@ -467,6 +478,16 @@ func ByExpiredDataRetentionDays(opts ...sql.OrderTermOption) OrderOption {
 // ByAuditLogRetentionDays orders the results by the audit_log_retention_days field.
 func ByAuditLogRetentionDays(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAuditLogRetentionDays, opts...).ToFunc()
+}
+
+// ByAlertWebhookURL orders the results by the alert_webhook_url field.
+func ByAlertWebhookURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAlertWebhookURL, opts...).ToFunc()
+}
+
+// ByAlertWebhookSecretSealed orders the results by the alert_webhook_secret_sealed field.
+func ByAlertWebhookSecretSealed(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAlertWebhookSecretSealed, opts...).ToFunc()
 }
 
 // ByUpdatedAt orders the results by the updated_at field.

@@ -13,6 +13,7 @@ import (
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/i18n"
 	"sso.internal/sso/internal/lockoutstore"
 )
 
@@ -81,6 +82,7 @@ type LockoutService struct {
 	settings *settingsCache
 	notifier Notifier
 	audit    repository.AuditLogRepository
+	alerts   Alerter
 	now      func() time.Time
 	logger   *slog.Logger
 }
@@ -95,6 +97,7 @@ type LockoutDeps struct {
 	Settings repository.InstanceSettingsRepository // nil: defaults (5 tries, 15 min)
 	Notifier Notifier                              // optional: "account locked" e-mail
 	Audit    repository.AuditLogRepository         // optional: "user.locked" entry
+	Alerts   Alerter                               // optional: alert when an administrator is locked
 	Now      func() time.Time                      // optional (tests)
 	Logger   *slog.Logger                          // optional
 }
@@ -106,6 +109,7 @@ func NewLockoutService(d LockoutDeps) *LockoutService {
 		history:  d.History,
 		notifier: d.Notifier,
 		audit:    d.Audit,
+		alerts:   d.Alerts,
 		now:      d.Now,
 		logger:   d.Logger,
 	}
@@ -358,6 +362,16 @@ func (s *LockoutService) onLocked(ctx context.Context, subj LockoutSubject, res 
 				"locked_until":    res.LockedUntil.UTC().Format(time.RFC3339),
 				"failed_attempts": res.FailedAttempts,
 			},
+		})
+	}
+	if s.alerts != nil {
+		// Only the accounts of the master realm are administrators: the
+		// AlertService drops the others.
+		s.alerts.Raise(ctx, AdminAlert{
+			Kind: domain.AlertAdminLocked, Key: u.ID, RealmID: u.RealmID, Realm: MasterRealmName,
+			Message: i18n.M("alert.admin_locked.text", "The administrator account {username} is locked until {until}, after {attempts} wrong passwords in a row. If nobody in your team mistyped, someone is trying to guess its password.",
+				"username", u.Username, "until", res.LockedUntil.UTC().Format("2006-01-02 15:04 UTC"), "attempts", res.FailedAttempts),
+			Repeat: alertRepeatOutage,
 		})
 	}
 	s.notifier.Notify(ctx, domain.NotificationEvent{
