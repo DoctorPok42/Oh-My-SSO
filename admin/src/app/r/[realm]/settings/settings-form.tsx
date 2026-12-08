@@ -773,12 +773,12 @@ function AlertsCard({
   alerts,
   setAlerts,
   error,
-}: {
+}: Readonly<{
   settings: Settings;
   alerts: AlertsForm;
   setAlerts: React.Dispatch<React.SetStateAction<AlertsForm>>;
   error: FormError;
-}) {
+}>) {
   const { t } = useT();
   const { secret } = alerts;
   const set = (v: Partial<AlertsForm>) => setAlerts((a) => ({ ...a, ...v }));
