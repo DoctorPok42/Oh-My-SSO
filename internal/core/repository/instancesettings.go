@@ -62,5 +62,8 @@ type UpdateInstanceSettingsParams struct {
 	BulkLimit                   *int
 	ExpiredDataRetentionDays    *int
 	AuditLogRetentionDays       *int
+	AlertEmails                 *[]string
+	AlertWebhookURL             *string
+	AlertWebhookSecretSealed    *string
 	UpdatedBy                   *string
 }

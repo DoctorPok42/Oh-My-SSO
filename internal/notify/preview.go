@@ -66,6 +66,12 @@ func PreviewDataIn(loc *i18n.Localizer, tmpl Template, product string, now time.
 		d.ImportRealm, d.ImportFile = "acme", "new-hires.csv"
 		d.ImportTotal, d.ImportCreated, d.ImportFailed = 240, 238, 2
 		d.ImportURL = "https://admin.example.com/r/acme/users?import=8f14e45f"
+	case TemplateAdminAlert:
+		d.Realm, d.Username, d.IPAddress, d.Device, d.Location, d.ForgotPasswordURL = "", "", "", "", "", ""
+		d.AlertTitle = "Signing key rotation failed"
+		d.AlertText = "The automatic rotation of the signing key of the realm acme failed. It is tried again later."
+		d.AlertDetail = "key rotation: create key: vault: 503 Service Unavailable"
+		d.AlertURL = "https://admin.example.com"
 	case TemplateTest:
 		d.Realm, d.Username, d.IPAddress, d.Device, d.Location, d.ForgotPasswordURL = "", "", "", "", "", ""
 	}

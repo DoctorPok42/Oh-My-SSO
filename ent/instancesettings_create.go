@@ -580,6 +580,40 @@ func (_c *InstanceSettingsCreate) SetNillableAuditLogRetentionDays(v *int) *Inst
 	return _c
 }
 
+// SetAlertEmails sets the "alert_emails" field.
+func (_c *InstanceSettingsCreate) SetAlertEmails(v []string) *InstanceSettingsCreate {
+	_c.mutation.SetAlertEmails(v)
+	return _c
+}
+
+// SetAlertWebhookURL sets the "alert_webhook_url" field.
+func (_c *InstanceSettingsCreate) SetAlertWebhookURL(v string) *InstanceSettingsCreate {
+	_c.mutation.SetAlertWebhookURL(v)
+	return _c
+}
+
+// SetNillableAlertWebhookURL sets the "alert_webhook_url" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableAlertWebhookURL(v *string) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetAlertWebhookURL(*v)
+	}
+	return _c
+}
+
+// SetAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field.
+func (_c *InstanceSettingsCreate) SetAlertWebhookSecretSealed(v string) *InstanceSettingsCreate {
+	_c.mutation.SetAlertWebhookSecretSealed(v)
+	return _c
+}
+
+// SetNillableAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableAlertWebhookSecretSealed(v *string) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetAlertWebhookSecretSealed(*v)
+	}
+	return _c
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_c *InstanceSettingsCreate) SetUpdatedAt(v time.Time) *InstanceSettingsCreate {
 	_c.mutation.SetUpdatedAt(v)
@@ -814,6 +848,10 @@ func (_c *InstanceSettingsCreate) defaults() {
 		v := instancesettings.DefaultAuditLogRetentionDays
 		_c.mutation.SetAuditLogRetentionDays(v)
 	}
+	if _, ok := _c.mutation.AlertWebhookURL(); !ok {
+		v := instancesettings.DefaultAlertWebhookURL
+		_c.mutation.SetAlertWebhookURL(v)
+	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		v := instancesettings.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
@@ -947,6 +985,9 @@ func (_c *InstanceSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.AuditLogRetentionDays(); !ok {
 		return &ValidationError{Name: "audit_log_retention_days", err: errors.New(`ent: missing required field "InstanceSettings.audit_log_retention_days"`)}
+	}
+	if _, ok := _c.mutation.AlertWebhookURL(); !ok {
+		return &ValidationError{Name: "alert_webhook_url", err: errors.New(`ent: missing required field "InstanceSettings.alert_webhook_url"`)}
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "InstanceSettings.updated_at"`)}
@@ -1153,6 +1194,18 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 	if value, ok := _c.mutation.AuditLogRetentionDays(); ok {
 		_spec.SetField(instancesettings.FieldAuditLogRetentionDays, field.TypeInt, value)
 		_node.AuditLogRetentionDays = value
+	}
+	if value, ok := _c.mutation.AlertEmails(); ok {
+		_spec.SetField(instancesettings.FieldAlertEmails, field.TypeJSON, value)
+		_node.AlertEmails = value
+	}
+	if value, ok := _c.mutation.AlertWebhookURL(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookURL, field.TypeString, value)
+		_node.AlertWebhookURL = value
+	}
+	if value, ok := _c.mutation.AlertWebhookSecretSealed(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString, value)
+		_node.AlertWebhookSecretSealed = value
 	}
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(instancesettings.FieldUpdatedAt, field.TypeTime, value)

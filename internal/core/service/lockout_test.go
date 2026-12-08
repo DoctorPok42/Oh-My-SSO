@@ -18,6 +18,7 @@ type lockoutFixture struct {
 	clock    *testClock
 	users    *memUsers
 	notifier *recordingNotifier
+	alerts   *recordingAlerter
 	audit    *fakeAuditRepo
 	attempts *fakeLoginAttemptRepo
 	auth     *service.AuthService
@@ -25,7 +26,7 @@ type lockoutFixture struct {
 
 func newLockoutFixture(t *testing.T, settings *domain.InstanceSettings) *lockoutFixture {
 	t.Helper()
-	f := &lockoutFixture{clock: newTestClock(), notifier: &recordingNotifier{}, audit: &fakeAuditRepo{}, attempts: &fakeLoginAttemptRepo{}}
+	f := &lockoutFixture{clock: newTestClock(), notifier: &recordingNotifier{}, alerts: &recordingAlerter{}, audit: &fakeAuditRepo{}, attempts: &fakeLoginAttemptRepo{}}
 	f.users = newMemUsers(&domain.User{
 		ID: "u-dave", RealmID: resetRealm, Username: "dave", Email: "dave@example.test",
 		PasswordHash: alicePasswordHash(t), Status: domain.UserActive,
@@ -36,6 +37,7 @@ func newLockoutFixture(t *testing.T, settings *domain.InstanceSettings) *lockout
 		Settings: &memSettings{s: settings},
 		Notifier: f.notifier,
 		Audit:    f.audit,
+		Alerts:   f.alerts,
 		Now:      f.clock.Now,
 	})
 	f.auth = service.NewAuthService(f.users, f.attempts, service.WithLockout(lockout))
@@ -74,6 +76,8 @@ func TestLockout_LocksAfterThreshold(t *testing.T) {
 	require.Equal(t, until, e.ExpiresAt)
 	require.Equal(t, "198.51.100.9", e.IPAddress)
 	require.Contains(t, f.audit.actions(), "user.locked")
+	// The AlertService keeps it only for an account of the master realm.
+	require.Equal(t, []domain.AdminAlertKind{domain.AlertAdminLocked}, f.alerts.kinds)
 
 	// The lock ends on its own.
 	f.clock.Advance(15 * time.Minute)

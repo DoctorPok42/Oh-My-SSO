@@ -40,8 +40,21 @@ export type SettingsPatch = Partial<
     | "account_deletion_enabled"
     | "email_change_allowed"
     | "require_par"
+    | "alert_emails"
+    | "alert_webhook_url"
   >
->;
+> & {
+  /** Write-only: a new secret, or "" to remove it. */
+  alert_webhook_secret?: string;
+};
+
+/** The alert settings of the master realm as typed. secret: null = unchanged, "" = removed. */
+export type AlertsForm = { emails: string; url: string; secret: string | null };
+
+/** A new webhook secret: 32 random bytes in hex. */
+export function newWebhookSecret(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 /** expired_data_retention_days: its bounds and default (service.MinRetentionDays…). */
 export const RETENTION_DAYS = { min: 7, max: 3650, default: 90 } as const;
@@ -118,6 +131,9 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "expired_data_retention_days",
     "account_deletion_enabled",
     "email_change_allowed",
+    "alert_emails",
+    "alert_webhook_url",
+    "alert_webhook_secret",
   ],
   security: [
     "min_password_length",
@@ -176,6 +192,7 @@ export function settingsDiff(
   toggles: SettingsToggles,
   locale?: string,
   mail?: MailForm,
+  alerts?: AlertsForm,
 ): SettingsPatch {
   const patch: SettingsPatch = {};
   for (const k of NUMBERS) {
@@ -202,6 +219,13 @@ export function settingsDiff(
       const v = mail[k].trim();
       if (v !== (before[k] ?? "")) patch[k] = v;
     }
+  }
+  if (alerts) {
+    const emails = lines(alerts.emails);
+    if (emails.join("\n") !== (before.alert_emails ?? []).join("\n")) patch.alert_emails = emails;
+    const url = alerts.url.trim();
+    if (url !== (before.alert_webhook_url ?? "")) patch.alert_webhook_url = url;
+    if (alerts.secret !== null) patch.alert_webhook_secret = alerts.secret;
   }
   return patch;
 }

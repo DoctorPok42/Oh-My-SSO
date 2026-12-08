@@ -102,6 +102,12 @@ type InstanceSettings struct {
 	ExpiredDataRetentionDays int `json:"expired_data_retention_days,omitempty"`
 	// AuditLogRetentionDays holds the value of the "audit_log_retention_days" field.
 	AuditLogRetentionDays int `json:"audit_log_retention_days,omitempty"`
+	// AlertEmails holds the value of the "alert_emails" field.
+	AlertEmails []string `json:"alert_emails,omitempty"`
+	// AlertWebhookURL holds the value of the "alert_webhook_url" field.
+	AlertWebhookURL string `json:"alert_webhook_url,omitempty"`
+	// AlertWebhookSecretSealed holds the value of the "alert_webhook_secret_sealed" field.
+	AlertWebhookSecretSealed string `json:"-"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// UpdatedBy holds the value of the "updated_by" field.
@@ -137,13 +143,13 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case instancesettings.FieldIPAllowlist:
+		case instancesettings.FieldIPAllowlist, instancesettings.FieldAlertEmails:
 			values[i] = new([]byte)
 		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldRequirePar, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
 			values[i] = new(sql.NullBool)
 		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldDeviceCodeLifetimeSeconds, instancesettings.FieldDevicePollIntervalSeconds, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
-		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldUpdatedBy:
+		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldAlertWebhookURL, instancesettings.FieldAlertWebhookSecretSealed, instancesettings.FieldUpdatedBy:
 			values[i] = new(sql.NullString)
 		case instancesettings.FieldKeyRotationClaimedUntil, instancesettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -417,6 +423,26 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AuditLogRetentionDays = int(value.Int64)
 			}
+		case instancesettings.FieldAlertEmails:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field alert_emails", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AlertEmails); err != nil {
+					return fmt.Errorf("unmarshal field alert_emails: %w", err)
+				}
+			}
+		case instancesettings.FieldAlertWebhookURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field alert_webhook_url", values[i])
+			} else if value.Valid {
+				_m.AlertWebhookURL = value.String
+			}
+		case instancesettings.FieldAlertWebhookSecretSealed:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field alert_webhook_secret_sealed", values[i])
+			} else if value.Valid {
+				_m.AlertWebhookSecretSealed = value.String
+			}
 		case instancesettings.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
@@ -594,6 +620,14 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("audit_log_retention_days=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AuditLogRetentionDays))
+	builder.WriteString(", ")
+	builder.WriteString("alert_emails=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AlertEmails))
+	builder.WriteString(", ")
+	builder.WriteString("alert_webhook_url=")
+	builder.WriteString(_m.AlertWebhookURL)
+	builder.WriteString(", ")
+	builder.WriteString("alert_webhook_secret_sealed=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))

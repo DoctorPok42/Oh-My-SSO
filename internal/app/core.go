@@ -11,6 +11,7 @@ import (
 	vk "github.com/valkey-io/valkey-go"
 
 	"sso.internal/sso/ent"
+	oidcadapter "sso.internal/sso/internal/adapters/oidc"
 	samladapter "sso.internal/sso/internal/adapters/saml"
 	"sso.internal/sso/internal/cache/fallback"
 	valkeycache "sso.internal/sso/internal/cache/valkey"
@@ -44,6 +45,10 @@ type Core struct {
 	Dispatcher *notify.Dispatcher
 	// Notifier is the Dispatcher, or a no-op when e-mail is off.
 	Notifier service.Notifier
+	// Envelope seals the small secrets kept in the database.
+	Envelope *service.EnvelopeService
+	// Alerts tells the administrators what is about to break (F-34).
+	Alerts *service.AlertService
 
 	Users       repository.UserRepository
 	Clients     repository.ClientRepository
@@ -137,11 +142,31 @@ func BuildCore() *Core {
 		logging.Fatal("keymanager: the backend cannot encrypt (needed for TOTP secrets and the links of queued e-mails)", "backend", c.KMSBackend)
 	}
 	envelope := service.NewEnvelopeService(c.SigningKeys, encrypter, c.KMSBackend)
+	c.Envelope = envelope
+
+	sender := EmailSender(Templates())
+	// Before the services that raise alerts. Each alert is sent once across
+	// the instances (Valkey; this server's memory while it is down).
+	c.Alerts = service.NewAlertService(service.AlertDeps{
+		Realms: c.Realms, Settings: c.Settings, Secrets: envelope,
+		Claims: fallback.NewFlowStore(valkeycache.NewOIDCStore(c.Valkey), nil),
+		Delivery: &notify.AlertSender{
+			Mail: sender, I18n: Languages(),
+			// The webhook URL is set by an administrator: the same rule as the
+			// other URLs they set (back-channel logout, SAML metadata).
+			HTTP: oidcadapter.NewOutboundHTTPClient(10*time.Second, BackChannelLogoutPrivateNetworks()),
+		},
+		Languages: Languages(), ConsoleURL: os.Getenv("ADMIN_PANEL_URL"),
+		Clients: c.Clients, ListRealms: c.Admin.ListRealms, KMSProbe: c.probeKMS,
+	})
 
 	c.Notifier = service.NopNotifier{}
-	if sender := EmailSender(Templates()); sender != nil {
+	if sender != nil {
 		// The outbox: e-mails outlive an SMTP outage and a restart (B-12).
-		c.Dispatcher = NewDispatcher(client, c.PublicURL, sender, envelope)
+		watched := notify.WatchFailures(sender, service.EmailFailuresBeforeAlert, func(ctx context.Context, n int, err error) {
+			c.Alerts.Raise(ctx, service.EmailFailingAlert(n, err))
+		})
+		c.Dispatcher = NewDispatcher(client, c.PublicURL, watched, envelope)
 		c.Dispatcher.Start()
 		c.Notifier = c.Dispatcher
 	}
@@ -159,6 +184,7 @@ func BuildCore() *Core {
 		Settings: c.Settings,
 		Notifier: c.Notifier,
 		Audit:    c.Audit,
+		Alerts:   c.Alerts, // an administrator locked
 	})
 
 	c.SignInNetworks = service.NewSignInNetworkService(c.Settings, nil)
@@ -220,6 +246,7 @@ func BuildCore() *Core {
 		Realms:       c.Admin.ListRealms,
 		Audit:        c.Audit, // audit_log.purged
 		DueDeletions: c.Erasure.DeleteDue,
+		Alerts:       c.Alerts,
 	})
 
 	c.Timeouts = service.NewTimeoutService(service.TimeoutDeps{
@@ -254,6 +281,7 @@ func BuildCore() *Core {
 		c.KeyManager,
 		c.KMSBackend,
 		service.WithKeyRotationAudit(c.Audit),
+		service.WithKeyRotationAlerts(c.Alerts),
 	)
 
 	c.MFAPolicy = service.NewMFAPolicyService(service.MFAPolicyDeps{
@@ -394,12 +422,19 @@ func (c *Core) StartTimeoutEnforcer() {
 		defer close(purgeDone)
 		c.Purge.Run(ctx, service.PurgeInterval)
 	}()
+	alertsDone := make(chan struct{})
+	go func() {
+		defer close(alertsDone)
+		// The key manager, and the certificates of the SAML applications.
+		c.Alerts.RunWatcher(ctx, service.AlertWatchInterval)
+	}()
 	c.stopEnforcer = func() {
 		cancel()
 		<-done // a sign-out in progress finishes before the database closes
 		<-retirerDone
 		<-metadataDone
 		<-purgeDone // cancelled mid-pass: the next start goes on from there
+		<-alertsDone
 	}
 }
 
@@ -438,6 +473,11 @@ func (c *Core) Close() {
 	if c.Dispatcher != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		c.Dispatcher.Close(ctx)
+		cancel()
+	}
+	if c.Alerts != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		c.Alerts.Close(ctx) // the alerts being sent (a failed purge, a lock...)
 		cancel()
 	}
 	if c.Valkey != nil {
@@ -512,6 +552,7 @@ func (c *Core) AdminService(rights service.RightsRecorder) *service.AdminService
 		Sessions: c.Sessions, KeyRotation: c.KeyRotation, MFA: c.MFA, MFAPolicy: c.MFAPolicy,
 		PasswordReset: c.PasswordReset, Lockout: c.Lockout, OIDCClients: c.OIDCClients, SAMLClients: c.SAMLClients, SAMLMetadata: c.SAMLMetadata,
 		Notifier: c.Notifier, PublicURL: c.PublicURL, EmailEnabled: c.EmailEnabled(), KMSBackend: c.KMSBackend,
+		Secrets:           c.Envelope, // the alert webhook's secret
 		TrustedDevices:    c.TrustedDevices,
 		Erasure:           c.Erasure,
 		Timeouts:          c.Timeouts,

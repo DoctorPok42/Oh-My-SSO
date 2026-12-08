@@ -128,7 +128,7 @@ func (s *SMTPEmailSender) Config() SMTPConfig { return s.cfg }
 func (s *SMTPEmailSender) Send(ctx context.Context, to string, tmpl Template, data Data) error {
 	rcpt, err := mail.ParseAddress(to)
 	if err != nil {
-		return errors.Join(ErrPermanent, fmt.Errorf("notify: recipient %q: %w", to, err))
+		return errors.Join(ErrPermanent, ErrRecipient, fmt.Errorf("notify: recipient %q: %w", to, err))
 	}
 	msg, err := s.templates.Render(tmpl, data)
 	if err != nil {
@@ -170,7 +170,7 @@ func (s *SMTPEmailSender) deliver(ctx context.Context, sender, rcpt string, raw 
 		return classify(fmt.Errorf("notify: MAIL FROM: %w", err))
 	}
 	if err := c.Rcpt(rcpt); err != nil {
-		return classify(fmt.Errorf("notify: RCPT TO: %w", err))
+		return errors.Join(ErrRecipient, classify(fmt.Errorf("notify: RCPT TO: %w", err)))
 	}
 	w, err := c.Data()
 	if err != nil {

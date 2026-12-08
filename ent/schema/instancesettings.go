@@ -127,6 +127,13 @@ func (InstanceSettings) Fields() []ent.Field {
 		// deleted (30 to 3650 days); 0 keeps them forever. One year by
 		// default (service.DefaultAuditLogRetentionDays).
 		field.Int("audit_log_retention_days").Default(365),
+		// Administrator alerts (service.AlertService), read in the master
+		// realm only: the addresses they are e-mailed to, and a URL they are
+		// posted to. Neither: alerts are only logged. The webhook's HMAC
+		// secret is sealed (EnvelopeService); "": posts are not signed.
+		field.JSON("alert_emails", []string{}).Optional(),
+		field.String("alert_webhook_url").Default(""),
+		field.Text("alert_webhook_secret_sealed").Optional().Sensitive(),
 		field.Time("updated_at").Default(func() time.Time { return time.Now() }).UpdateDefault(func() time.Time { return time.Now() }),
 		field.String("updated_by").Optional(),
 	}

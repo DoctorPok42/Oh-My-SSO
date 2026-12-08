@@ -89,6 +89,11 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 	if p.IPAllowlist != nil {
 		builder = builder.SetIPAllowlist(p.IPAllowlist)
 	}
+	if p.AlertEmails != nil {
+		builder = builder.SetAlertEmails(*p.AlertEmails)
+	}
+	builder = builder.SetNillableAlertWebhookURL(p.AlertWebhookURL).
+		SetNillableAlertWebhookSecretSealed(p.AlertWebhookSecretSealed)
 
 	e, err := builder.Save(ctx)
 	if err != nil {
@@ -174,6 +179,9 @@ func toDomainInstanceSettings(e *ent.InstanceSettings) *domain.InstanceSettings 
 		BulkLimit:                   e.BulkLimit,
 		ExpiredDataRetentionDays:    e.ExpiredDataRetentionDays,
 		AuditLogRetentionDays:       e.AuditLogRetentionDays,
+		AlertEmails:                 e.AlertEmails,
+		AlertWebhookURL:             e.AlertWebhookURL,
+		AlertWebhookSecretSealed:    e.AlertWebhookSecretSealed,
 		UpdatedAt:                   e.UpdatedAt,
 		UpdatedBy:                   e.UpdatedBy,
 	}

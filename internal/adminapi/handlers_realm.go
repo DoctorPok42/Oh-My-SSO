@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -517,7 +518,30 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, r, err)
 		return
 	}
+	if v.AlertWebhookURL != "" {
+		// A Slack or Teams webhook URL holds its own token: only who may
+		// change it sees it whole. Read without RBAC.Authorize, which would
+		// audit every refusal.
+		held, err := s.effectivePermissionNames(r.Context(), adminFrom(r))
+		if err != nil {
+			writeServiceError(w, r, err)
+			return
+		}
+		if !held["settings:write"] {
+			v.AlertWebhookURL = maskWebhookURL(v.AlertWebhookURL)
+		}
+	}
 	writeJSON(w, http.StatusOK, settingsResponse{SettingsView: v, EmailEnabled: s.d.TestEmail != nil, Languages: s.d.Admin.Languages()})
+}
+
+// maskWebhookURL keeps the scheme and host of a webhook URL: where alerts go,
+// without the path or query that may hold a token.
+func maskWebhookURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "…"
+	}
+	return u.Scheme + "://" + u.Host + "/…"
 }
 
 type settingsResponse struct {
@@ -566,6 +590,9 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		RequirePAR                  *bool     `json:"require_par"`
 		DeviceCodeLifetimeSeconds   *int      `json:"device_code_lifetime_seconds"`
 		DevicePollIntervalSeconds   *int      `json:"device_poll_interval_seconds"`
+		AlertEmails                 *[]string `json:"alert_emails"`
+		AlertWebhookURL             *string   `json:"alert_webhook_url"`
+		AlertWebhookSecret          *string   `json:"alert_webhook_secret"`
 	}
 	if !decode(w, r, &in) {
 		return

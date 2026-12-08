@@ -801,8 +801,12 @@ func init() {
 	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[41].Descriptor()
 	// instancesettings.DefaultAuditLogRetentionDays holds the default value on creation for the audit_log_retention_days field.
 	instancesettings.DefaultAuditLogRetentionDays = instancesettingsDescAuditLogRetentionDays.Default.(int)
+	// instancesettingsDescAlertWebhookURL is the schema descriptor for alert_webhook_url field.
+	instancesettingsDescAlertWebhookURL := instancesettingsFields[43].Descriptor()
+	// instancesettings.DefaultAlertWebhookURL holds the default value on creation for the alert_webhook_url field.
+	instancesettings.DefaultAlertWebhookURL = instancesettingsDescAlertWebhookURL.Default.(string)
 	// instancesettingsDescUpdatedAt is the schema descriptor for updated_at field.
-	instancesettingsDescUpdatedAt := instancesettingsFields[42].Descriptor()
+	instancesettingsDescUpdatedAt := instancesettingsFields[45].Descriptor()
 	// instancesettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	instancesettings.DefaultUpdatedAt = instancesettingsDescUpdatedAt.Default.(func() time.Time)
 	// instancesettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

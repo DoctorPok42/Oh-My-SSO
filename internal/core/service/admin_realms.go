@@ -8,6 +8,7 @@ import (
 	"net/mail"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -210,6 +211,9 @@ type SettingsView struct {
 	RequirePAR                  bool      `json:"require_par"` // every OIDC client must use PAR (RFC 9126)
 	DeviceCodeLifetimeSeconds   int       `json:"device_code_lifetime_seconds"`
 	DevicePollIntervalSeconds   int       `json:"device_poll_interval_seconds"`
+	AlertEmails                 []string  `json:"alert_emails"` // administrator alerts: master realm only
+	AlertWebhookURL             string    `json:"alert_webhook_url"`
+	AlertWebhookSecretSet       bool      `json:"alert_webhook_secret_set"` // the secret itself is never shown
 	UpdatedAt                   time.Time `json:"updated_at"`
 	UpdatedBy                   string    `json:"updated_by"`
 }
@@ -238,6 +242,10 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 	if allow == nil {
 		allow = []string{}
 	}
+	alertEmails := st.AlertEmails
+	if alertEmails == nil {
+		alertEmails = []string{}
+	}
 	return &SettingsView{
 		ManagedBy: string(st.ManagedBy), MinPasswordLength: st.MinPasswordLength, PasswordExpiryDays: st.PasswordExpiryDays,
 		PasswordHistoryCount: st.PasswordHistoryCount, PasswordBreachCheckEnabled: st.PasswordBreachCheckEnabled,
@@ -251,6 +259,7 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		ExpiredDataRetentionDays: EffectiveRetentionDays(st), AuditLogRetentionDays: EffectiveAuditLogRetentionDays(st),
 		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed, RequirePAR: st.RequirePAR,
 		DeviceCodeLifetimeSeconds: st.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: st.DevicePollIntervalSeconds,
+		AlertEmails: alertEmails, AlertWebhookURL: st.AlertWebhookURL, AlertWebhookSecretSet: st.AlertWebhookSecretSealed != "",
 		UpdatedAt: st.UpdatedAt, UpdatedBy: st.UpdatedBy,
 	}, nil
 }
@@ -296,6 +305,11 @@ type SettingsPatch struct {
 	// Device authorization grant (RFC 8628).
 	DeviceCodeLifetimeSeconds *int
 	DevicePollIntervalSeconds *int
+	// Administrator alerts (master realm only). AlertWebhookSecret: ""
+	// removes it; it is stored sealed and never read back.
+	AlertEmails        *[]string
+	AlertWebhookURL    *string
+	AlertWebhookSecret *string
 }
 
 // UpdateSettings validates and applies a patch. Changes apply within a
@@ -375,6 +389,9 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	if err := normalizeMailSender(&p); err != nil {
 		return nil, err
 	}
+	if err := s.normalizeAlerts(realm, &p); err != nil {
+		return nil, err
+	}
 	if isMaster(realm) && p.AccountDeletionEnabled != nil && *p.AccountDeletionEnabled {
 		return nil, adminRefused("system_realm", i18n.M("admin.error.deletion_master", "accounts of the master realm cannot delete themselves: administrators are removed by other administrators"))
 	}
@@ -406,6 +423,19 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	if p.SessionIdleMinutes != nil && merged.MFAStepUpMaxAgeMinutes > merged.SessionIdleMinutes {
 		return nil, adminInvalid("session_idle_minutes", i18n.M("admin.error.idle_vs_stepup", "the idle timeout ({idle} minutes) cannot be shorter than the MFA step-up window ({stepup} minutes): the session would end first and ask to sign in again", "idle", merged.SessionIdleMinutes, "stepup", merged.MFAStepUpMaxAgeMinutes))
 	}
+	var sealedSecret *string
+	if v := p.AlertWebhookSecret; v != nil {
+		sealed := ""
+		if *v != "" {
+			if s.d.Secrets == nil {
+				return nil, errors.New("update settings: no sealer for the alert webhook secret")
+			}
+			if sealed, err = s.d.Secrets.Seal(ctx, realm.ID, []byte(*v), alertSecretAAD(realm.ID)); err != nil {
+				return nil, fmt.Errorf("update settings: seal the alert webhook secret: %w", err)
+			}
+		}
+		sealedSecret = &sealed
+	}
 	by := actor.By()
 	upd := repository.UpdateInstanceSettingsParams{
 		MinPasswordLength: p.MinPasswordLength, PasswordExpiryDays: p.PasswordExpiryDays, PasswordBreachCheckEnabled: p.PasswordBreachCheckEnabled,
@@ -421,6 +451,7 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		ExpiredDataRetentionDays: p.ExpiredDataRetentionDays, AuditLogRetentionDays: p.AuditLogRetentionDays,
 		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed, RequirePAR: p.RequirePAR,
 		DeviceCodeLifetimeSeconds: p.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: p.DevicePollIntervalSeconds,
+		AlertEmails: p.AlertEmails, AlertWebhookURL: p.AlertWebhookURL, AlertWebhookSecretSealed: sealedSecret,
 	}
 	if _, err := s.d.Settings.Update(ctx, st.ID, upd); err != nil {
 		return nil, fmt.Errorf("update settings: %w", err)
@@ -471,6 +502,16 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 	for k, v := range map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL} {
 		if v != nil {
 			out[k] = *v
+		}
+	}
+	if p.AlertEmails != nil {
+		out["alert_emails"] = *p.AlertEmails
+	}
+	// Never the values: the secret, nor the URL (a Slack or Teams webhook URL
+	// holds its own token).
+	for k, v := range map[string]*string{"alert_webhook_url": p.AlertWebhookURL, "alert_webhook_secret": p.AlertWebhookSecret} {
+		if v != nil {
+			out[k] = map[bool]string{true: "removed", false: "changed"}[*v == ""]
 		}
 	}
 	return out
@@ -526,6 +567,65 @@ func normalizeMailSender(p *SettingsPatch) error {
 			if err != nil || u.Scheme != "https" || u.Host == "" || len(*v) > maxMailLogoURL {
 				return adminInvalid("mail_logo_url", i18n.M("admin.error.mail_logo_url", "the image must be an https:// address of at most {max} characters", "max", maxMailLogoURL))
 			}
+		}
+	}
+	return nil
+}
+
+// Bounds of the alert settings.
+const (
+	maxAlertEmails        = 20
+	maxAlertWebhookURL    = 2048
+	minAlertWebhookSecret = 16
+	maxAlertWebhookSecret = 256
+)
+
+// normalizeAlerts checks the alert settings of a patch: only the master
+// realm has them (they are about the whole instance).
+//
+//	alert_emails          plain addresses, at most 20, and e-mail must be on
+//	alert_webhook_url     http(s), no user:password (the secret signs instead)
+//	alert_webhook_secret  16 to 256 characters, no control character; "" removes it
+func (s *AdminService) normalizeAlerts(realm *domain.Realm, p *SettingsPatch) error {
+	if p.AlertEmails == nil && p.AlertWebhookURL == nil && p.AlertWebhookSecret == nil {
+		return nil
+	}
+	if !isMaster(realm) {
+		return adminInvalid("alert_emails", i18n.M("admin.error.alerts_master_only", "alerts are set in the master realm: they are about the whole instance"))
+	}
+	if p.AlertEmails != nil {
+		out := []string{}
+		for _, e := range *p.AlertEmails {
+			e = strings.TrimSpace(e)
+			if e == "" || slices.Contains(out, e) {
+				continue
+			}
+			a, err := mail.ParseAddress(e)
+			if err != nil || a.Name != "" || a.Address != e {
+				return adminInvalid("alert_emails", i18n.M("admin.error.alert_email", "\"{address}\" is not a plain e-mail address such as ops@example.com", "address", e))
+			}
+			out = append(out, e)
+		}
+		if len(out) > maxAlertEmails {
+			return adminInvalid("alert_emails", i18n.M("admin.error.alert_emails_max", "at most {max} addresses receive the alerts", "max", maxAlertEmails))
+		}
+		if len(out) > 0 && !s.d.EmailEnabled {
+			return adminInvalid("alert_emails", i18n.M("admin.error.alert_emails_need_email", "e-mail alerts need e-mail, which is not configured on this server: use the webhook"))
+		}
+		p.AlertEmails = &out
+	}
+	if v := p.AlertWebhookURL; v != nil {
+		*v = strings.TrimSpace(*v)
+		if *v != "" {
+			u, err := url.Parse(*v)
+			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || len(*v) > maxAlertWebhookURL {
+				return adminInvalid("alert_webhook_url", i18n.M("admin.error.alert_webhook_url", "the webhook must be an http:// or https:// address of at most {max} characters, without user name or password", "max", maxAlertWebhookURL))
+			}
+		}
+	}
+	if v := p.AlertWebhookSecret; v != nil && *v != "" {
+		if n := len([]rune(*v)); n < minAlertWebhookSecret || n > maxAlertWebhookSecret || strings.IndexFunc(*v, unicode.IsControl) >= 0 {
+			return adminInvalid("alert_webhook_secret", i18n.M("admin.error.alert_webhook_secret", "the webhook secret must be {min} to {max} characters, without line breaks", "min", minAlertWebhookSecret, "max", maxAlertWebhookSecret))
 		}
 	}
 	return nil

@@ -7,6 +7,7 @@ import { useAction } from "@/components/console/use-action";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -18,6 +19,7 @@ import {
   auditRetentionChoices,
   fieldSection,
   MAIL_FIELDS,
+  newWebhookSecret,
   NUMBERS,
   RETENTION_DAYS,
   settingsDiff,
@@ -64,6 +66,11 @@ export function SettingsForm({
   const [par, setPar] = useState(settings.require_par);
   const [locale, setLocale] = useState(settings.default_locale || "en");
   const [mail, setMail] = useState(Object.fromEntries(MAIL_FIELDS.map((k) => [k, settings[k] ?? ""])) as MailForm);
+  // Administrator alerts: the master realm's settings only. secret: null = unchanged, "" = removed.
+  const master = realm === "master";
+  const [alertEmails, setAlertEmails] = useState((settings.alert_emails ?? []).join("\n"));
+  const [alertURL, setAlertURL] = useState(settings.alert_webhook_url ?? "");
+  const [secret, setSecret] = useState<string | null>(null);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [to, setTo] = useState("");
   const { locked, banner } = useEditLock({ canWrite: writable, managedByConfig: settings.managed_by === "config" });
@@ -76,6 +83,7 @@ export function SettingsForm({
     { notif, suspicious, remember, breach, deletion, emailChange, par },
     locale,
     mail,
+    master ? { emails: alertEmails, url: alertURL, secret } : undefined,
   );
   const dirty = Object.keys(patch).length > 0;
   // The save bar slides up when there is something to save and slides back down
@@ -247,6 +255,112 @@ export function SettingsForm({
                 />
               </div>
             </Card>
+            {master && (
+              <Card className="lg:col-span-2">
+                <CardTitle>{t("settings.alerts.title", "Administrator alerts")}</CardTitle>
+                <CardDescription>
+                  {t(
+                    "settings.alerts.description",
+                    "Told when something is about to break: a SAML application's certificate ending, a signing key rotation failed or overdue, e-mails that do not leave, an administrator account locked, the purge failing, the key manager not answering. The same alert is sent once a day at most (once an hour for an outage). They are always written to the server log.",
+                  )}
+                </CardDescription>
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <Field
+                    label={t("settings.alerts.emails", "Recipients")}
+                    htmlFor="s-alert_emails"
+                    optional
+                    hint={
+                      settings.email_enabled
+                        ? t(
+                            "settings.alerts.emails_hint",
+                            "One address per line, at most 20. When e-mails do not leave, only the webhook can tell.",
+                          )
+                        : t(
+                            "settings.alerts.emails_no_smtp",
+                            "E-mail is not configured on the server (SMTP_HOST): use the webhook.",
+                          )
+                    }
+                    error={error?.field === "alert_emails" ? error.message : undefined}
+                  >
+                    <Textarea
+                      id="s-alert_emails"
+                      rows={4}
+                      value={alertEmails}
+                      placeholder="ops@acme.example"
+                      onChange={(e) => setAlertEmails(e.target.value)}
+                      disabled={!settings.email_enabled && !alertEmails.trim()}
+                      aria-invalid={error?.field === "alert_emails" || undefined}
+                    />
+                  </Field>
+                  <div className="space-y-4">
+                    <Field
+                      label={t("settings.alerts.webhook", "Webhook URL")}
+                      htmlFor="s-alert_webhook_url"
+                      optional
+                      hint={t(
+                        "settings.alerts.webhook_hint",
+                        "Each alert is posted to it as JSON. A private address needs BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true on the server.",
+                      )}
+                      error={error?.field === "alert_webhook_url" ? error.message : undefined}
+                    >
+                      <Input
+                        id="s-alert_webhook_url"
+                        type="url"
+                        value={alertURL}
+                        placeholder={t("common.example", "e.g. {value}", { value: "https://hooks.acme.example/sso" })}
+                        onChange={(e) => setAlertURL(e.target.value)}
+                        aria-invalid={error?.field === "alert_webhook_url" || undefined}
+                      />
+                    </Field>
+                    <Field
+                      label={t("settings.alerts.secret", "Signing secret")}
+                      htmlFor="s-alert_webhook_secret"
+                      optional
+                      hint={
+                        secret === "" && settings.alert_webhook_secret_set
+                          ? t(
+                              "settings.alerts.secret_removed",
+                              "Saving removes the secret: the posts are no longer signed.",
+                            )
+                          : t(
+                              "settings.alerts.secret_hint",
+                              'Each post carries X-OMSSO-Signature: t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">. 16 to 256 characters. Copy it to the receiver before saving: it is never shown again.',
+                            )
+                      }
+                      error={error?.field === "alert_webhook_secret" ? error.message : undefined}
+                    >
+                      <div className="flex gap-2">
+                        <Input
+                          id="s-alert_webhook_secret"
+                          className="font-mono"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={secret ?? ""}
+                          placeholder={
+                            settings.alert_webhook_secret_set && secret === null
+                              ? t("settings.alerts.secret_set", "A secret is set: type a new one to replace it")
+                              : undefined
+                          }
+                          onChange={(e) => setSecret(e.target.value === "" ? null : e.target.value)}
+                          aria-invalid={error?.field === "alert_webhook_secret" || undefined}
+                        />
+                        <Button type="button" variant="secondary" onClick={() => setSecret(newWebhookSecret())}>
+                          {t("settings.alerts.generate", "Generate")}
+                        </Button>
+                        {secret && <CopyButton value={secret} />}
+                      </div>
+                    </Field>
+                    {settings.alert_webhook_secret_set && (
+                      <Button type="button" variant="ghost" onClick={() => setSecret(secret === "" ? null : "")}>
+                        {secret === ""
+                          ? t("settings.alerts.keep_secret", "Keep the secret")
+                          : t("settings.alerts.remove_secret", "Remove the secret")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            )}
             {infrastructure && <div className="lg:col-span-2">{infrastructure}</div>}
           </>
         )}
@@ -703,6 +817,7 @@ export function SettingsForm({
                 success: t("settings.saved", "Settings saved"),
               });
               if (!r.ok) setError({ field: r.field, message: r.message });
+              else setSecret(null); // saved: never shown again
             }}
           >
             {pending ? t("common.saving", "Saving…") : t("settings.save", "Save changes")}

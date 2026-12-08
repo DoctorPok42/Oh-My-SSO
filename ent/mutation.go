@@ -21391,6 +21391,10 @@ type InstanceSettingsMutation struct {
 	addexpired_data_retention_days  *int
 	audit_log_retention_days        *int
 	addaudit_log_retention_days     *int
+	alert_emails                    *[]string
+	appendalert_emails              []string
+	alert_webhook_url               *string
+	alert_webhook_secret_sealed     *string
 	updated_at                      *time.Time
 	updated_by                      *string
 	clearedFields                   map[string]struct{}
@@ -23483,6 +23487,156 @@ func (m *InstanceSettingsMutation) ResetAuditLogRetentionDays() {
 	m.addaudit_log_retention_days = nil
 }
 
+// SetAlertEmails sets the "alert_emails" field.
+func (m *InstanceSettingsMutation) SetAlertEmails(s []string) {
+	m.alert_emails = &s
+	m.appendalert_emails = nil
+}
+
+// AlertEmails returns the value of the "alert_emails" field in the mutation.
+func (m *InstanceSettingsMutation) AlertEmails() (r []string, exists bool) {
+	v := m.alert_emails
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAlertEmails returns the old "alert_emails" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldAlertEmails(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAlertEmails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAlertEmails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAlertEmails: %w", err)
+	}
+	return oldValue.AlertEmails, nil
+}
+
+// AppendAlertEmails adds s to the "alert_emails" field.
+func (m *InstanceSettingsMutation) AppendAlertEmails(s []string) {
+	m.appendalert_emails = append(m.appendalert_emails, s...)
+}
+
+// AppendedAlertEmails returns the list of values that were appended to the "alert_emails" field in this mutation.
+func (m *InstanceSettingsMutation) AppendedAlertEmails() ([]string, bool) {
+	if len(m.appendalert_emails) == 0 {
+		return nil, false
+	}
+	return m.appendalert_emails, true
+}
+
+// ClearAlertEmails clears the value of the "alert_emails" field.
+func (m *InstanceSettingsMutation) ClearAlertEmails() {
+	m.alert_emails = nil
+	m.appendalert_emails = nil
+	m.clearedFields[instancesettings.FieldAlertEmails] = struct{}{}
+}
+
+// AlertEmailsCleared returns if the "alert_emails" field was cleared in this mutation.
+func (m *InstanceSettingsMutation) AlertEmailsCleared() bool {
+	_, ok := m.clearedFields[instancesettings.FieldAlertEmails]
+	return ok
+}
+
+// ResetAlertEmails resets all changes to the "alert_emails" field.
+func (m *InstanceSettingsMutation) ResetAlertEmails() {
+	m.alert_emails = nil
+	m.appendalert_emails = nil
+	delete(m.clearedFields, instancesettings.FieldAlertEmails)
+}
+
+// SetAlertWebhookURL sets the "alert_webhook_url" field.
+func (m *InstanceSettingsMutation) SetAlertWebhookURL(s string) {
+	m.alert_webhook_url = &s
+}
+
+// AlertWebhookURL returns the value of the "alert_webhook_url" field in the mutation.
+func (m *InstanceSettingsMutation) AlertWebhookURL() (r string, exists bool) {
+	v := m.alert_webhook_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAlertWebhookURL returns the old "alert_webhook_url" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldAlertWebhookURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAlertWebhookURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAlertWebhookURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAlertWebhookURL: %w", err)
+	}
+	return oldValue.AlertWebhookURL, nil
+}
+
+// ResetAlertWebhookURL resets all changes to the "alert_webhook_url" field.
+func (m *InstanceSettingsMutation) ResetAlertWebhookURL() {
+	m.alert_webhook_url = nil
+}
+
+// SetAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field.
+func (m *InstanceSettingsMutation) SetAlertWebhookSecretSealed(s string) {
+	m.alert_webhook_secret_sealed = &s
+}
+
+// AlertWebhookSecretSealed returns the value of the "alert_webhook_secret_sealed" field in the mutation.
+func (m *InstanceSettingsMutation) AlertWebhookSecretSealed() (r string, exists bool) {
+	v := m.alert_webhook_secret_sealed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAlertWebhookSecretSealed returns the old "alert_webhook_secret_sealed" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldAlertWebhookSecretSealed(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAlertWebhookSecretSealed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAlertWebhookSecretSealed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAlertWebhookSecretSealed: %w", err)
+	}
+	return oldValue.AlertWebhookSecretSealed, nil
+}
+
+// ClearAlertWebhookSecretSealed clears the value of the "alert_webhook_secret_sealed" field.
+func (m *InstanceSettingsMutation) ClearAlertWebhookSecretSealed() {
+	m.alert_webhook_secret_sealed = nil
+	m.clearedFields[instancesettings.FieldAlertWebhookSecretSealed] = struct{}{}
+}
+
+// AlertWebhookSecretSealedCleared returns if the "alert_webhook_secret_sealed" field was cleared in this mutation.
+func (m *InstanceSettingsMutation) AlertWebhookSecretSealedCleared() bool {
+	_, ok := m.clearedFields[instancesettings.FieldAlertWebhookSecretSealed]
+	return ok
+}
+
+// ResetAlertWebhookSecretSealed resets all changes to the "alert_webhook_secret_sealed" field.
+func (m *InstanceSettingsMutation) ResetAlertWebhookSecretSealed() {
+	m.alert_webhook_secret_sealed = nil
+	delete(m.clearedFields, instancesettings.FieldAlertWebhookSecretSealed)
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (m *InstanceSettingsMutation) SetUpdatedAt(t time.Time) {
 	m.updated_at = &t
@@ -23629,7 +23783,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 43)
+	fields := make([]string, 0, 46)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -23753,6 +23907,15 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	if m.audit_log_retention_days != nil {
 		fields = append(fields, instancesettings.FieldAuditLogRetentionDays)
 	}
+	if m.alert_emails != nil {
+		fields = append(fields, instancesettings.FieldAlertEmails)
+	}
+	if m.alert_webhook_url != nil {
+		fields = append(fields, instancesettings.FieldAlertWebhookURL)
+	}
+	if m.alert_webhook_secret_sealed != nil {
+		fields = append(fields, instancesettings.FieldAlertWebhookSecretSealed)
+	}
 	if m.updated_at != nil {
 		fields = append(fields, instancesettings.FieldUpdatedAt)
 	}
@@ -23849,6 +24012,12 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ExpiredDataRetentionDays()
 	case instancesettings.FieldAuditLogRetentionDays:
 		return m.AuditLogRetentionDays()
+	case instancesettings.FieldAlertEmails:
+		return m.AlertEmails()
+	case instancesettings.FieldAlertWebhookURL:
+		return m.AlertWebhookURL()
+	case instancesettings.FieldAlertWebhookSecretSealed:
+		return m.AlertWebhookSecretSealed()
 	case instancesettings.FieldUpdatedAt:
 		return m.UpdatedAt()
 	case instancesettings.FieldUpdatedBy:
@@ -23944,6 +24113,12 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldExpiredDataRetentionDays(ctx)
 	case instancesettings.FieldAuditLogRetentionDays:
 		return m.OldAuditLogRetentionDays(ctx)
+	case instancesettings.FieldAlertEmails:
+		return m.OldAlertEmails(ctx)
+	case instancesettings.FieldAlertWebhookURL:
+		return m.OldAlertWebhookURL(ctx)
+	case instancesettings.FieldAlertWebhookSecretSealed:
+		return m.OldAlertWebhookSecretSealed(ctx)
 	case instancesettings.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
 	case instancesettings.FieldUpdatedBy:
@@ -24243,6 +24418,27 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAuditLogRetentionDays(v)
+		return nil
+	case instancesettings.FieldAlertEmails:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAlertEmails(v)
+		return nil
+	case instancesettings.FieldAlertWebhookURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAlertWebhookURL(v)
+		return nil
+	case instancesettings.FieldAlertWebhookSecretSealed:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAlertWebhookSecretSealed(v)
 		return nil
 	case instancesettings.FieldUpdatedAt:
 		v, ok := value.(time.Time)
@@ -24573,6 +24769,12 @@ func (m *InstanceSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(instancesettings.FieldKeyRotationClaimedUntil) {
 		fields = append(fields, instancesettings.FieldKeyRotationClaimedUntil)
 	}
+	if m.FieldCleared(instancesettings.FieldAlertEmails) {
+		fields = append(fields, instancesettings.FieldAlertEmails)
+	}
+	if m.FieldCleared(instancesettings.FieldAlertWebhookSecretSealed) {
+		fields = append(fields, instancesettings.FieldAlertWebhookSecretSealed)
+	}
 	if m.FieldCleared(instancesettings.FieldUpdatedBy) {
 		fields = append(fields, instancesettings.FieldUpdatedBy)
 	}
@@ -24595,6 +24797,12 @@ func (m *InstanceSettingsMutation) ClearField(name string) error {
 		return nil
 	case instancesettings.FieldKeyRotationClaimedUntil:
 		m.ClearKeyRotationClaimedUntil()
+		return nil
+	case instancesettings.FieldAlertEmails:
+		m.ClearAlertEmails()
+		return nil
+	case instancesettings.FieldAlertWebhookSecretSealed:
+		m.ClearAlertWebhookSecretSealed()
 		return nil
 	case instancesettings.FieldUpdatedBy:
 		m.ClearUpdatedBy()
@@ -24729,6 +24937,15 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldAuditLogRetentionDays:
 		m.ResetAuditLogRetentionDays()
+		return nil
+	case instancesettings.FieldAlertEmails:
+		m.ResetAlertEmails()
+		return nil
+	case instancesettings.FieldAlertWebhookURL:
+		m.ResetAlertWebhookURL()
+		return nil
+	case instancesettings.FieldAlertWebhookSecretSealed:
+		m.ResetAlertWebhookSecretSealed()
 		return nil
 	case instancesettings.FieldUpdatedAt:
 		m.ResetUpdatedAt()

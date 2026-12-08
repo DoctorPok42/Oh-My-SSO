@@ -10,6 +10,7 @@ import (
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/i18n"
 	"sso.internal/sso/internal/keymanager"
 )
 
@@ -69,6 +70,7 @@ type KeyRotationService struct {
 	keys       repository.SigningKeyRepository
 	logs       repository.KeyRotationLogRepository
 	audit      repository.AuditLogRepository // nil: KeyRotationLog only
+	alerts     Alerter                       // nil: no alert
 	settings   repository.InstanceSettingsRepository
 	km         keymanager.KeyManager
 	kmsBackend string // "vault", "local_dev", "ovhkms": stored on each key
@@ -91,6 +93,12 @@ func WithKeyRotationLogger(l *slog.Logger) KeyRotationOption {
 // (signing_key.created, .rotated, .activated, .retired, .compromised).
 func WithKeyRotationAudit(a repository.AuditLogRepository) KeyRotationOption {
 	return func(s *KeyRotationService) { s.audit = a }
+}
+
+// WithKeyRotationAlerts tells the administrators when the automatic rotation
+// fails or is overdue (RunRetirer).
+func WithKeyRotationAlerts(a Alerter) KeyRotationOption {
+	return func(s *KeyRotationService) { s.alerts = a }
 }
 
 func NewKeyRotationService(
@@ -521,13 +529,59 @@ func (s *KeyRotationService) RunRetirer(ctx context.Context, realms func(context
 				s.logger.WarnContext(ctx, "key retirer: retire expired keys", "realm_id", r.ID, "error", err)
 			}
 			rotated, err := s.RotateDue(ctx, r.ID)
-			if err != nil {
+			switch {
+			case err != nil:
 				s.logger.ErrorContext(ctx, "key auto-rotation failed", "realm_id", r.ID, "error", err)
-			} else if rotated {
+				s.alert(ctx, AdminAlert{
+					Kind: domain.AlertKeyRotationFailed, Key: r.ID, RealmID: r.ID, Realm: r.Name, Detail: err.Error(),
+					Message: i18n.M("alert.key_rotation_failed.text", "The automatic rotation of the signing key of the realm {realm} failed. It is tried again later.", "realm", r.Name),
+				})
+			case rotated:
 				s.logger.InfoContext(ctx, "key auto-rotation: signing key rotated", "realm_id", r.ID)
+			default:
+				if age, days, late := s.rotationOverdue(ctx, r.ID); late {
+					s.alert(ctx, AdminAlert{
+						Kind: domain.AlertKeyRotationOverdue, Key: r.ID, RealmID: r.ID, Realm: r.Name,
+						Message: i18n.M("alert.key_rotation_overdue.text", "The signing key of the realm {realm} is {age} days old, past its rotation interval of {days} days: the automatic rotation does not happen.",
+							"realm", r.Name, "age", int(age/(24*time.Hour)), "days", days),
+					})
+				}
 			}
 		}
 	}
+}
+
+func (s *KeyRotationService) alert(ctx context.Context, a AdminAlert) {
+	if s.alerts != nil {
+		s.alerts.Raise(ctx, a)
+	}
+}
+
+// keyRotationOverdueAfter: how long past its interval a key may go before
+// its rotation is reported overdue.
+const keyRotationOverdueAfter = 24 * time.Hour
+
+// rotationOverdue: the realm's jwt_signing key is keyRotationOverdueAfter
+// past its rotation interval. A read that fails reports nothing: the next
+// tick looks again.
+func (s *KeyRotationService) rotationOverdue(ctx context.Context, realmID string) (age time.Duration, intervalDays int, overdue bool) {
+	if s.kmsBackend == "local_dev" {
+		return 0, 0, false // never rotated automatically (RotateDue)
+	}
+	st, err := s.settings.GetByRealmID(ctx, realmID)
+	if err != nil || st.KeyRotationIntervalDays <= 0 {
+		return 0, 0, false
+	}
+	keys, err := s.keys.ListActiveByRealm(ctx, realmID)
+	if err != nil {
+		return 0, 0, false
+	}
+	current := newestWithStatus(filterPurpose(keys, domain.SigningKeyPurposeJWT), domain.SigningKeyActive)
+	if current == nil {
+		return 0, 0, false
+	}
+	age = s.now().Sub(current.CreatedAt)
+	return age, st.KeyRotationIntervalDays, age > time.Duration(st.KeyRotationIntervalDays)*24*time.Hour+keyRotationOverdueAfter
 }
 
 // List returns every key of a realm (retired included), newest first.

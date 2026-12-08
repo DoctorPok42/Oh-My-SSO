@@ -106,6 +106,13 @@ type Data struct {
 	NewEmail string
 	// ByAdmin: an administrator changed it (email_changed).
 	ByAdmin bool
+
+	// admin_alert: the alert, already in the e-mail's language. AlertURL:
+	// the admin console, "" when its address is not configured.
+	AlertTitle  string
+	AlertText   string
+	AlertDetail string
+	AlertURL    string
 }
 
 type htmlData struct {

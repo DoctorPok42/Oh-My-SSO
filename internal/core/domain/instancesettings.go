@@ -51,6 +51,10 @@ type InstanceSettings struct {
 	BulkLimit                   int
 	ExpiredDataRetentionDays    int
 	AuditLogRetentionDays       int // 0: the audit log is kept forever
-	UpdatedAt                   time.Time
-	UpdatedBy                   string
+	// Administrator alerts, master realm only (see AdminAlert).
+	AlertEmails              []string
+	AlertWebhookURL          string
+	AlertWebhookSecretSealed string // sealed by EnvelopeService; "": unsigned
+	UpdatedAt                time.Time
+	UpdatedBy                string
 }

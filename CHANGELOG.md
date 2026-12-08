@@ -5,6 +5,13 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains three columns on `instance_settings` (`alert_emails`, `alert_webhook_url`,
+  `alert_webhook_secret_sealed`): the `migrate` image applies them.
+
+### Added
+- Administrator alerts (F-34) by e-mail and signed webhook, set in the master realm (Settings > General).
+
 ## [1.1.0] - 2026-12-07
 
 Last release of the 3.2 milestone (OIDC, OAuth and SAML standards): the device authorization grant and token exchange
