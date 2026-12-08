@@ -86,6 +86,10 @@ type Tx struct {
 	User *UserClient
 	// UserImportJob is the client for interacting with the UserImportJob builders.
 	UserImportJob *UserImportJobClient
+	// Webhook is the client for interacting with the Webhook builders.
+	Webhook *WebhookClient
+	// WebhookDelivery is the client for interacting with the WebhookDelivery builders.
+	WebhookDelivery *WebhookDeliveryClient
 
 	// lazily loaded.
 	client     *Client
@@ -254,6 +258,8 @@ func (tx *Tx) init() {
 	tx.TrustedDevice = NewTrustedDeviceClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserImportJob = NewUserImportJobClient(tx.config)
+	tx.Webhook = NewWebhookClient(tx.config)
+	tx.WebhookDelivery = NewWebhookDeliveryClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

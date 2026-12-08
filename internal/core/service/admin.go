@@ -175,6 +175,8 @@ type AdminDeps struct {
 	// Outbox: the e-mails of the accounts (delivery status, "send again").
 	// nil: not shown.
 	Outbox repository.EmailOutboxRepository
+	// Webhooks: the webhooks of the audit log. Required by their methods.
+	Webhooks *WebhookService
 	// DeviceAuthorizations: the pending device sign-ins (RFC 8628).
 	DeviceAuthorizations repository.DeviceAuthorizationRepository
 	// EmailVerification: "send a verification e-mail". nil: refused.

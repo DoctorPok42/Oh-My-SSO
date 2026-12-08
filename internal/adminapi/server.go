@@ -205,6 +205,15 @@ func New(cfg Config, d Deps) *Server {
 			r.With(read("audit_log")).Get("/audit-logs", s.handleAuditLogs)
 			r.With(read("audit_log")).Get("/audit-logs/actions", s.handleAuditActions)
 			r.With(read("audit_log")).With(longRequest).Get("/audit-logs/export", s.handleAuditExport)
+			// Webhooks of the audit log: they export it (changeWebhook).
+			r.With(read("audit_log")).Get("/webhooks", s.handleListWebhooks)
+			r.With(s.changeWebhook()...).Post("/webhooks", s.handleCreateWebhook)
+			r.With(read("audit_log")).Get("/webhooks/{id}", s.handleGetWebhook)
+			r.With(s.changeWebhook()...).Patch("/webhooks/{id}", s.handleUpdateWebhook)
+			r.With(s.changeWebhook()...).Delete("/webhooks/{id}", s.handleDeleteWebhook)
+			r.With(s.changeWebhook()...).Post("/webhooks/{id}/secret", s.handleRotateWebhookSecret)
+			r.With(read("audit_log")).Get("/webhooks/{id}/deliveries", s.handleListWebhookDeliveries)
+			r.With(write("audit_log", "read")...).Post("/webhooks/{id}/deliveries/{deliveryID}/resend", s.handleResendWebhookDelivery)
 
 			r.With(read("user")).Get("/users", s.handleListUsers)
 			r.With(write("user", "write")...).Post("/users", s.handleInviteUser)

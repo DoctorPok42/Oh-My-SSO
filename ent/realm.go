@@ -79,9 +79,11 @@ type RealmEdges struct {
 	BulkJobs []*BulkJob `json:"bulk_jobs,omitempty"`
 	// DeviceAuthorizations holds the value of the device_authorizations edge.
 	DeviceAuthorizations []*DeviceAuthorization `json:"device_authorizations,omitempty"`
+	// Webhooks holds the value of the webhooks edge.
+	Webhooks []*Webhook `json:"webhooks,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [19]bool
+	loadedTypes [20]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -255,6 +257,15 @@ func (e RealmEdges) DeviceAuthorizationsOrErr() ([]*DeviceAuthorization, error) 
 		return e.DeviceAuthorizations, nil
 	}
 	return nil, &NotLoadedError{edge: "device_authorizations"}
+}
+
+// WebhooksOrErr returns the Webhooks value or an error if the edge
+// was not loaded in eager-loading.
+func (e RealmEdges) WebhooksOrErr() ([]*Webhook, error) {
+	if e.loadedTypes[19] {
+		return e.Webhooks, nil
+	}
+	return nil, &NotLoadedError{edge: "webhooks"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -437,6 +448,11 @@ func (_m *Realm) QueryBulkJobs() *BulkJobQuery {
 // QueryDeviceAuthorizations queries the "device_authorizations" edge of the Realm entity.
 func (_m *Realm) QueryDeviceAuthorizations() *DeviceAuthorizationQuery {
 	return NewRealmClient(_m.config).QueryDeviceAuthorizations(_m)
+}
+
+// QueryWebhooks queries the "webhooks" edge of the Realm entity.
+func (_m *Realm) QueryWebhooks() *WebhookQuery {
+	return NewRealmClient(_m.config).QueryWebhooks(_m)
 }
 
 // Update returns a builder for updating this Realm.

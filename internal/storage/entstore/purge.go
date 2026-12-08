@@ -23,6 +23,7 @@ import (
 	"sso.internal/sso/ent/token"
 	"sso.internal/sso/ent/trusteddevice"
 	"sso.internal/sso/ent/user"
+	"sso.internal/sso/ent/webhookdelivery"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 )
@@ -136,6 +137,16 @@ func (r *entPurgeRepository) DeleteEndedEmails(ctx context.Context, realmID stri
 			sql.EQ(t.C(emailoutbox.FieldRealmID), realmID),
 			sql.NEQ(t.C(emailoutbox.FieldStatus), string(entschema.EmailOutboxPending)),
 			sql.LT(t.C(emailoutbox.FieldUpdatedAt), before),
+		))
+	}))).Exec(ctx)
+}
+
+func (r *entPurgeRepository) DeleteEndedWebhookDeliveries(ctx context.Context, realmID string, before time.Time, limit int) (int, error) {
+	return r.client.WebhookDelivery.Delete().Where(predicate.WebhookDelivery(batch(webhookdelivery.Table, limit, func(t *sql.SelectTable, s *sql.Selector) {
+		s.Where(sql.And(
+			sql.EQ(t.C(webhookdelivery.FieldRealmID), realmID),
+			sql.NEQ(t.C(webhookdelivery.FieldStatus), string(entschema.WebhookDeliveryPending)),
+			sql.LT(t.C(webhookdelivery.FieldUpdatedAt), before),
 		))
 	}))).Exec(ctx)
 }

@@ -8,9 +8,12 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 ### Manual steps
 - The database gains three columns on `instance_settings` (`alert_emails`, `alert_webhook_url`,
   `alert_webhook_secret_sealed`): the `migrate` image applies them.
+- The database gains the `webhooks` and `webhook_deliveries` tables: the `migrate` image applies them.
 
 ### Added
 - Administrator alerts (F-34) by e-mail and signed webhook, set in the master realm (Settings > General).
+- Signed webhooks of the audit log: per realm, an endpoint receives the entries of the actions it picks, signed with
+  HMAC (Standard Webhooks), tried again for 24 h, with a delivery log and "Send again" in Audit Log > Webhooks.
 
 ## [1.1.0] - 2026-12-07
 

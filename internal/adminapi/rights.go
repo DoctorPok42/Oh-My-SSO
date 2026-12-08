@@ -8,6 +8,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/go-chi/chi/v5"
 )
 
 
@@ -95,6 +97,13 @@ func (s *Server) recordRightsChange(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(w, r)
 	})
+}
+
+// changeWebhook: the rights of a change to a webhook. A webhook exports the
+// audit log, so it takes audit_log:read on top of realm:write: without it,
+// an admin could have the log sent to them. Then the step-up, as any change.
+func (s *Server) changeWebhook() chi.Middlewares {
+	return chi.Middlewares{s.require("audit_log", "read"), s.require("realm", "write"), s.stepUp, s.recordRightsChange}
 }
 
 // effectivePermissionNames: what /me shows, from the token when it may be

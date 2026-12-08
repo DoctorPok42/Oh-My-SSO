@@ -234,6 +234,17 @@ func (s *AdminService) resolveAuditUser(ctx context.Context, realm *domain.Realm
 }
 
 func (s *AdminService) auditViews(ctx context.Context, rows []*domain.AuditLog) ([]AuditView, error) {
+	return auditViews(ctx, s.d.Admin, rows)
+}
+
+// userLoader names the actors and targets of audit entries.
+type userLoader interface {
+	UsersByIDs(ctx context.Context, ids []string) ([]*domain.User, error)
+}
+
+// auditViews: the entries as the console, the export and the webhooks show
+// them.
+func auditViews(ctx context.Context, admin userLoader, rows []*domain.AuditLog) ([]AuditView, error) {
 	ids := []string{}
 	for _, r := range rows {
 		for _, id := range []string{r.UserID, r.TargetUserID} {
@@ -242,7 +253,7 @@ func (s *AdminService) auditViews(ctx context.Context, rows []*domain.AuditLog) 
 			}
 		}
 	}
-	users, err := s.d.Admin.UsersByIDs(ctx, ids)
+	users, err := admin.UsersByIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -252,33 +263,38 @@ func (s *AdminService) auditViews(ctx context.Context, rows []*domain.AuditLog) 
 	}
 	out := make([]AuditView, 0, len(rows))
 	for _, r := range rows {
-		v := AuditView{ID: r.ID, Timestamp: r.Timestamp, Action: r.Action, ActorType: r.ActorType,
-			ResourceType: r.ResourceType, ResourceID: r.ResourceID, Status: string(r.Status), Level: string(r.Level),
-			IPAddress: r.IPAddress, UserAgent: r.UserAgent, Details: r.Details}
-		if v.Details == nil {
-			v.Details = map[string]interface{}{}
-		}
-		if r.UserID != "" {
-			a := &AuditActor{ID: r.UserID, Admin: r.ActorType == domain.AuditActorAdmin}
-			if u := byID[r.UserID]; u != nil {
-				a.Username = u.Username
-			}
-			v.Actor = a
-		}
-		if r.TargetUserID != "" {
-			t := &AuditUserRef{ID: r.TargetUserID}
-			if u := byID[r.TargetUserID]; u != nil {
-				t.Username = u.Username
-			} else if name, ok := r.Details["username"].(string); ok && name != repository.Erased {
-				// An entry written before deletions erased names (GDPR
-				// article 17); since then a deleted account has no name.
-				t.Username = name
-			}
-			v.Target = t
-		}
-		out = append(out, v)
+		out = append(out, auditView(r, byID))
 	}
 	return out, nil
+}
+
+// auditView is one entry, its actor and target named from byID.
+func auditView(r *domain.AuditLog, byID map[string]*domain.User) AuditView {
+	v := AuditView{ID: r.ID, Timestamp: r.Timestamp, Action: r.Action, ActorType: r.ActorType,
+		ResourceType: r.ResourceType, ResourceID: r.ResourceID, Status: string(r.Status), Level: string(r.Level),
+		IPAddress: r.IPAddress, UserAgent: r.UserAgent, Details: r.Details}
+	if v.Details == nil {
+		v.Details = map[string]interface{}{}
+	}
+	if r.UserID != "" {
+		a := &AuditActor{ID: r.UserID, Admin: r.ActorType == domain.AuditActorAdmin}
+		if u := byID[r.UserID]; u != nil {
+			a.Username = u.Username
+		}
+		v.Actor = a
+	}
+	if r.TargetUserID != "" {
+		t := &AuditUserRef{ID: r.TargetUserID}
+		if u := byID[r.TargetUserID]; u != nil {
+			t.Username = u.Username
+		} else if name, ok := r.Details["username"].(string); ok && name != repository.Erased {
+			// An entry written before deletions erased names (GDPR
+			// article 17); since then a deleted account has no name.
+			t.Username = name
+		}
+		v.Target = t
+	}
+	return v
 }
 
 // AuditExportLimit caps one export: past it, the file says it is cut and

@@ -428,6 +428,24 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   purge deletes: one `audit_log.purged` entry per realm and day that deleted something (count, date limit, retention).
   A purge that did not finish (server stopping, database error) still records what it deleted, with the status
   failure and `interrupted`; the next hourly pass finishes it, with an entry of its own.
+- **Audit log webhooks** (Audit Log > Webhooks): per realm, an endpoint receives the entries of the actions it picks
+  (or all of them) as a JSON `POST`: `{"type": "<action>", "timestamp": ..., "data": <the entry, as the audit export
+  shows it>}`, signed as [Standard Webhooks](https://www.standardwebhooks.com): `webhook-id` (the delivery, the same at
+  every attempt: deduplicate on it), `webhook-timestamp` (Unix seconds) and `webhook-signature: v1,<base64
+  HMAC-SHA256 of "id.timestamp.body">`, keyed with the base64 part of the `whsec_...` secret shown once at creation (or
+  at **Regenerate**). Check it with any Standard Webhooks library and refuse old timestamps. Writing the entry queues a
+  row in `webhook_deliveries` (idp or idp-admin); every idp server posts the queue, 4 at a time (every 5 s), waits
+  10 s per attempt, tries again after 10 s, 30 s, 1 min... up to 1 h apart on anything but a 2xx (redirects are not
+  followed), and gives up after 24 h. An endpoint that is down (no answer, 5xx, 408, 429) holds its other deliveries
+  back as long, so it does not delay the other webhooks; one that refuses an entry (another 4xx) holds back only
+  that one. The drawer lists the deliveries (status, HTTP answer,
+  error) with **Send again**. Delivery is at least once, in no guaranteed order; a bulk action is one delivery
+  (`bulk.completed`). The body is built when it is posted: an account erased meanwhile is already anonymized in it.
+  Changing a webhook takes `realm:write` and `audit_log:read`; the page, its log and **Send again** take
+  `audit_log:read`, and show the URL without its query string (`?…`: it may hold a key of the endpoint; type the
+  whole URL again to change it). https and public addresses only, unless `WEBHOOK_PRIVATE_NETWORKS=true` (then http
+  and private addresses too, e.g. a collector next to the IdP). Delivered and failed rows go with
+  `expired_data_retention_days`; deleting a webhook deletes its log.
 - **Sign-in networks** (Settings > Security > IP allowlist, per realm): when the list is set, signing in (password
   or passkey) is only possible from its addresses; elsewhere the sign-in page says so (403 `network_not_allowed`)
   before any password is checked, so those attempts do not count towards the lockout. Sessions already open and the

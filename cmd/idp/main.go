@@ -143,6 +143,8 @@ func serve() {
 	samlProvider := buildSAML(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled())
 	// The applications are told when a session ends (back-channel logout).
 	c.StartBackChannelLogout(oidcProvider)
+	// The audit entries are posted to the realms' webhooks.
+	c.StartWebhooks()
 
 	opts := []httpserver.Option{
 		httpserver.WithClientIP(app.ClientIP()),

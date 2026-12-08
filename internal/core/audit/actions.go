@@ -171,6 +171,14 @@ const (
 	// e-mail of the outbox again.
 	NotificationRequeued = "notification.requeued"
 
+	// Webhooks of the audit log.
+	WebhookCreated       = "webhook.created"
+	WebhookUpdated       = "webhook.updated"
+	WebhookDeleted       = "webhook.deleted"
+	WebhookSecretRotated = "webhook.secret_rotated"
+	// WebhookRequeued: an administrator posted a delivery again.
+	WebhookRequeued = "webhook.requeued"
+
 	// The audit log itself.
 	AuditLogExported = "audit_log.exported"
 	AuditLogPurged   = "audit_log.purged" // entries older than the realm's retention deleted (by the server, at each purge pass)
@@ -297,6 +305,12 @@ var Catalog = []ActionInfo{
 
 	{NotificationSent, "E-mails", "E-mail sent"},
 	{NotificationRequeued, "E-mails", "E-mail sent again"},
+
+	{WebhookCreated, "Webhooks", "Webhook created"},
+	{WebhookUpdated, "Webhooks", "Webhook updated"},
+	{WebhookDeleted, "Webhooks", "Webhook deleted"},
+	{WebhookSecretRotated, "Webhooks", "Webhook secret regenerated"},
+	{WebhookRequeued, "Webhooks", "Webhook delivery sent again"},
 
 	{AuditLogExported, "Audit log", "Audit log exported"},
 	{AuditLogPurged, "Audit log", "Old audit log entries deleted"},

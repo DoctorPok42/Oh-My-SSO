@@ -114,7 +114,9 @@ type PurgeCounts struct {
 	KnownAccounts  int
 	TrustedDevices int
 	Emails         int // e-mails of the outbox
-	DataExports    int // every realm: they expire on their own date
+	// WebhookDeliveries: the delivery log of the webhooks.
+	WebhookDeliveries int
+	DataExports       int // every realm: they expire on their own date
 	// DeviceAuthorizations: every realm, once expired.
 	DeviceAuthorizations int
 	AuditLogs            int
@@ -126,7 +128,7 @@ func (c PurgeCounts) Total() int {
 
 // ended: the rows of data that had ended (all but the audit log).
 func (c PurgeCounts) ended() int {
-	return c.Sessions + c.Tokens + c.ResetLinks + c.LoginAttempts + c.KnownAccounts + c.TrustedDevices + c.Emails + c.DataExports + c.DeviceAuthorizations
+	return c.Sessions + c.Tokens + c.ResetLinks + c.LoginAttempts + c.KnownAccounts + c.TrustedDevices + c.Emails + c.WebhookDeliveries + c.DataExports + c.DeviceAuthorizations
 }
 
 func (c *PurgeCounts) add(o PurgeCounts) {
@@ -137,6 +139,7 @@ func (c *PurgeCounts) add(o PurgeCounts) {
 	c.KnownAccounts += o.KnownAccounts
 	c.TrustedDevices += o.TrustedDevices
 	c.Emails += o.Emails
+	c.WebhookDeliveries += o.WebhookDeliveries
 	c.DataExports += o.DataExports
 	c.DeviceAuthorizations += o.DeviceAuthorizations
 	c.AuditLogs += o.AuditLogs
@@ -200,7 +203,8 @@ func (s *PurgeService) PurgeAll(ctx context.Context) (PurgeCounts, error) {
 		if c.ended() > 0 {
 			s.d.Logger.InfoContext(ctx, "purge: expired data deleted", "realm_id", r.ID, "retention_days", days,
 				"sessions", c.Sessions, "tokens", c.Tokens, "reset_links", c.ResetLinks,
-				"login_attempts", c.LoginAttempts, "known_accounts", c.KnownAccounts, "trusted_devices", c.TrustedDevices, "emails", c.Emails)
+				"login_attempts", c.LoginAttempts, "known_accounts", c.KnownAccounts, "trusted_devices", c.TrustedDevices, "emails", c.Emails,
+				"webhook_deliveries", c.WebhookDeliveries)
 		}
 		if c.AuditLogs > 0 {
 			s.d.Logger.InfoContext(ctx, "purge: audit log entries deleted", "realm_id", r.ID,
@@ -341,6 +345,7 @@ func (s *PurgeService) PurgeRealm(ctx context.Context, realmID string, before ti
 		{"reset links", &c.ResetLinks, s.d.Purge.DeleteEndedResetLinks},
 		{"verification links", &c.ResetLinks, s.d.Purge.DeleteEndedVerificationLinks},
 		{"e-mails", &c.Emails, s.d.Purge.DeleteEndedEmails},
+		{"webhook deliveries", &c.WebhookDeliveries, s.d.Purge.DeleteEndedWebhookDeliveries},
 		{"sign-in attempts", &c.LoginAttempts, s.d.Purge.DeleteLoginAttempts},
 		{"known accounts", &c.KnownAccounts, s.d.Purge.DeleteUnusedKnownAccounts},
 		{"trusted devices", &c.TrustedDevices, s.d.Purge.DeleteExpiredTrustedDevices},

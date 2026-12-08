@@ -13,6 +13,7 @@ import (
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/realm"
 	"sso.internal/sso/ent/schema"
+	"sso.internal/sso/ent/webhookdelivery"
 )
 
 // AuditLogCreate is the builder for creating a AuditLog entity.
@@ -197,6 +198,21 @@ func (_c *AuditLogCreate) SetNillableID(v *string) *AuditLogCreate {
 // SetRealm sets the "realm" edge to the Realm entity.
 func (_c *AuditLogCreate) SetRealm(v *Realm) *AuditLogCreate {
 	return _c.SetRealmID(v.ID)
+}
+
+// AddWebhookDeliveryIDs adds the "webhook_deliveries" edge to the WebhookDelivery entity by IDs.
+func (_c *AuditLogCreate) AddWebhookDeliveryIDs(ids ...string) *AuditLogCreate {
+	_c.mutation.AddWebhookDeliveryIDs(ids...)
+	return _c
+}
+
+// AddWebhookDeliveries adds the "webhook_deliveries" edges to the WebhookDelivery entity.
+func (_c *AuditLogCreate) AddWebhookDeliveries(v ...*WebhookDelivery) *AuditLogCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddWebhookDeliveryIDs(ids...)
 }
 
 // Mutation returns the AuditLogMutation object of the builder.
@@ -392,6 +408,22 @@ func (_c *AuditLogCreate) createSpec() (*AuditLog, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.RealmID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WebhookDeliveriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   auditlog.WebhookDeliveriesTable,
+			Columns: []string{auditlog.WebhookDeliveriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(webhookdelivery.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

@@ -25,6 +25,7 @@ import (
 	"sso.internal/sso/internal/pwnedpasswords"
 	"sso.internal/sso/internal/ratelimit"
 	"sso.internal/sso/internal/storage/entstore"
+	"sso.internal/sso/internal/webhook"
 )
 
 // Core is everything the binaries share: storage, caches, and the core
@@ -95,9 +96,13 @@ type Core struct {
 	// BackChannelLogout delivers the logout tokens the session revocations
 	// queue (OIDC Back-Channel Logout); StartBackChannelLogout runs it.
 	BackChannelLogout *service.BackChannelLogoutService
+	// Webhooks posts the audit entries to the realms' webhooks;
+	// StartWebhooks runs it.
+	Webhooks *service.WebhookService
 
 	stopEnforcer   func() // StartTimeoutEnforcer
 	stopBackLogout func() // StartBackChannelLogout
+	stopWebhooks   func() // StartWebhooks
 }
 
 // EmailEnabled tells whether e-mails can leave the server (SMTP, or the log
@@ -125,8 +130,6 @@ func BuildCore() *Core {
 	c.Tokens = entstore.NewTokenRepository(client)
 	c.SigningKeys = entstore.NewSigningKeyRepository(client)
 	c.Settings = entstore.NewInstanceSettingsRepository(client)
-	// A bulk action of the console leaves one entry (service.BatchedAuditLog).
-	c.Audit = service.BatchedAuditLog(entstore.NewAuditLogRepository(client))
 	c.Roles = entstore.NewRoleRepository(client)
 	c.Groups = entstore.NewGroupRepository(client)
 	c.Scopes = entstore.NewClientScopeRepository(client)
@@ -159,6 +162,17 @@ func BuildCore() *Core {
 		Languages: Languages(), ConsoleURL: os.Getenv("ADMIN_PANEL_URL"),
 		Clients: c.Clients, ListRealms: c.Admin.ListRealms, KMSProbe: c.probeKMS,
 	})
+
+	// Every server queues each audit entry for the realm's webhooks that
+	// listen to it; the idp servers post them (StartWebhooks). A bulk action
+	// of the console leaves one entry (service.BatchedAuditLog), so one
+	// delivery.
+	auditLog := entstore.NewAuditLogRepository(client)
+	c.Webhooks = service.NewWebhookService(service.WebhookDeps{
+		Webhooks: entstore.NewWebhookRepository(client), Audit: auditLog, Users: c.Admin, Envelope: envelope,
+		AllowHTTP: WebhookPrivateNetworks(),
+	})
+	c.Audit = service.BatchedAuditLog(service.WebhookAuditLog(auditLog, c.Webhooks))
 
 	c.Notifier = service.NopNotifier{}
 	if sender != nil {
@@ -458,7 +472,26 @@ func (c *Core) StartBackChannelLogout(sender core.BackChannelLogoutSender) {
 	}
 }
 
-// Close stops the timeout enforcer and the back-channel logouts, lets the
+// StartWebhooks posts the queued webhook deliveries until Close. Only the
+// idp servers run it; every server queues.
+func (c *Core) StartWebhooks() {
+	if c.stopWebhooks != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		c.Webhooks.Run(ctx, webhook.New(WebhookPrivateNetworks()), service.WebhookInterval)
+	}()
+	c.stopWebhooks = func() {
+		cancel()
+		<-done // a post cut short stays queued for the next start
+	}
+}
+
+// Close stops the timeout enforcer, the back-channel logouts and the
+// webhooks, lets the
 // e-mails being sent finish (a few seconds at most: the others wait in the
 // outbox for the next start), then closes Valkey and the database.
 func (c *Core) Close() {
@@ -469,6 +502,10 @@ func (c *Core) Close() {
 	if c.stopBackLogout != nil {
 		c.stopBackLogout()
 		c.stopBackLogout = nil
+	}
+	if c.stopWebhooks != nil {
+		c.stopWebhooks()
+		c.stopWebhooks = nil
 	}
 	if c.Dispatcher != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -560,6 +597,7 @@ func (c *Core) AdminService(rights service.RightsRecorder) *service.AdminService
 		UserImports:       entstore.NewUserImportRepository(c.Ent),
 		BulkJobs:          entstore.NewBulkJobRepository(c.Ent),
 		Outbox:            entstore.NewEmailOutboxRepository(c.Ent),
+		Webhooks:          c.Webhooks,
 		EmailVerification: c.EmailVerification,
 		ConsoleURL:        os.Getenv("ADMIN_PANEL_URL"),
 		Rights:            rights,
