@@ -56,9 +56,11 @@ type AuditLog struct {
 type AuditLogEdges struct {
 	// Realm holds the value of the realm edge.
 	Realm *Realm `json:"realm,omitempty"`
+	// WebhookDeliveries holds the value of the webhook_deliveries edge.
+	WebhookDeliveries []*WebhookDelivery `json:"webhook_deliveries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // RealmOrErr returns the Realm value or an error if the edge
@@ -70,6 +72,15 @@ func (e AuditLogEdges) RealmOrErr() (*Realm, error) {
 		return nil, &NotFoundError{label: realm.Label}
 	}
 	return nil, &NotLoadedError{edge: "realm"}
+}
+
+// WebhookDeliveriesOrErr returns the WebhookDeliveries value or an error if the edge
+// was not loaded in eager-loading.
+func (e AuditLogEdges) WebhookDeliveriesOrErr() ([]*WebhookDelivery, error) {
+	if e.loadedTypes[1] {
+		return e.WebhookDeliveries, nil
+	}
+	return nil, &NotLoadedError{edge: "webhook_deliveries"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -200,6 +211,11 @@ func (_m *AuditLog) Value(name string) (ent.Value, error) {
 // QueryRealm queries the "realm" edge of the AuditLog entity.
 func (_m *AuditLog) QueryRealm() *RealmQuery {
 	return NewAuditLogClient(_m.config).QueryRealm(_m)
+}
+
+// QueryWebhookDeliveries queries the "webhook_deliveries" edge of the AuditLog entity.
+func (_m *AuditLog) QueryWebhookDeliveries() *WebhookDeliveryQuery {
+	return NewAuditLogClient(_m.config).QueryWebhookDeliveries(_m)
 }
 
 // Update returns a builder for updating this AuditLog.

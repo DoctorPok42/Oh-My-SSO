@@ -29,6 +29,9 @@ type PurgeRepository interface {
 	// DeleteEndedEmails removes the realm's e-mails of the outbox that ended
 	// (sent, failed, cancelled) before `before`. Pending ones are kept.
 	DeleteEndedEmails(ctx context.Context, realmID string, before time.Time, limit int) (int, error)
+	// DeleteEndedWebhookDeliveries removes the realm's webhook deliveries
+	// that ended (delivered, failed) before `before`. Pending ones are kept.
+	DeleteEndedWebhookDeliveries(ctx context.Context, realmID string, before time.Time, limit int) (int, error)
 	// DeleteLoginAttempts removes the sign-in attempts made before
 	// `before`. realmID "": the attempts of no existing realm.
 	DeleteLoginAttempts(ctx context.Context, realmID string, before time.Time, limit int) (int, error)

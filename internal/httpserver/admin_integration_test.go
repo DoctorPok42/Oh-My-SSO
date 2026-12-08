@@ -82,6 +82,7 @@ type adminTestEnv struct {
 	devices  repository.TrustedDeviceRepository
 	ent      *ent.Client
 	timeouts *service.TimeoutService
+	webhooks *service.WebhookService
 	keys     map[string]*passkeytest.Authenticator // passkey of each master account, by username (see signIn)
 }
 
@@ -109,7 +110,13 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 	clients := entstore.NewClientRepository(client)
 	settings := entstore.NewInstanceSettingsRepository(client)
 	attempts := entstore.NewLoginAttemptRepository(client)
-	audit := service.BatchedAuditLog(entstore.NewAuditLogRepository(client)) // as in app.Core
+	envelope := service.NewEnvelopeService(entstore.NewSigningKeyRepository(client), km, "local_dev")
+	auditLog := entstore.NewAuditLogRepository(client)
+	// As in app.Core: each entry is queued for the realm's webhooks (http
+	// allowed: the test endpoints are httptest servers).
+	webhooks := service.NewWebhookService(service.WebhookDeps{Webhooks: entstore.NewWebhookRepository(client), Audit: auditLog,
+		Users: entstore.NewAdminRepository(client), Envelope: envelope, AllowHTTP: true, Now: clock.Now})
+	audit := service.BatchedAuditLog(service.WebhookAuditLog(auditLog, webhooks)) // as in app.Core
 	tokens := entstore.NewTokenRepository(client)
 	signingKeys := entstore.NewSigningKeyRepository(client)
 	access := entstore.NewAccessRepository(client)
@@ -133,7 +140,7 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 	require.NoError(t, err)
 	mfa := service.NewMFAService(service.MFADeps{
 		Users: users, Methods: entstore.NewMfaMethodRepository(client), BackupCodes: entstore.NewMfaBackupCodeRepository(client),
-		Sessions: sessions, Policy: policy, Envelope: service.NewEnvelopeService(signingKeys, km, "local_dev"),
+		Sessions: sessions, Policy: policy, Envelope: envelope,
 		Store: valkeycache.NewMFAStore(valkeyClient), Limiter: limiter, LoginAttempts: attempts, Audit: audit,
 		Realms: realms, Clients: clients, Passkeys: passkeys, Now: clock.Now, Notifier: notifier,
 	})
@@ -178,6 +185,7 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 		KMSBackend: "test", Now: clock.Now,
 		TrustedDevices: trusted,
 		Outbox:         entstore.NewEmailOutboxRepository(client),
+		Webhooks:       webhooks,
 	}
 	// As in app.BuildCore: a deleted account takes what still names it along.
 	deps.Erasure = service.NewErasureService(service.ErasureDeps{
@@ -199,7 +207,7 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 
 	return &adminTestEnv{idp: ts, api: api, admin: admin, sessions: sessions, audit: audit, users: users,
 		clock: clock, notifier: notifier, oidc: &oidcTestEnv{ts: ts, clock: clock, realmURL: ts.URL + "/r/master"},
-		valkey: valkeyClient, devices: devices, ent: client, timeouts: timeouts, keys: map[string]*passkeytest.Authenticator{}}
+		valkey: valkeyClient, devices: devices, ent: client, timeouts: timeouts, webhooks: webhooks, keys: map[string]*passkeytest.Authenticator{}}
 }
 
 // call sends one Admin API request with the admin's access token. A bulk

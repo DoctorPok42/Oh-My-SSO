@@ -47,6 +47,8 @@ describe("console menus", () => {
     expect(pagesOf(["client_scope:read"], "applications")).toEqual(["client-scopes", "api-resources"]);
     expect(pagesOf(["client:read"], "applications")).toEqual(["clients"]);
     expect(pagesOf(["timeout:read"], "access")).toEqual(["timeouts"]);
+    // Webhooks export the audit log: the same right shows both.
+    expect(pagesOf(["audit_log:read"], "audit")).toEqual(["audit", "webhooks"]);
     expect(ids(["client_scope:read"])).toEqual(["applications"]);
   });
 

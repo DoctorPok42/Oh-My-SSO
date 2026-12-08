@@ -234,6 +234,17 @@ func (s *AdminService) resolveAuditUser(ctx context.Context, realm *domain.Realm
 }
 
 func (s *AdminService) auditViews(ctx context.Context, rows []*domain.AuditLog) ([]AuditView, error) {
+	return auditViews(ctx, s.d.Admin, rows)
+}
+
+// userLoader names the actors and targets of audit entries.
+type userLoader interface {
+	UsersByIDs(ctx context.Context, ids []string) ([]*domain.User, error)
+}
+
+// auditViews: the entries as the console, the export and the webhooks show
+// them.
+func auditViews(ctx context.Context, admin userLoader, rows []*domain.AuditLog) ([]AuditView, error) {
 	ids := []string{}
 	for _, r := range rows {
 		for _, id := range []string{r.UserID, r.TargetUserID} {
@@ -242,7 +253,7 @@ func (s *AdminService) auditViews(ctx context.Context, rows []*domain.AuditLog) 
 			}
 		}
 	}
-	users, err := s.d.Admin.UsersByIDs(ctx, ids)
+	users, err := admin.UsersByIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

@@ -22,7 +22,9 @@ export type NavIcon =
   | "security"
   | "sessionPolicy"
   | "email"
-  | "auditPolicy";
+  | "auditPolicy"
+  | "auditLog"
+  | "webhooks";
 
 export type NavPage = {
   /** /r/<realm>/<slug>; `tab` adds ?tab=<tab> (no tab: the page's default one). */
@@ -63,7 +65,10 @@ export const NAV: readonly NavSection[] = [
   {
     id: "audit",
     label: PAGES.audit.title,
-    pages: [{ slug: "audit", label: PAGES.audit.title, resource: "audit_log" }],
+    pages: [
+      { slug: "audit", label: PAGES.audit.title, resource: "audit_log", icon: "auditLog" },
+      { slug: "webhooks", label: PAGES.webhooks.title, resource: "audit_log", icon: "webhooks" },
+    ],
   },
   {
     id: "users",

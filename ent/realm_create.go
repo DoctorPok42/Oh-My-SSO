@@ -31,6 +31,7 @@ import (
 	"sso.internal/sso/ent/trusteddevice"
 	"sso.internal/sso/ent/user"
 	"sso.internal/sso/ent/userimportjob"
+	"sso.internal/sso/ent/webhook"
 )
 
 // RealmCreate is the builder for creating a Realm entity.
@@ -431,6 +432,21 @@ func (_c *RealmCreate) AddDeviceAuthorizations(v ...*DeviceAuthorization) *Realm
 		ids[i] = v[i].ID
 	}
 	return _c.AddDeviceAuthorizationIDs(ids...)
+}
+
+// AddWebhookIDs adds the "webhooks" edge to the Webhook entity by IDs.
+func (_c *RealmCreate) AddWebhookIDs(ids ...string) *RealmCreate {
+	_c.mutation.AddWebhookIDs(ids...)
+	return _c
+}
+
+// AddWebhooks adds the "webhooks" edges to the Webhook entity.
+func (_c *RealmCreate) AddWebhooks(v ...*Webhook) *RealmCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddWebhookIDs(ids...)
 }
 
 // Mutation returns the RealmMutation object of the builder.
@@ -877,6 +893,22 @@ func (_c *RealmCreate) createSpec() (*Realm, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deviceauthorization.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WebhooksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   realm.WebhooksTable,
+			Columns: []string{realm.WebhooksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(webhook.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

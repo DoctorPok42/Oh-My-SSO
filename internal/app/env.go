@@ -221,6 +221,26 @@ func BackChannelLogoutPrivateNetworks() bool {
 	return b
 }
 
+// WebhookPrivateNetworks reads whether the webhooks of the audit log may go
+// to a private address, and then over plain http (a collector on the IdP's
+// network):
+//
+//	WEBHOOK_PRIVATE_NETWORKS=true
+//
+// Default false: https and public addresses only, so that a realm
+// administrator cannot make the IdP post to its internal services.
+func WebhookPrivateNetworks() bool {
+	v := os.Getenv("WEBHOOK_PRIVATE_NETWORKS")
+	if v == "" {
+		return false
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		logging.Fatal("WEBHOOK_PRIVATE_NETWORKS must be true or false", "value", v)
+	}
+	return b
+}
+
 // IdPPort is the port of cmd/idp (PORT, default 8080).
 func IdPPort() string {
 	if p := os.Getenv("PORT"); p != "" {

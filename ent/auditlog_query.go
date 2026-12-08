@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -14,16 +15,18 @@ import (
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/predicate"
 	"sso.internal/sso/ent/realm"
+	"sso.internal/sso/ent/webhookdelivery"
 )
 
 // AuditLogQuery is the builder for querying AuditLog entities.
 type AuditLogQuery struct {
 	config
-	ctx        *QueryContext
-	order      []auditlog.OrderOption
-	inters     []Interceptor
-	predicates []predicate.AuditLog
-	withRealm  *RealmQuery
+	ctx                   *QueryContext
+	order                 []auditlog.OrderOption
+	inters                []Interceptor
+	predicates            []predicate.AuditLog
+	withRealm             *RealmQuery
+	withWebhookDeliveries *WebhookDeliveryQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -75,6 +78,28 @@ func (_q *AuditLogQuery) QueryRealm() *RealmQuery {
 			sqlgraph.From(auditlog.Table, auditlog.FieldID, selector),
 			sqlgraph.To(realm.Table, realm.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, auditlog.RealmTable, auditlog.RealmColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryWebhookDeliveries chains the current query on the "webhook_deliveries" edge.
+func (_q *AuditLogQuery) QueryWebhookDeliveries() *WebhookDeliveryQuery {
+	query := (&WebhookDeliveryClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(auditlog.Table, auditlog.FieldID, selector),
+			sqlgraph.To(webhookdelivery.Table, webhookdelivery.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, auditlog.WebhookDeliveriesTable, auditlog.WebhookDeliveriesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -269,12 +294,13 @@ func (_q *AuditLogQuery) Clone() *AuditLogQuery {
 		return nil
 	}
 	return &AuditLogQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]auditlog.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.AuditLog{}, _q.predicates...),
-		withRealm:  _q.withRealm.Clone(),
+		config:                _q.config,
+		ctx:                   _q.ctx.Clone(),
+		order:                 append([]auditlog.OrderOption{}, _q.order...),
+		inters:                append([]Interceptor{}, _q.inters...),
+		predicates:            append([]predicate.AuditLog{}, _q.predicates...),
+		withRealm:             _q.withRealm.Clone(),
+		withWebhookDeliveries: _q.withWebhookDeliveries.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -289,6 +315,17 @@ func (_q *AuditLogQuery) WithRealm(opts ...func(*RealmQuery)) *AuditLogQuery {
 		opt(query)
 	}
 	_q.withRealm = query
+	return _q
+}
+
+// WithWebhookDeliveries tells the query-builder to eager-load the nodes that are connected to
+// the "webhook_deliveries" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AuditLogQuery) WithWebhookDeliveries(opts ...func(*WebhookDeliveryQuery)) *AuditLogQuery {
+	query := (&WebhookDeliveryClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withWebhookDeliveries = query
 	return _q
 }
 
@@ -370,8 +407,9 @@ func (_q *AuditLogQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Aud
 	var (
 		nodes       = []*AuditLog{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withRealm != nil,
+			_q.withWebhookDeliveries != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -395,6 +433,15 @@ func (_q *AuditLogQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Aud
 	if query := _q.withRealm; query != nil {
 		if err := _q.loadRealm(ctx, query, nodes, nil,
 			func(n *AuditLog, e *Realm) { n.Edges.Realm = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withWebhookDeliveries; query != nil {
+		if err := _q.loadWebhookDeliveries(ctx, query, nodes,
+			func(n *AuditLog) { n.Edges.WebhookDeliveries = []*WebhookDelivery{} },
+			func(n *AuditLog, e *WebhookDelivery) {
+				n.Edges.WebhookDeliveries = append(n.Edges.WebhookDeliveries, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -427,6 +474,36 @@ func (_q *AuditLogQuery) loadRealm(ctx context.Context, query *RealmQuery, nodes
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *AuditLogQuery) loadWebhookDeliveries(ctx context.Context, query *WebhookDeliveryQuery, nodes []*AuditLog, init func(*AuditLog), assign func(*AuditLog, *WebhookDelivery)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[string]*AuditLog)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(webhookdelivery.FieldAuditLogID)
+	}
+	query.Where(predicate.WebhookDelivery(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(auditlog.WebhookDeliveriesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.AuditLogID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "audit_log_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

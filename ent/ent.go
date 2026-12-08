@@ -49,6 +49,8 @@ import (
 	"sso.internal/sso/ent/trusteddevice"
 	"sso.internal/sso/ent/user"
 	"sso.internal/sso/ent/userimportjob"
+	"sso.internal/sso/ent/webhook"
+	"sso.internal/sso/ent/webhookdelivery"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -146,6 +148,8 @@ func checkColumn(t, c string) error {
 			trusteddevice.Table:          trusteddevice.ValidColumn,
 			user.Table:                   user.ValidColumn,
 			userimportjob.Table:          userimportjob.ValidColumn,
+			webhook.Table:                webhook.ValidColumn,
+			webhookdelivery.Table:        webhookdelivery.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

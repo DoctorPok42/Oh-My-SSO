@@ -36,6 +36,13 @@ export const PAGES = {
     title: m("pages.audit.title", "Audit Log"),
     description: m("pages.audit.description", "Every sensitive action in this realm, in order"),
   },
+  webhooks: {
+    title: m("pages.webhooks.title", "Webhooks"),
+    description: m(
+      "pages.webhooks.description",
+      "Endpoints that receive this realm's audit entries as they happen, signed with HMAC",
+    ),
+  },
   users: {
     title: m("pages.users.title", "Users"),
     description: m("pages.users.description", "People who can sign in to this realm"),
@@ -126,6 +133,7 @@ export const COLUMNS = {
     "",
   ],
   apiResources: [col.name, m("columns.identifier", "Identifier (aud)"), col.clientScopes, ""],
+  webhooks: [m("columns.url", "URL"), m("columns.events", "Events"), col.status, ""],
   sessions: [
     m("columns.user", "User"),
     m("columns.ip_address", "IP address"),

@@ -15,6 +15,7 @@ import {
   Timer,
   User,
   Users,
+  Webhook,
   type LucideIcon,
 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -43,6 +44,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   sessionPolicy: Timer,
   email: Mail,
   auditPolicy: ScrollText,
+  auditLog: ScrollText,
+  webhooks: Webhook,
 };
 
 /** A section of lib/nav.ts, readable by this admin and translated (ConsoleLayout). */

@@ -119,6 +119,19 @@ func TestRequireUsesTheTokenAndTheDatabaseForRefusals(t *testing.T) {
 	}
 }
 
+func TestChangeWebhookTakesTheAuditLogRight(t *testing.T) {
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	// Refused before the step-up: either right alone is not enough.
+	for _, rights := range [][]string{{"realm:write"}, {"audit_log:read"}, {"realm:read", "realm:write"}} {
+		s := New(Config{}, Deps{RBAC: &fakeRBAC{}})
+		w := httptest.NewRecorder()
+		s.changeWebhook().Handler(ok).ServeHTTP(w, adminRequest(http.MethodPost, testAdmin(rights, true), &domain.Realm{ID: "realm-demo"}))
+		if w.Code != http.StatusForbidden {
+			t.Errorf("rights %v: status %d, want 403", rights, w.Code)
+		}
+	}
+}
+
 func TestRecordRightsChange(t *testing.T) {
 	now := t0
 	epoch := &memoryEpoch{at: t0.Add(-time.Hour)}

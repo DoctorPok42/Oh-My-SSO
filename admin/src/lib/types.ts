@@ -76,6 +76,35 @@ export type AuditEntry = {
 /** One action the audit log can hold (GET /realms/{realm}/audit-logs/actions). */
 export type AuditAction = { name: string; category: string; label: string };
 
+/** A webhook of the audit log. */
+export type Webhook = {
+  id: string;
+  url: string;
+  /** The audit actions it receives; empty: all of them. */
+  events: string[];
+  enabled: boolean;
+  created_at: string;
+  /** Only in the answer that makes it (creation, new secret). */
+  secret?: string;
+};
+
+/** A line of a webhook's delivery log. */
+export type WebhookDelivery = {
+  id: string;
+  audit_log_id: string;
+  action: string;
+  status: "pending" | "delivered" | "failed";
+  attempts: number;
+  /** The HTTP status of the last attempt; 0: no answer. */
+  response_status: number;
+  last_error?: string;
+  created_at: string;
+  delivered_at: string | null;
+  /** Pending only. */
+  next_attempt_at: string | null;
+  can_resend: boolean;
+};
+
 export type Dashboard = {
   active_sessions: number;
   active_clients: number;
