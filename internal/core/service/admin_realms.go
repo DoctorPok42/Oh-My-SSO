@@ -594,39 +594,68 @@ func (s *AdminService) normalizeAlerts(realm *domain.Realm, p *SettingsPatch) er
 		return adminInvalid("alert_emails", i18n.M("admin.error.alerts_master_only", "alerts are set in the master realm: they are about the whole instance"))
 	}
 	if p.AlertEmails != nil {
-		out := []string{}
-		for _, e := range *p.AlertEmails {
-			e = strings.TrimSpace(e)
-			if e == "" || slices.Contains(out, e) {
-				continue
-			}
-			a, err := mail.ParseAddress(e)
-			if err != nil || a.Name != "" || a.Address != e {
-				return adminInvalid("alert_emails", i18n.M("admin.error.alert_email", "\"{address}\" is not a plain e-mail address such as ops@example.com", "address", e))
-			}
-			out = append(out, e)
-		}
-		if len(out) > maxAlertEmails {
-			return adminInvalid("alert_emails", i18n.M("admin.error.alert_emails_max", "at most {max} addresses receive the alerts", "max", maxAlertEmails))
-		}
-		if len(out) > 0 && !s.d.EmailEnabled {
-			return adminInvalid("alert_emails", i18n.M("admin.error.alert_emails_need_email", "e-mail alerts need e-mail, which is not configured on this server: use the webhook"))
+		out, err := normalizeAlertEmails(*p.AlertEmails, s.d.EmailEnabled)
+		if err != nil {
+			return err
 		}
 		p.AlertEmails = &out
 	}
 	if v := p.AlertWebhookURL; v != nil {
 		*v = strings.TrimSpace(*v)
-		if *v != "" {
-			u, err := url.Parse(*v)
-			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || len(*v) > maxAlertWebhookURL {
-				return adminInvalid("alert_webhook_url", i18n.M("admin.error.alert_webhook_url", "the webhook must be an http:// or https:// address of at most {max} characters, without user name or password", "max", maxAlertWebhookURL))
-			}
+		if err := checkAlertWebhookURL(*v); err != nil {
+			return err
 		}
 	}
-	if v := p.AlertWebhookSecret; v != nil && *v != "" {
-		if n := len([]rune(*v)); n < minAlertWebhookSecret || n > maxAlertWebhookSecret || strings.IndexFunc(*v, unicode.IsControl) >= 0 {
-			return adminInvalid("alert_webhook_secret", i18n.M("admin.error.alert_webhook_secret", "the webhook secret must be {min} to {max} characters, without line breaks", "min", minAlertWebhookSecret, "max", maxAlertWebhookSecret))
+	if v := p.AlertWebhookSecret; v != nil {
+		return checkAlertWebhookSecret(*v)
+	}
+	return nil
+}
+
+// normalizeAlertEmails trims the addresses, drops the empty and repeated
+// ones, and checks the rest.
+func normalizeAlertEmails(in []string, emailEnabled bool) ([]string, error) {
+	out := []string{}
+	for _, e := range in {
+		e = strings.TrimSpace(e)
+		if e == "" || slices.Contains(out, e) {
+			continue
 		}
+		a, err := mail.ParseAddress(e)
+		if err != nil || a.Name != "" || a.Address != e {
+			return nil, adminInvalid("alert_emails", i18n.M("admin.error.alert_email", "\"{address}\" is not a plain e-mail address such as ops@example.com", "address", e))
+		}
+		out = append(out, e)
+	}
+	if len(out) > maxAlertEmails {
+		return nil, adminInvalid("alert_emails", i18n.M("admin.error.alert_emails_max", "at most {max} addresses receive the alerts", "max", maxAlertEmails))
+	}
+	if len(out) > 0 && !emailEnabled {
+		return nil, adminInvalid("alert_emails", i18n.M("admin.error.alert_emails_need_email", "e-mail alerts need e-mail, which is not configured on this server: use the webhook"))
+	}
+	return out, nil
+}
+
+// checkAlertWebhookURL: "" (no webhook), or http(s) without user:password.
+func checkAlertWebhookURL(v string) error {
+	if v == "" {
+		return nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || len(v) > maxAlertWebhookURL {
+		return adminInvalid("alert_webhook_url", i18n.M("admin.error.alert_webhook_url", "the webhook must be an http:// or https:// address of at most {max} characters, without user name or password", "max", maxAlertWebhookURL))
+	}
+	return nil
+}
+
+// checkAlertWebhookSecret: "" (removes it), or 16 to 256 characters without
+// a control character.
+func checkAlertWebhookSecret(v string) error {
+	if v == "" {
+		return nil
+	}
+	if n := len([]rune(v)); n < minAlertWebhookSecret || n > maxAlertWebhookSecret || strings.IndexFunc(v, unicode.IsControl) >= 0 {
+		return adminInvalid("alert_webhook_secret", i18n.M("admin.error.alert_webhook_secret", "the webhook secret must be {min} to {max} characters, without line breaks", "min", minAlertWebhookSecret, "max", maxAlertWebhookSecret))
 	}
 	return nil
 }

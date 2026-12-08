@@ -364,24 +364,29 @@ func (s *AlertService) CheckSAMLCertificates(ctx context.Context) {
 			continue
 		}
 		for _, c := range clients {
-			if c.Protocol != domain.ClientAppProtocolSAML2 || c.Status != domain.ClientAppActive {
-				continue
-			}
-			certs, _ := c.Certificates() // unreadable entries: the console shows them
-			var last time.Time
-			var lastFP string
-			for _, cc := range certs {
-				if end, fp, ok := certificateEnd(cc.PEM, cc.NotAfter); ok && end.After(last) {
-					last, lastFP = end, fp
-				}
-			}
-			if lastFP != "" {
-				s.certificateAlert(ctx, r, c, "signing", last, lastFP, now)
-			}
-			if end, fp, ok := certificateEnd(c.EncryptionCertificate, time.Time{}); ok {
-				s.certificateAlert(ctx, r, c, "encryption", end, fp, now)
+			if c.Protocol == domain.ClientAppProtocolSAML2 && c.Status == domain.ClientAppActive {
+				s.checkClientCertificates(ctx, r, c, now)
 			}
 		}
+	}
+}
+
+// checkClientCertificates: the signing certificate that lasts longest, and
+// the encryption certificate, of one SAML application.
+func (s *AlertService) checkClientCertificates(ctx context.Context, r *domain.Realm, c *domain.ClientApp, now time.Time) {
+	certs, _ := c.Certificates() // unreadable entries: the console shows them
+	var last time.Time
+	var lastFP string
+	for _, cc := range certs {
+		if end, fp, ok := certificateEnd(cc.PEM, cc.NotAfter); ok && end.After(last) {
+			last, lastFP = end, fp
+		}
+	}
+	if lastFP != "" {
+		s.certificateAlert(ctx, r, c, "signing", last, lastFP, now)
+	}
+	if end, fp, ok := certificateEnd(c.EncryptionCertificate, time.Time{}); ok {
+		s.certificateAlert(ctx, r, c, "encryption", end, fp, now)
 	}
 }
 
