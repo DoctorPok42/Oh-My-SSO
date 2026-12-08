@@ -236,8 +236,9 @@ func (s *WebhookService) deliver(ctx context.Context, sender core.WebhookSender,
 	if err != nil {
 		return err
 	}
-	// A refusal of this entry (another 4xx) holds back nothing else.
-	if down := status == 0 || status >= 500 || status == 408 || status == 429; !down {
+	// A refusal of this entry (another 4xx) holds back nothing else; no
+	// answer, a 5xx, 408 or 429 means the endpoint is down.
+	if status != 0 && status < 500 && status != 408 && status != 429 {
 		return nil
 	}
 	// The endpoint is down: its other deliveries wait as long. It then costs

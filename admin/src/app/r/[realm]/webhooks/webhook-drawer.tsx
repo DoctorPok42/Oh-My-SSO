@@ -304,14 +304,14 @@ function DeliveryLog({
   offset,
   labels,
   locked,
-}: {
+}: Readonly<{
   realm: string;
   webhook: Webhook;
   deliveries: List<WebhookDelivery> | null;
   offset: number;
   labels: ReadonlyMap<string, string>;
   locked: boolean;
-}) {
+}>) {
   const { t, tn, locale } = useT();
   const items = deliveries?.items ?? [];
   return (

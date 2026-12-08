@@ -136,7 +136,10 @@ async function DrawerSlot({
   for (const a of catalog?.ok ? catalog.data.items : []) {
     const label = categoryLabel(a.category, tr);
     let g = groups.find((x) => x.label === label);
-    if (!g) groups.push((g = { label, options: [] }));
+    if (!g) {
+      g = { label, options: [] };
+      groups.push(g);
+    }
     g.options.push({ id: a.name, name: actionLabel(a.name, new Map([[a.name, a.label]]), tr), hint: a.name });
   }
   let mode: "create" | "edit" | null = null;
