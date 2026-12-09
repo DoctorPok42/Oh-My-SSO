@@ -79,4 +79,23 @@ type AuditLog struct {
 	Level        AuditLogLevel
 	Status       AuditLogStatus
 	Details      map[string]interface{}
+	// Integrity (internal/core/audit/chain.go): Seq and ChainHash are 0 and
+	// "" until the sealer chains the entry.
+	EntryHash string
+	Seq       int64
+	ChainHash string
+}
+
+// AuditChain is where a realm's audit chain stands (audit F-38): its last
+// sealed entry (head), the last entry the retention deleted (purged), and
+// the last entry sent to the SIEM. The MACs are audit.BoundMAC.
+type AuditChain struct {
+	RealmID    string
+	HeadSeq    int64
+	HeadHash   string
+	HeadMAC    string
+	PurgedSeq  int64
+	PurgedHash string
+	PurgedMAC  string
+	ShippedSeq int64
 }

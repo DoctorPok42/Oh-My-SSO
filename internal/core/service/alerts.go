@@ -235,6 +235,8 @@ var alertTitles = map[domain.AdminAlertKind]i18n.Text{
 	domain.AlertAdminLocked:             i18n.M("alert.admin_locked.title", "Administrator account locked"),
 	domain.AlertPurgeFailed:             i18n.M("alert.purge_failed.title", "Purge failed"),
 	domain.AlertKMSUnreachable:          i18n.M("alert.kms_unreachable.title", "Key manager unreachable"),
+	domain.AlertAuditTampered:           i18n.M("alert.audit_tampered.title", "Audit log tampered with"),
+	domain.AlertSIEMFailing:             i18n.M("alert.siem_failing.title", "Audit log not reaching the SIEM"),
 }
 
 func (s *AlertService) message(t alertTargets, a AdminAlert) domain.AdminAlertMessage {

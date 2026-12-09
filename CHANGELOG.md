@@ -5,15 +5,24 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+## [1.2.0-rc.1] - 2026-12-09
+
+Administrator alerts, signed webhooks and a tamper-evident audit log sent to a SIEM, on top of 1.1.0.
+
 ### Manual steps
-- The database gains three columns on `instance_settings` (`alert_emails`, `alert_webhook_url`,
-  `alert_webhook_secret_sealed`): the `migrate` image applies them.
-- The database gains the `webhooks` and `webhook_deliveries` tables: the `migrate` image applies them.
+- The database gains the `webhooks`, `webhook_deliveries` and `audit_chains` tables and new columns on
+  `instance_settings` and `audit_logs`: the `migrate` image applies them.
+- Set `AUDIT_CHAIN_KEY` (recommended, `openssl rand -base64 32`, the same for idp and idp-admin) before the first
+  start, and `AUDIT_SIEM_URL` to send the audit log to a SIEM: see docs/PRODUCTION.md. The servers seal the existing
+  audit entries in the background.
 
 ### Added
 - Administrator alerts (F-34) by e-mail and signed webhook, set in the master realm (Settings > General).
-- Signed webhooks of the audit log: per realm, an endpoint receives the entries of the actions it picks, signed with
-  HMAC (Standard Webhooks), tried again for 24 h, with a delivery log and "Send again" in Audit Log > Webhooks.
+- Signed webhooks of the audit log (Audit Log > Webhooks): an endpoint receives the entries of the actions it picks,
+  signed as Standard Webhooks, tried again for 24 h.
+- Tamper-evident audit log (F-38): entries are chained and signed with a key kept out of the database, checked daily
+  with an alert on any deleted or changed entry (`idp audit verify` on demand). They are sent to a SIEM over syslog
+  (UDP, TCP, TLS with client certificate) or OTLP/HTTP.
 
 ## [1.1.0] - 2026-12-07
 

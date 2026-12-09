@@ -22,6 +22,7 @@ import (
 	"sso.internal/sso/ent/migrate/migrations"
 	"sso.internal/sso/internal/app"
 	"sso.internal/sso/internal/clientip"
+	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 	"sso.internal/sso/internal/core/service"
@@ -95,6 +96,8 @@ func runDoctor(args []string, out io.Writer) int {
 		{"Proxies", d.proxies},
 		{"WebAuthn", d.webauthn},
 		{"GeoIP", checkGeoIP},
+		{"Audit chain", checkAuditChain},
+		{"SIEM", checkSIEM},
 	}
 	failed, warned := 0, 0
 	for _, c := range checks {
@@ -513,4 +516,41 @@ func checkGeoIP(context.Context) result {
 		return warn("%s: %d days old, update it", r.Description(), int(age.Hours()/24))
 	}
 	return pass("%s", r.Description())
+}
+
+// checkAuditChain: the keys that sign the audit log's integrity chain.
+func checkAuditChain(context.Context) result {
+	keys, err := app.AuditChainKeys()
+	switch {
+	case err != nil:
+		return fail("%v", err)
+	case len(keys) == 0 && os.Getenv("APP_ENV") == "production":
+		return warn("AUDIT_CHAIN_KEY is not set: plain SHA-256, which someone who can write to the database can compute again")
+	case len(keys) == 0:
+		return off("AUDIT_CHAIN_KEY is not set: plain SHA-256")
+	}
+	return pass("signed with key %s (%d key(s) set)", audit.ChainKeyID(), len(keys))
+}
+
+// checkSIEM: an empty batch connects to the collector (TLS included) and
+// sends nothing.
+func checkSIEM(ctx context.Context) result {
+	sink, err := app.NewAuditSink()
+	if err != nil {
+		return fail("%v", err)
+	}
+	if sink == nil {
+		return off("AUDIT_SIEM_URL is not set: the audit log stays in the database")
+	}
+	scheme, _, _ := strings.Cut(os.Getenv("AUDIT_SIEM_URL"), ":")
+	if err := sink.SendAudit(ctx, "", nil); err != nil {
+		return fail(whatFailed, scheme, err)
+	}
+	switch {
+	case scheme == "syslog+udp":
+		return warn("syslog over UDP: nothing tells whether the collector gets the entries")
+	case os.Getenv("APP_ENV") == "production" && (scheme == "http" || scheme == "syslog+tcp"):
+		return warn("%s is not encrypted: the entries (addresses, actions) and any header travel in clear; use https or syslog+tls", scheme)
+	}
+	return pass("%s collector reachable", scheme)
 }

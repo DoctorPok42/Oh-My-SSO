@@ -46,6 +46,12 @@ type AuditLog struct {
 	Status schema.AuditLogStatus `json:"status,omitempty"`
 	// Details holds the value of the "details" field.
 	Details map[string]interface{} `json:"details,omitempty"`
+	// EntryHash holds the value of the "entry_hash" field.
+	EntryHash string `json:"entry_hash,omitempty"`
+	// Seq holds the value of the "seq" field.
+	Seq *int64 `json:"seq,omitempty"`
+	// ChainHash holds the value of the "chain_hash" field.
+	ChainHash string `json:"chain_hash,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AuditLogQuery when eager-loading is set.
 	Edges        AuditLogEdges `json:"edges"`
@@ -90,7 +96,9 @@ func (*AuditLog) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case auditlog.FieldDetails:
 			values[i] = new([]byte)
-		case auditlog.FieldID, auditlog.FieldRealmID, auditlog.FieldUserID, auditlog.FieldActorType, auditlog.FieldTargetUserID, auditlog.FieldAction, auditlog.FieldResourceType, auditlog.FieldResourceID, auditlog.FieldIPAddress, auditlog.FieldUserAgent, auditlog.FieldLevel, auditlog.FieldStatus:
+		case auditlog.FieldSeq:
+			values[i] = new(sql.NullInt64)
+		case auditlog.FieldID, auditlog.FieldRealmID, auditlog.FieldUserID, auditlog.FieldActorType, auditlog.FieldTargetUserID, auditlog.FieldAction, auditlog.FieldResourceType, auditlog.FieldResourceID, auditlog.FieldIPAddress, auditlog.FieldUserAgent, auditlog.FieldLevel, auditlog.FieldStatus, auditlog.FieldEntryHash, auditlog.FieldChainHash:
 			values[i] = new(sql.NullString)
 		case auditlog.FieldTimestamp:
 			values[i] = new(sql.NullTime)
@@ -195,6 +203,25 @@ func (_m *AuditLog) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field details: %w", err)
 				}
 			}
+		case auditlog.FieldEntryHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field entry_hash", values[i])
+			} else if value.Valid {
+				_m.EntryHash = value.String
+			}
+		case auditlog.FieldSeq:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field seq", values[i])
+			} else if value.Valid {
+				_m.Seq = new(int64)
+				*_m.Seq = value.Int64
+			}
+		case auditlog.FieldChainHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field chain_hash", values[i])
+			} else if value.Valid {
+				_m.ChainHash = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -279,6 +306,17 @@ func (_m *AuditLog) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("details=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Details))
+	builder.WriteString(", ")
+	builder.WriteString("entry_hash=")
+	builder.WriteString(_m.EntryHash)
+	builder.WriteString(", ")
+	if v := _m.Seq; v != nil {
+		builder.WriteString("seq=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("chain_hash=")
+	builder.WriteString(_m.ChainHash)
 	builder.WriteByte(')')
 	return builder.String()
 }

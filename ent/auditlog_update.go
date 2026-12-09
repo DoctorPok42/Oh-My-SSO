@@ -217,6 +217,73 @@ func (_u *AuditLogUpdate) ClearDetails() *AuditLogUpdate {
 	return _u
 }
 
+// SetEntryHash sets the "entry_hash" field.
+func (_u *AuditLogUpdate) SetEntryHash(v string) *AuditLogUpdate {
+	_u.mutation.SetEntryHash(v)
+	return _u
+}
+
+// SetNillableEntryHash sets the "entry_hash" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableEntryHash(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetEntryHash(*v)
+	}
+	return _u
+}
+
+// ClearEntryHash clears the value of the "entry_hash" field.
+func (_u *AuditLogUpdate) ClearEntryHash() *AuditLogUpdate {
+	_u.mutation.ClearEntryHash()
+	return _u
+}
+
+// SetSeq sets the "seq" field.
+func (_u *AuditLogUpdate) SetSeq(v int64) *AuditLogUpdate {
+	_u.mutation.ResetSeq()
+	_u.mutation.SetSeq(v)
+	return _u
+}
+
+// SetNillableSeq sets the "seq" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableSeq(v *int64) *AuditLogUpdate {
+	if v != nil {
+		_u.SetSeq(*v)
+	}
+	return _u
+}
+
+// AddSeq adds value to the "seq" field.
+func (_u *AuditLogUpdate) AddSeq(v int64) *AuditLogUpdate {
+	_u.mutation.AddSeq(v)
+	return _u
+}
+
+// ClearSeq clears the value of the "seq" field.
+func (_u *AuditLogUpdate) ClearSeq() *AuditLogUpdate {
+	_u.mutation.ClearSeq()
+	return _u
+}
+
+// SetChainHash sets the "chain_hash" field.
+func (_u *AuditLogUpdate) SetChainHash(v string) *AuditLogUpdate {
+	_u.mutation.SetChainHash(v)
+	return _u
+}
+
+// SetNillableChainHash sets the "chain_hash" field if the given value is not nil.
+func (_u *AuditLogUpdate) SetNillableChainHash(v *string) *AuditLogUpdate {
+	if v != nil {
+		_u.SetChainHash(*v)
+	}
+	return _u
+}
+
+// ClearChainHash clears the value of the "chain_hash" field.
+func (_u *AuditLogUpdate) ClearChainHash() *AuditLogUpdate {
+	_u.mutation.ClearChainHash()
+	return _u
+}
+
 // AddWebhookDeliveryIDs adds the "webhook_deliveries" edge to the WebhookDelivery entity by IDs.
 func (_u *AuditLogUpdate) AddWebhookDeliveryIDs(ids ...string) *AuditLogUpdate {
 	_u.mutation.AddWebhookDeliveryIDs(ids...)
@@ -363,6 +430,27 @@ func (_u *AuditLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DetailsCleared() {
 		_spec.ClearField(auditlog.FieldDetails, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.EntryHash(); ok {
+		_spec.SetField(auditlog.FieldEntryHash, field.TypeString, value)
+	}
+	if _u.mutation.EntryHashCleared() {
+		_spec.ClearField(auditlog.FieldEntryHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Seq(); ok {
+		_spec.SetField(auditlog.FieldSeq, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSeq(); ok {
+		_spec.AddField(auditlog.FieldSeq, field.TypeInt64, value)
+	}
+	if _u.mutation.SeqCleared() {
+		_spec.ClearField(auditlog.FieldSeq, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ChainHash(); ok {
+		_spec.SetField(auditlog.FieldChainHash, field.TypeString, value)
+	}
+	if _u.mutation.ChainHashCleared() {
+		_spec.ClearField(auditlog.FieldChainHash, field.TypeString)
 	}
 	if _u.mutation.WebhookDeliveriesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -617,6 +705,73 @@ func (_u *AuditLogUpdateOne) ClearDetails() *AuditLogUpdateOne {
 	return _u
 }
 
+// SetEntryHash sets the "entry_hash" field.
+func (_u *AuditLogUpdateOne) SetEntryHash(v string) *AuditLogUpdateOne {
+	_u.mutation.SetEntryHash(v)
+	return _u
+}
+
+// SetNillableEntryHash sets the "entry_hash" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableEntryHash(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetEntryHash(*v)
+	}
+	return _u
+}
+
+// ClearEntryHash clears the value of the "entry_hash" field.
+func (_u *AuditLogUpdateOne) ClearEntryHash() *AuditLogUpdateOne {
+	_u.mutation.ClearEntryHash()
+	return _u
+}
+
+// SetSeq sets the "seq" field.
+func (_u *AuditLogUpdateOne) SetSeq(v int64) *AuditLogUpdateOne {
+	_u.mutation.ResetSeq()
+	_u.mutation.SetSeq(v)
+	return _u
+}
+
+// SetNillableSeq sets the "seq" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableSeq(v *int64) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetSeq(*v)
+	}
+	return _u
+}
+
+// AddSeq adds value to the "seq" field.
+func (_u *AuditLogUpdateOne) AddSeq(v int64) *AuditLogUpdateOne {
+	_u.mutation.AddSeq(v)
+	return _u
+}
+
+// ClearSeq clears the value of the "seq" field.
+func (_u *AuditLogUpdateOne) ClearSeq() *AuditLogUpdateOne {
+	_u.mutation.ClearSeq()
+	return _u
+}
+
+// SetChainHash sets the "chain_hash" field.
+func (_u *AuditLogUpdateOne) SetChainHash(v string) *AuditLogUpdateOne {
+	_u.mutation.SetChainHash(v)
+	return _u
+}
+
+// SetNillableChainHash sets the "chain_hash" field if the given value is not nil.
+func (_u *AuditLogUpdateOne) SetNillableChainHash(v *string) *AuditLogUpdateOne {
+	if v != nil {
+		_u.SetChainHash(*v)
+	}
+	return _u
+}
+
+// ClearChainHash clears the value of the "chain_hash" field.
+func (_u *AuditLogUpdateOne) ClearChainHash() *AuditLogUpdateOne {
+	_u.mutation.ClearChainHash()
+	return _u
+}
+
 // AddWebhookDeliveryIDs adds the "webhook_deliveries" edge to the WebhookDelivery entity by IDs.
 func (_u *AuditLogUpdateOne) AddWebhookDeliveryIDs(ids ...string) *AuditLogUpdateOne {
 	_u.mutation.AddWebhookDeliveryIDs(ids...)
@@ -793,6 +948,27 @@ func (_u *AuditLogUpdateOne) sqlSave(ctx context.Context) (_node *AuditLog, err 
 	}
 	if _u.mutation.DetailsCleared() {
 		_spec.ClearField(auditlog.FieldDetails, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.EntryHash(); ok {
+		_spec.SetField(auditlog.FieldEntryHash, field.TypeString, value)
+	}
+	if _u.mutation.EntryHashCleared() {
+		_spec.ClearField(auditlog.FieldEntryHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Seq(); ok {
+		_spec.SetField(auditlog.FieldSeq, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSeq(); ok {
+		_spec.AddField(auditlog.FieldSeq, field.TypeInt64, value)
+	}
+	if _u.mutation.SeqCleared() {
+		_spec.ClearField(auditlog.FieldSeq, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ChainHash(); ok {
+		_spec.SetField(auditlog.FieldChainHash, field.TypeString, value)
+	}
+	if _u.mutation.ChainHashCleared() {
+		_spec.ClearField(auditlog.FieldChainHash, field.TypeString)
 	}
 	if _u.mutation.WebhookDeliveriesCleared() {
 		edge := &sqlgraph.EdgeSpec{

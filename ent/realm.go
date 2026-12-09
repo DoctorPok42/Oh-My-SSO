@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/instancesettings"
 	"sso.internal/sso/ent/realm"
 	"sso.internal/sso/ent/schema"
@@ -81,9 +82,11 @@ type RealmEdges struct {
 	DeviceAuthorizations []*DeviceAuthorization `json:"device_authorizations,omitempty"`
 	// Webhooks holds the value of the webhooks edge.
 	Webhooks []*Webhook `json:"webhooks,omitempty"`
+	// AuditChain holds the value of the audit_chain edge.
+	AuditChain *AuditChain `json:"audit_chain,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [20]bool
+	loadedTypes [21]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -266,6 +269,17 @@ func (e RealmEdges) WebhooksOrErr() ([]*Webhook, error) {
 		return e.Webhooks, nil
 	}
 	return nil, &NotLoadedError{edge: "webhooks"}
+}
+
+// AuditChainOrErr returns the AuditChain value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RealmEdges) AuditChainOrErr() (*AuditChain, error) {
+	if e.AuditChain != nil {
+		return e.AuditChain, nil
+	} else if e.loadedTypes[20] {
+		return nil, &NotFoundError{label: auditchain.Label}
+	}
+	return nil, &NotLoadedError{edge: "audit_chain"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -453,6 +467,11 @@ func (_m *Realm) QueryDeviceAuthorizations() *DeviceAuthorizationQuery {
 // QueryWebhooks queries the "webhooks" edge of the Realm entity.
 func (_m *Realm) QueryWebhooks() *WebhookQuery {
 	return NewRealmClient(_m.config).QueryWebhooks(_m)
+}
+
+// QueryAuditChain queries the "audit_chain" edge of the Realm entity.
+func (_m *Realm) QueryAuditChain() *AuditChainQuery {
+	return NewRealmClient(_m.config).QueryAuditChain(_m)
 }
 
 // Update returns a builder for updating this Realm.

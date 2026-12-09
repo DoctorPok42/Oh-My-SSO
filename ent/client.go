@@ -16,6 +16,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -63,6 +64,8 @@ type Client struct {
 	Schema *migrate.Schema
 	// ApiResource is the client for interacting with the ApiResource builders.
 	ApiResource *ApiResourceClient
+	// AuditChain is the client for interacting with the AuditChain builders.
+	AuditChain *AuditChainClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
 	// BulkJob is the client for interacting with the BulkJob builders.
@@ -151,6 +154,7 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.ApiResource = NewApiResourceClient(c.config)
+	c.AuditChain = NewAuditChainClient(c.config)
 	c.AuditLog = NewAuditLogClient(c.config)
 	c.BulkJob = NewBulkJobClient(c.config)
 	c.ClientApp = NewClientAppClient(c.config)
@@ -282,6 +286,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ctx:                    ctx,
 		config:                 cfg,
 		ApiResource:            NewApiResourceClient(cfg),
+		AuditChain:             NewAuditChainClient(cfg),
 		AuditLog:               NewAuditLogClient(cfg),
 		BulkJob:                NewBulkJobClient(cfg),
 		ClientApp:              NewClientAppClient(cfg),
@@ -340,6 +345,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ctx:                    ctx,
 		config:                 cfg,
 		ApiResource:            NewApiResourceClient(cfg),
+		AuditChain:             NewAuditChainClient(cfg),
 		AuditLog:               NewAuditLogClient(cfg),
 		BulkJob:                NewBulkJobClient(cfg),
 		ClientApp:              NewClientAppClient(cfg),
@@ -407,8 +413,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.ApiResource, c.AuditLog, c.BulkJob, c.ClientApp, c.ClientGroup, c.ClientRole,
-		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport,
+		c.ApiResource, c.AuditChain, c.AuditLog, c.BulkJob, c.ClientApp, c.ClientGroup,
+		c.ClientRole, c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport,
 		c.DeviceAuthorization, c.EmailOutbox, c.EmailVerificationToken,
 		c.FederatedIdentity, c.Group, c.GroupClientScope, c.IdentityProvider,
 		c.InstanceSettings, c.KeyRotationLog, c.KnownAccount, c.LoginAttempt,
@@ -425,8 +431,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.ApiResource, c.AuditLog, c.BulkJob, c.ClientApp, c.ClientGroup, c.ClientRole,
-		c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport,
+		c.ApiResource, c.AuditChain, c.AuditLog, c.BulkJob, c.ClientApp, c.ClientGroup,
+		c.ClientRole, c.ClientScope, c.ClientScopeMapping, c.Consent, c.DataExport,
 		c.DeviceAuthorization, c.EmailOutbox, c.EmailVerificationToken,
 		c.FederatedIdentity, c.Group, c.GroupClientScope, c.IdentityProvider,
 		c.InstanceSettings, c.KeyRotationLog, c.KnownAccount, c.LoginAttempt,
@@ -444,6 +450,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *ApiResourceMutation:
 		return c.ApiResource.mutate(ctx, m)
+	case *AuditChainMutation:
+		return c.AuditChain.mutate(ctx, m)
 	case *AuditLogMutation:
 		return c.AuditLog.mutate(ctx, m)
 	case *BulkJobMutation:
@@ -687,6 +695,155 @@ func (c *ApiResourceClient) mutate(ctx context.Context, m *ApiResourceMutation) 
 		return (&ApiResourceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ApiResource mutation op: %q", m.Op())
+	}
+}
+
+// AuditChainClient is a client for the AuditChain schema.
+type AuditChainClient struct {
+	config
+}
+
+// NewAuditChainClient returns a client for the AuditChain from the given config.
+func NewAuditChainClient(c config) *AuditChainClient {
+	return &AuditChainClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `auditchain.Hooks(f(g(h())))`.
+func (c *AuditChainClient) Use(hooks ...Hook) {
+	c.hooks.AuditChain = append(c.hooks.AuditChain, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `auditchain.Intercept(f(g(h())))`.
+func (c *AuditChainClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AuditChain = append(c.inters.AuditChain, interceptors...)
+}
+
+// Create returns a builder for creating a AuditChain entity.
+func (c *AuditChainClient) Create() *AuditChainCreate {
+	mutation := newAuditChainMutation(c.config, OpCreate)
+	return &AuditChainCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AuditChain entities.
+func (c *AuditChainClient) CreateBulk(builders ...*AuditChainCreate) *AuditChainCreateBulk {
+	return &AuditChainCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AuditChainClient) MapCreateBulk(slice any, setFunc func(*AuditChainCreate, int)) *AuditChainCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AuditChainCreateBulk{err: fmt.Errorf("calling to AuditChainClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AuditChainCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AuditChainCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AuditChain.
+func (c *AuditChainClient) Update() *AuditChainUpdate {
+	mutation := newAuditChainMutation(c.config, OpUpdate)
+	return &AuditChainUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AuditChainClient) UpdateOne(_m *AuditChain) *AuditChainUpdateOne {
+	mutation := newAuditChainMutation(c.config, OpUpdateOne, withAuditChain(_m))
+	return &AuditChainUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AuditChainClient) UpdateOneID(id string) *AuditChainUpdateOne {
+	mutation := newAuditChainMutation(c.config, OpUpdateOne, withAuditChainID(id))
+	return &AuditChainUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AuditChain.
+func (c *AuditChainClient) Delete() *AuditChainDelete {
+	mutation := newAuditChainMutation(c.config, OpDelete)
+	return &AuditChainDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AuditChainClient) DeleteOne(_m *AuditChain) *AuditChainDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AuditChainClient) DeleteOneID(id string) *AuditChainDeleteOne {
+	builder := c.Delete().Where(auditchain.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AuditChainDeleteOne{builder}
+}
+
+// Query returns a query builder for AuditChain.
+func (c *AuditChainClient) Query() *AuditChainQuery {
+	return &AuditChainQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAuditChain},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AuditChain entity by its id.
+func (c *AuditChainClient) Get(ctx context.Context, id string) (*AuditChain, error) {
+	return c.Query().Where(auditchain.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AuditChainClient) GetX(ctx context.Context, id string) *AuditChain {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRealm queries the realm edge of a AuditChain.
+func (c *AuditChainClient) QueryRealm(_m *AuditChain) *RealmQuery {
+	query := (&RealmClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(auditchain.Table, auditchain.FieldID, id),
+			sqlgraph.To(realm.Table, realm.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, auditchain.RealmTable, auditchain.RealmColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AuditChainClient) Hooks() []Hook {
+	return c.hooks.AuditChain
+}
+
+// Interceptors returns the client interceptors.
+func (c *AuditChainClient) Interceptors() []Interceptor {
+	return c.inters.AuditChain
+}
+
+func (c *AuditChainClient) mutate(ctx context.Context, m *AuditChainMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AuditChainCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AuditChainUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AuditChainUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AuditChainDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AuditChain mutation op: %q", m.Op())
 	}
 }
 
@@ -5552,6 +5709,22 @@ func (c *RealmClient) QueryWebhooks(_m *Realm) *WebhookQuery {
 	return query
 }
 
+// QueryAuditChain queries the audit_chain edge of a Realm.
+func (c *RealmClient) QueryAuditChain(_m *Realm) *AuditChainQuery {
+	query := (&AuditChainClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(realm.Table, realm.FieldID, id),
+			sqlgraph.To(auditchain.Table, auditchain.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, realm.AuditChainTable, realm.AuditChainColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *RealmClient) Hooks() []Hook {
 	return c.hooks.Realm
@@ -7699,21 +7872,23 @@ func (c *WebhookDeliveryClient) mutate(ctx context.Context, m *WebhookDeliveryMu
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		ApiResource, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole, ClientScope,
-		ClientScopeMapping, Consent, DataExport, DeviceAuthorization, EmailOutbox,
-		EmailVerificationToken, FederatedIdentity, Group, GroupClientScope,
-		IdentityProvider, InstanceSettings, KeyRotationLog, KnownAccount, LoginAttempt,
-		LogoutOutbox, MfaBackupCode, MfaMethod, MfaPolicy, PasswordResetToken,
-		Permission, Realm, Role, RoleClientScope, Session, SigningKey, Timeout, Token,
-		TrustedDevice, User, UserImportJob, Webhook, WebhookDelivery []ent.Hook
+		ApiResource, AuditChain, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole,
+		ClientScope, ClientScopeMapping, Consent, DataExport, DeviceAuthorization,
+		EmailOutbox, EmailVerificationToken, FederatedIdentity, Group,
+		GroupClientScope, IdentityProvider, InstanceSettings, KeyRotationLog,
+		KnownAccount, LoginAttempt, LogoutOutbox, MfaBackupCode, MfaMethod, MfaPolicy,
+		PasswordResetToken, Permission, Realm, Role, RoleClientScope, Session,
+		SigningKey, Timeout, Token, TrustedDevice, User, UserImportJob, Webhook,
+		WebhookDelivery []ent.Hook
 	}
 	inters struct {
-		ApiResource, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole, ClientScope,
-		ClientScopeMapping, Consent, DataExport, DeviceAuthorization, EmailOutbox,
-		EmailVerificationToken, FederatedIdentity, Group, GroupClientScope,
-		IdentityProvider, InstanceSettings, KeyRotationLog, KnownAccount, LoginAttempt,
-		LogoutOutbox, MfaBackupCode, MfaMethod, MfaPolicy, PasswordResetToken,
-		Permission, Realm, Role, RoleClientScope, Session, SigningKey, Timeout, Token,
-		TrustedDevice, User, UserImportJob, Webhook, WebhookDelivery []ent.Interceptor
+		ApiResource, AuditChain, AuditLog, BulkJob, ClientApp, ClientGroup, ClientRole,
+		ClientScope, ClientScopeMapping, Consent, DataExport, DeviceAuthorization,
+		EmailOutbox, EmailVerificationToken, FederatedIdentity, Group,
+		GroupClientScope, IdentityProvider, InstanceSettings, KeyRotationLog,
+		KnownAccount, LoginAttempt, LogoutOutbox, MfaBackupCode, MfaMethod, MfaPolicy,
+		PasswordResetToken, Permission, Realm, Role, RoleClientScope, Session,
+		SigningKey, Timeout, Token, TrustedDevice, User, UserImportJob, Webhook,
+		WebhookDelivery []ent.Interceptor
 	}
 )

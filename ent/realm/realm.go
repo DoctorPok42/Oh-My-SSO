@@ -69,6 +69,8 @@ const (
 	EdgeDeviceAuthorizations = "device_authorizations"
 	// EdgeWebhooks holds the string denoting the webhooks edge name in mutations.
 	EdgeWebhooks = "webhooks"
+	// EdgeAuditChain holds the string denoting the audit_chain edge name in mutations.
+	EdgeAuditChain = "audit_chain"
 	// Table holds the table name of the realm in the database.
 	Table = "realms"
 	// UsersTable is the table that holds the users relation/edge.
@@ -211,6 +213,13 @@ const (
 	WebhooksInverseTable = "webhooks"
 	// WebhooksColumn is the table column denoting the webhooks relation/edge.
 	WebhooksColumn = "realm_id"
+	// AuditChainTable is the table that holds the audit_chain relation/edge.
+	AuditChainTable = "audit_chains"
+	// AuditChainInverseTable is the table name for the AuditChain entity.
+	// It exists in this package in order to avoid circular dependency with the "auditchain" package.
+	AuditChainInverseTable = "audit_chains"
+	// AuditChainColumn is the table column denoting the audit_chain relation/edge.
+	AuditChainColumn = "realm_id"
 )
 
 // Columns holds all SQL columns for realm fields.
@@ -569,6 +578,13 @@ func ByWebhooks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newWebhooksStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByAuditChainField orders the results by audit_chain field.
+func ByAuditChainField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAuditChainStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newUsersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -707,5 +723,12 @@ func newWebhooksStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(WebhooksInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, WebhooksTable, WebhooksColumn),
+	)
+}
+func newAuditChainStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AuditChainInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, AuditChainTable, AuditChainColumn),
 	)
 }

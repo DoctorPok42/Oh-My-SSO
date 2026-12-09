@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -64,6 +65,7 @@ const (
 
 	// Node types.
 	TypeApiResource            = "ApiResource"
+	TypeAuditChain             = "AuditChain"
 	TypeAuditLog               = "AuditLog"
 	TypeBulkJob                = "BulkJob"
 	TypeClientApp              = "ClientApp"
@@ -867,6 +869,951 @@ func (m *ApiResourceMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ApiResource edge %s", name)
 }
 
+// AuditChainMutation represents an operation that mutates the AuditChain nodes in the graph.
+type AuditChainMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *string
+	head_seq       *int64
+	addhead_seq    *int64
+	head_hash      *string
+	head_mac       *string
+	purged_seq     *int64
+	addpurged_seq  *int64
+	purged_hash    *string
+	purged_mac     *string
+	shipped_seq    *int64
+	addshipped_seq *int64
+	clearedFields  map[string]struct{}
+	realm          *string
+	clearedrealm   bool
+	done           bool
+	oldValue       func(context.Context) (*AuditChain, error)
+	predicates     []predicate.AuditChain
+}
+
+var _ ent.Mutation = (*AuditChainMutation)(nil)
+
+// auditchainOption allows management of the mutation configuration using functional options.
+type auditchainOption func(*AuditChainMutation)
+
+// newAuditChainMutation creates new mutation for the AuditChain entity.
+func newAuditChainMutation(c config, op Op, opts ...auditchainOption) *AuditChainMutation {
+	m := &AuditChainMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAuditChain,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAuditChainID sets the ID field of the mutation.
+func withAuditChainID(id string) auditchainOption {
+	return func(m *AuditChainMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AuditChain
+		)
+		m.oldValue = func(ctx context.Context) (*AuditChain, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AuditChain.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAuditChain sets the old AuditChain of the mutation.
+func withAuditChain(node *AuditChain) auditchainOption {
+	return func(m *AuditChainMutation) {
+		m.oldValue = func(context.Context) (*AuditChain, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AuditChainMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AuditChainMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AuditChain entities.
+func (m *AuditChainMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AuditChainMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AuditChainMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AuditChain.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetRealmID sets the "realm_id" field.
+func (m *AuditChainMutation) SetRealmID(s string) {
+	m.realm = &s
+}
+
+// RealmID returns the value of the "realm_id" field in the mutation.
+func (m *AuditChainMutation) RealmID() (r string, exists bool) {
+	v := m.realm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRealmID returns the old "realm_id" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldRealmID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRealmID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRealmID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRealmID: %w", err)
+	}
+	return oldValue.RealmID, nil
+}
+
+// ResetRealmID resets all changes to the "realm_id" field.
+func (m *AuditChainMutation) ResetRealmID() {
+	m.realm = nil
+}
+
+// SetHeadSeq sets the "head_seq" field.
+func (m *AuditChainMutation) SetHeadSeq(i int64) {
+	m.head_seq = &i
+	m.addhead_seq = nil
+}
+
+// HeadSeq returns the value of the "head_seq" field in the mutation.
+func (m *AuditChainMutation) HeadSeq() (r int64, exists bool) {
+	v := m.head_seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeadSeq returns the old "head_seq" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldHeadSeq(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeadSeq is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeadSeq requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeadSeq: %w", err)
+	}
+	return oldValue.HeadSeq, nil
+}
+
+// AddHeadSeq adds i to the "head_seq" field.
+func (m *AuditChainMutation) AddHeadSeq(i int64) {
+	if m.addhead_seq != nil {
+		*m.addhead_seq += i
+	} else {
+		m.addhead_seq = &i
+	}
+}
+
+// AddedHeadSeq returns the value that was added to the "head_seq" field in this mutation.
+func (m *AuditChainMutation) AddedHeadSeq() (r int64, exists bool) {
+	v := m.addhead_seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHeadSeq resets all changes to the "head_seq" field.
+func (m *AuditChainMutation) ResetHeadSeq() {
+	m.head_seq = nil
+	m.addhead_seq = nil
+}
+
+// SetHeadHash sets the "head_hash" field.
+func (m *AuditChainMutation) SetHeadHash(s string) {
+	m.head_hash = &s
+}
+
+// HeadHash returns the value of the "head_hash" field in the mutation.
+func (m *AuditChainMutation) HeadHash() (r string, exists bool) {
+	v := m.head_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeadHash returns the old "head_hash" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldHeadHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeadHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeadHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeadHash: %w", err)
+	}
+	return oldValue.HeadHash, nil
+}
+
+// ClearHeadHash clears the value of the "head_hash" field.
+func (m *AuditChainMutation) ClearHeadHash() {
+	m.head_hash = nil
+	m.clearedFields[auditchain.FieldHeadHash] = struct{}{}
+}
+
+// HeadHashCleared returns if the "head_hash" field was cleared in this mutation.
+func (m *AuditChainMutation) HeadHashCleared() bool {
+	_, ok := m.clearedFields[auditchain.FieldHeadHash]
+	return ok
+}
+
+// ResetHeadHash resets all changes to the "head_hash" field.
+func (m *AuditChainMutation) ResetHeadHash() {
+	m.head_hash = nil
+	delete(m.clearedFields, auditchain.FieldHeadHash)
+}
+
+// SetHeadMAC sets the "head_mac" field.
+func (m *AuditChainMutation) SetHeadMAC(s string) {
+	m.head_mac = &s
+}
+
+// HeadMAC returns the value of the "head_mac" field in the mutation.
+func (m *AuditChainMutation) HeadMAC() (r string, exists bool) {
+	v := m.head_mac
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeadMAC returns the old "head_mac" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldHeadMAC(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeadMAC is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeadMAC requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeadMAC: %w", err)
+	}
+	return oldValue.HeadMAC, nil
+}
+
+// ClearHeadMAC clears the value of the "head_mac" field.
+func (m *AuditChainMutation) ClearHeadMAC() {
+	m.head_mac = nil
+	m.clearedFields[auditchain.FieldHeadMAC] = struct{}{}
+}
+
+// HeadMACCleared returns if the "head_mac" field was cleared in this mutation.
+func (m *AuditChainMutation) HeadMACCleared() bool {
+	_, ok := m.clearedFields[auditchain.FieldHeadMAC]
+	return ok
+}
+
+// ResetHeadMAC resets all changes to the "head_mac" field.
+func (m *AuditChainMutation) ResetHeadMAC() {
+	m.head_mac = nil
+	delete(m.clearedFields, auditchain.FieldHeadMAC)
+}
+
+// SetPurgedSeq sets the "purged_seq" field.
+func (m *AuditChainMutation) SetPurgedSeq(i int64) {
+	m.purged_seq = &i
+	m.addpurged_seq = nil
+}
+
+// PurgedSeq returns the value of the "purged_seq" field in the mutation.
+func (m *AuditChainMutation) PurgedSeq() (r int64, exists bool) {
+	v := m.purged_seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurgedSeq returns the old "purged_seq" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldPurgedSeq(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurgedSeq is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurgedSeq requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurgedSeq: %w", err)
+	}
+	return oldValue.PurgedSeq, nil
+}
+
+// AddPurgedSeq adds i to the "purged_seq" field.
+func (m *AuditChainMutation) AddPurgedSeq(i int64) {
+	if m.addpurged_seq != nil {
+		*m.addpurged_seq += i
+	} else {
+		m.addpurged_seq = &i
+	}
+}
+
+// AddedPurgedSeq returns the value that was added to the "purged_seq" field in this mutation.
+func (m *AuditChainMutation) AddedPurgedSeq() (r int64, exists bool) {
+	v := m.addpurged_seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPurgedSeq resets all changes to the "purged_seq" field.
+func (m *AuditChainMutation) ResetPurgedSeq() {
+	m.purged_seq = nil
+	m.addpurged_seq = nil
+}
+
+// SetPurgedHash sets the "purged_hash" field.
+func (m *AuditChainMutation) SetPurgedHash(s string) {
+	m.purged_hash = &s
+}
+
+// PurgedHash returns the value of the "purged_hash" field in the mutation.
+func (m *AuditChainMutation) PurgedHash() (r string, exists bool) {
+	v := m.purged_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurgedHash returns the old "purged_hash" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldPurgedHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurgedHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurgedHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurgedHash: %w", err)
+	}
+	return oldValue.PurgedHash, nil
+}
+
+// ClearPurgedHash clears the value of the "purged_hash" field.
+func (m *AuditChainMutation) ClearPurgedHash() {
+	m.purged_hash = nil
+	m.clearedFields[auditchain.FieldPurgedHash] = struct{}{}
+}
+
+// PurgedHashCleared returns if the "purged_hash" field was cleared in this mutation.
+func (m *AuditChainMutation) PurgedHashCleared() bool {
+	_, ok := m.clearedFields[auditchain.FieldPurgedHash]
+	return ok
+}
+
+// ResetPurgedHash resets all changes to the "purged_hash" field.
+func (m *AuditChainMutation) ResetPurgedHash() {
+	m.purged_hash = nil
+	delete(m.clearedFields, auditchain.FieldPurgedHash)
+}
+
+// SetPurgedMAC sets the "purged_mac" field.
+func (m *AuditChainMutation) SetPurgedMAC(s string) {
+	m.purged_mac = &s
+}
+
+// PurgedMAC returns the value of the "purged_mac" field in the mutation.
+func (m *AuditChainMutation) PurgedMAC() (r string, exists bool) {
+	v := m.purged_mac
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPurgedMAC returns the old "purged_mac" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldPurgedMAC(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPurgedMAC is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPurgedMAC requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPurgedMAC: %w", err)
+	}
+	return oldValue.PurgedMAC, nil
+}
+
+// ClearPurgedMAC clears the value of the "purged_mac" field.
+func (m *AuditChainMutation) ClearPurgedMAC() {
+	m.purged_mac = nil
+	m.clearedFields[auditchain.FieldPurgedMAC] = struct{}{}
+}
+
+// PurgedMACCleared returns if the "purged_mac" field was cleared in this mutation.
+func (m *AuditChainMutation) PurgedMACCleared() bool {
+	_, ok := m.clearedFields[auditchain.FieldPurgedMAC]
+	return ok
+}
+
+// ResetPurgedMAC resets all changes to the "purged_mac" field.
+func (m *AuditChainMutation) ResetPurgedMAC() {
+	m.purged_mac = nil
+	delete(m.clearedFields, auditchain.FieldPurgedMAC)
+}
+
+// SetShippedSeq sets the "shipped_seq" field.
+func (m *AuditChainMutation) SetShippedSeq(i int64) {
+	m.shipped_seq = &i
+	m.addshipped_seq = nil
+}
+
+// ShippedSeq returns the value of the "shipped_seq" field in the mutation.
+func (m *AuditChainMutation) ShippedSeq() (r int64, exists bool) {
+	v := m.shipped_seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShippedSeq returns the old "shipped_seq" field's value of the AuditChain entity.
+// If the AuditChain object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditChainMutation) OldShippedSeq(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShippedSeq is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShippedSeq requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShippedSeq: %w", err)
+	}
+	return oldValue.ShippedSeq, nil
+}
+
+// AddShippedSeq adds i to the "shipped_seq" field.
+func (m *AuditChainMutation) AddShippedSeq(i int64) {
+	if m.addshipped_seq != nil {
+		*m.addshipped_seq += i
+	} else {
+		m.addshipped_seq = &i
+	}
+}
+
+// AddedShippedSeq returns the value that was added to the "shipped_seq" field in this mutation.
+func (m *AuditChainMutation) AddedShippedSeq() (r int64, exists bool) {
+	v := m.addshipped_seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetShippedSeq resets all changes to the "shipped_seq" field.
+func (m *AuditChainMutation) ResetShippedSeq() {
+	m.shipped_seq = nil
+	m.addshipped_seq = nil
+}
+
+// ClearRealm clears the "realm" edge to the Realm entity.
+func (m *AuditChainMutation) ClearRealm() {
+	m.clearedrealm = true
+	m.clearedFields[auditchain.FieldRealmID] = struct{}{}
+}
+
+// RealmCleared reports if the "realm" edge to the Realm entity was cleared.
+func (m *AuditChainMutation) RealmCleared() bool {
+	return m.clearedrealm
+}
+
+// RealmIDs returns the "realm" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RealmID instead. It exists only for internal usage by the builders.
+func (m *AuditChainMutation) RealmIDs() (ids []string) {
+	if id := m.realm; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRealm resets all changes to the "realm" edge.
+func (m *AuditChainMutation) ResetRealm() {
+	m.realm = nil
+	m.clearedrealm = false
+}
+
+// Where appends a list predicates to the AuditChainMutation builder.
+func (m *AuditChainMutation) Where(ps ...predicate.AuditChain) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AuditChainMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AuditChainMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AuditChain, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AuditChainMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AuditChainMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AuditChain).
+func (m *AuditChainMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AuditChainMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.realm != nil {
+		fields = append(fields, auditchain.FieldRealmID)
+	}
+	if m.head_seq != nil {
+		fields = append(fields, auditchain.FieldHeadSeq)
+	}
+	if m.head_hash != nil {
+		fields = append(fields, auditchain.FieldHeadHash)
+	}
+	if m.head_mac != nil {
+		fields = append(fields, auditchain.FieldHeadMAC)
+	}
+	if m.purged_seq != nil {
+		fields = append(fields, auditchain.FieldPurgedSeq)
+	}
+	if m.purged_hash != nil {
+		fields = append(fields, auditchain.FieldPurgedHash)
+	}
+	if m.purged_mac != nil {
+		fields = append(fields, auditchain.FieldPurgedMAC)
+	}
+	if m.shipped_seq != nil {
+		fields = append(fields, auditchain.FieldShippedSeq)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AuditChainMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case auditchain.FieldRealmID:
+		return m.RealmID()
+	case auditchain.FieldHeadSeq:
+		return m.HeadSeq()
+	case auditchain.FieldHeadHash:
+		return m.HeadHash()
+	case auditchain.FieldHeadMAC:
+		return m.HeadMAC()
+	case auditchain.FieldPurgedSeq:
+		return m.PurgedSeq()
+	case auditchain.FieldPurgedHash:
+		return m.PurgedHash()
+	case auditchain.FieldPurgedMAC:
+		return m.PurgedMAC()
+	case auditchain.FieldShippedSeq:
+		return m.ShippedSeq()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AuditChainMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case auditchain.FieldRealmID:
+		return m.OldRealmID(ctx)
+	case auditchain.FieldHeadSeq:
+		return m.OldHeadSeq(ctx)
+	case auditchain.FieldHeadHash:
+		return m.OldHeadHash(ctx)
+	case auditchain.FieldHeadMAC:
+		return m.OldHeadMAC(ctx)
+	case auditchain.FieldPurgedSeq:
+		return m.OldPurgedSeq(ctx)
+	case auditchain.FieldPurgedHash:
+		return m.OldPurgedHash(ctx)
+	case auditchain.FieldPurgedMAC:
+		return m.OldPurgedMAC(ctx)
+	case auditchain.FieldShippedSeq:
+		return m.OldShippedSeq(ctx)
+	}
+	return nil, fmt.Errorf("unknown AuditChain field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AuditChainMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case auditchain.FieldRealmID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRealmID(v)
+		return nil
+	case auditchain.FieldHeadSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeadSeq(v)
+		return nil
+	case auditchain.FieldHeadHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeadHash(v)
+		return nil
+	case auditchain.FieldHeadMAC:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeadMAC(v)
+		return nil
+	case auditchain.FieldPurgedSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurgedSeq(v)
+		return nil
+	case auditchain.FieldPurgedHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurgedHash(v)
+		return nil
+	case auditchain.FieldPurgedMAC:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPurgedMAC(v)
+		return nil
+	case auditchain.FieldShippedSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShippedSeq(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AuditChain field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AuditChainMutation) AddedFields() []string {
+	var fields []string
+	if m.addhead_seq != nil {
+		fields = append(fields, auditchain.FieldHeadSeq)
+	}
+	if m.addpurged_seq != nil {
+		fields = append(fields, auditchain.FieldPurgedSeq)
+	}
+	if m.addshipped_seq != nil {
+		fields = append(fields, auditchain.FieldShippedSeq)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AuditChainMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case auditchain.FieldHeadSeq:
+		return m.AddedHeadSeq()
+	case auditchain.FieldPurgedSeq:
+		return m.AddedPurgedSeq()
+	case auditchain.FieldShippedSeq:
+		return m.AddedShippedSeq()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AuditChainMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case auditchain.FieldHeadSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeadSeq(v)
+		return nil
+	case auditchain.FieldPurgedSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPurgedSeq(v)
+		return nil
+	case auditchain.FieldShippedSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddShippedSeq(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AuditChain numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AuditChainMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(auditchain.FieldHeadHash) {
+		fields = append(fields, auditchain.FieldHeadHash)
+	}
+	if m.FieldCleared(auditchain.FieldHeadMAC) {
+		fields = append(fields, auditchain.FieldHeadMAC)
+	}
+	if m.FieldCleared(auditchain.FieldPurgedHash) {
+		fields = append(fields, auditchain.FieldPurgedHash)
+	}
+	if m.FieldCleared(auditchain.FieldPurgedMAC) {
+		fields = append(fields, auditchain.FieldPurgedMAC)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AuditChainMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AuditChainMutation) ClearField(name string) error {
+	switch name {
+	case auditchain.FieldHeadHash:
+		m.ClearHeadHash()
+		return nil
+	case auditchain.FieldHeadMAC:
+		m.ClearHeadMAC()
+		return nil
+	case auditchain.FieldPurgedHash:
+		m.ClearPurgedHash()
+		return nil
+	case auditchain.FieldPurgedMAC:
+		m.ClearPurgedMAC()
+		return nil
+	}
+	return fmt.Errorf("unknown AuditChain nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AuditChainMutation) ResetField(name string) error {
+	switch name {
+	case auditchain.FieldRealmID:
+		m.ResetRealmID()
+		return nil
+	case auditchain.FieldHeadSeq:
+		m.ResetHeadSeq()
+		return nil
+	case auditchain.FieldHeadHash:
+		m.ResetHeadHash()
+		return nil
+	case auditchain.FieldHeadMAC:
+		m.ResetHeadMAC()
+		return nil
+	case auditchain.FieldPurgedSeq:
+		m.ResetPurgedSeq()
+		return nil
+	case auditchain.FieldPurgedHash:
+		m.ResetPurgedHash()
+		return nil
+	case auditchain.FieldPurgedMAC:
+		m.ResetPurgedMAC()
+		return nil
+	case auditchain.FieldShippedSeq:
+		m.ResetShippedSeq()
+		return nil
+	}
+	return fmt.Errorf("unknown AuditChain field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AuditChainMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.realm != nil {
+		edges = append(edges, auditchain.EdgeRealm)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AuditChainMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case auditchain.EdgeRealm:
+		if id := m.realm; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AuditChainMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AuditChainMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AuditChainMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedrealm {
+		edges = append(edges, auditchain.EdgeRealm)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AuditChainMutation) EdgeCleared(name string) bool {
+	switch name {
+	case auditchain.EdgeRealm:
+		return m.clearedrealm
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AuditChainMutation) ClearEdge(name string) error {
+	switch name {
+	case auditchain.EdgeRealm:
+		m.ClearRealm()
+		return nil
+	}
+	return fmt.Errorf("unknown AuditChain unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AuditChainMutation) ResetEdge(name string) error {
+	switch name {
+	case auditchain.EdgeRealm:
+		m.ResetRealm()
+		return nil
+	}
+	return fmt.Errorf("unknown AuditChain edge %s", name)
+}
+
 // AuditLogMutation represents an operation that mutates the AuditLog nodes in the graph.
 type AuditLogMutation struct {
 	config
@@ -885,6 +1832,10 @@ type AuditLogMutation struct {
 	level                     *schema.AuditLogLevel
 	status                    *schema.AuditLogStatus
 	details                   *map[string]interface{}
+	entry_hash                *string
+	seq                       *int64
+	addseq                    *int64
+	chain_hash                *string
 	clearedFields             map[string]struct{}
 	realm                     *string
 	clearedrealm              bool
@@ -1559,6 +2510,174 @@ func (m *AuditLogMutation) ResetDetails() {
 	delete(m.clearedFields, auditlog.FieldDetails)
 }
 
+// SetEntryHash sets the "entry_hash" field.
+func (m *AuditLogMutation) SetEntryHash(s string) {
+	m.entry_hash = &s
+}
+
+// EntryHash returns the value of the "entry_hash" field in the mutation.
+func (m *AuditLogMutation) EntryHash() (r string, exists bool) {
+	v := m.entry_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntryHash returns the old "entry_hash" field's value of the AuditLog entity.
+// If the AuditLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditLogMutation) OldEntryHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntryHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntryHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntryHash: %w", err)
+	}
+	return oldValue.EntryHash, nil
+}
+
+// ClearEntryHash clears the value of the "entry_hash" field.
+func (m *AuditLogMutation) ClearEntryHash() {
+	m.entry_hash = nil
+	m.clearedFields[auditlog.FieldEntryHash] = struct{}{}
+}
+
+// EntryHashCleared returns if the "entry_hash" field was cleared in this mutation.
+func (m *AuditLogMutation) EntryHashCleared() bool {
+	_, ok := m.clearedFields[auditlog.FieldEntryHash]
+	return ok
+}
+
+// ResetEntryHash resets all changes to the "entry_hash" field.
+func (m *AuditLogMutation) ResetEntryHash() {
+	m.entry_hash = nil
+	delete(m.clearedFields, auditlog.FieldEntryHash)
+}
+
+// SetSeq sets the "seq" field.
+func (m *AuditLogMutation) SetSeq(i int64) {
+	m.seq = &i
+	m.addseq = nil
+}
+
+// Seq returns the value of the "seq" field in the mutation.
+func (m *AuditLogMutation) Seq() (r int64, exists bool) {
+	v := m.seq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeq returns the old "seq" field's value of the AuditLog entity.
+// If the AuditLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditLogMutation) OldSeq(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeq is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeq requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeq: %w", err)
+	}
+	return oldValue.Seq, nil
+}
+
+// AddSeq adds i to the "seq" field.
+func (m *AuditLogMutation) AddSeq(i int64) {
+	if m.addseq != nil {
+		*m.addseq += i
+	} else {
+		m.addseq = &i
+	}
+}
+
+// AddedSeq returns the value that was added to the "seq" field in this mutation.
+func (m *AuditLogMutation) AddedSeq() (r int64, exists bool) {
+	v := m.addseq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSeq clears the value of the "seq" field.
+func (m *AuditLogMutation) ClearSeq() {
+	m.seq = nil
+	m.addseq = nil
+	m.clearedFields[auditlog.FieldSeq] = struct{}{}
+}
+
+// SeqCleared returns if the "seq" field was cleared in this mutation.
+func (m *AuditLogMutation) SeqCleared() bool {
+	_, ok := m.clearedFields[auditlog.FieldSeq]
+	return ok
+}
+
+// ResetSeq resets all changes to the "seq" field.
+func (m *AuditLogMutation) ResetSeq() {
+	m.seq = nil
+	m.addseq = nil
+	delete(m.clearedFields, auditlog.FieldSeq)
+}
+
+// SetChainHash sets the "chain_hash" field.
+func (m *AuditLogMutation) SetChainHash(s string) {
+	m.chain_hash = &s
+}
+
+// ChainHash returns the value of the "chain_hash" field in the mutation.
+func (m *AuditLogMutation) ChainHash() (r string, exists bool) {
+	v := m.chain_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChainHash returns the old "chain_hash" field's value of the AuditLog entity.
+// If the AuditLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditLogMutation) OldChainHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChainHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChainHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChainHash: %w", err)
+	}
+	return oldValue.ChainHash, nil
+}
+
+// ClearChainHash clears the value of the "chain_hash" field.
+func (m *AuditLogMutation) ClearChainHash() {
+	m.chain_hash = nil
+	m.clearedFields[auditlog.FieldChainHash] = struct{}{}
+}
+
+// ChainHashCleared returns if the "chain_hash" field was cleared in this mutation.
+func (m *AuditLogMutation) ChainHashCleared() bool {
+	_, ok := m.clearedFields[auditlog.FieldChainHash]
+	return ok
+}
+
+// ResetChainHash resets all changes to the "chain_hash" field.
+func (m *AuditLogMutation) ResetChainHash() {
+	m.chain_hash = nil
+	delete(m.clearedFields, auditlog.FieldChainHash)
+}
+
 // ClearRealm clears the "realm" edge to the Realm entity.
 func (m *AuditLogMutation) ClearRealm() {
 	m.clearedrealm = true
@@ -1674,7 +2793,7 @@ func (m *AuditLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AuditLogMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 16)
 	if m.realm != nil {
 		fields = append(fields, auditlog.FieldRealmID)
 	}
@@ -1714,6 +2833,15 @@ func (m *AuditLogMutation) Fields() []string {
 	if m.details != nil {
 		fields = append(fields, auditlog.FieldDetails)
 	}
+	if m.entry_hash != nil {
+		fields = append(fields, auditlog.FieldEntryHash)
+	}
+	if m.seq != nil {
+		fields = append(fields, auditlog.FieldSeq)
+	}
+	if m.chain_hash != nil {
+		fields = append(fields, auditlog.FieldChainHash)
+	}
 	return fields
 }
 
@@ -1748,6 +2876,12 @@ func (m *AuditLogMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case auditlog.FieldDetails:
 		return m.Details()
+	case auditlog.FieldEntryHash:
+		return m.EntryHash()
+	case auditlog.FieldSeq:
+		return m.Seq()
+	case auditlog.FieldChainHash:
+		return m.ChainHash()
 	}
 	return nil, false
 }
@@ -1783,6 +2917,12 @@ func (m *AuditLogMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldStatus(ctx)
 	case auditlog.FieldDetails:
 		return m.OldDetails(ctx)
+	case auditlog.FieldEntryHash:
+		return m.OldEntryHash(ctx)
+	case auditlog.FieldSeq:
+		return m.OldSeq(ctx)
+	case auditlog.FieldChainHash:
+		return m.OldChainHash(ctx)
 	}
 	return nil, fmt.Errorf("unknown AuditLog field %s", name)
 }
@@ -1883,6 +3023,27 @@ func (m *AuditLogMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDetails(v)
 		return nil
+	case auditlog.FieldEntryHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntryHash(v)
+		return nil
+	case auditlog.FieldSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeq(v)
+		return nil
+	case auditlog.FieldChainHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChainHash(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AuditLog field %s", name)
 }
@@ -1890,13 +3051,21 @@ func (m *AuditLogMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *AuditLogMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addseq != nil {
+		fields = append(fields, auditlog.FieldSeq)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *AuditLogMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case auditlog.FieldSeq:
+		return m.AddedSeq()
+	}
 	return nil, false
 }
 
@@ -1905,6 +3074,13 @@ func (m *AuditLogMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *AuditLogMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case auditlog.FieldSeq:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeq(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AuditLog numeric field %s", name)
 }
@@ -1933,6 +3109,15 @@ func (m *AuditLogMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(auditlog.FieldDetails) {
 		fields = append(fields, auditlog.FieldDetails)
+	}
+	if m.FieldCleared(auditlog.FieldEntryHash) {
+		fields = append(fields, auditlog.FieldEntryHash)
+	}
+	if m.FieldCleared(auditlog.FieldSeq) {
+		fields = append(fields, auditlog.FieldSeq)
+	}
+	if m.FieldCleared(auditlog.FieldChainHash) {
+		fields = append(fields, auditlog.FieldChainHash)
 	}
 	return fields
 }
@@ -1968,6 +3153,15 @@ func (m *AuditLogMutation) ClearField(name string) error {
 		return nil
 	case auditlog.FieldDetails:
 		m.ClearDetails()
+		return nil
+	case auditlog.FieldEntryHash:
+		m.ClearEntryHash()
+		return nil
+	case auditlog.FieldSeq:
+		m.ClearSeq()
+		return nil
+	case auditlog.FieldChainHash:
+		m.ClearChainHash()
 		return nil
 	}
 	return fmt.Errorf("unknown AuditLog nullable field %s", name)
@@ -2015,6 +3209,15 @@ func (m *AuditLogMutation) ResetField(name string) error {
 		return nil
 	case auditlog.FieldDetails:
 		m.ResetDetails()
+		return nil
+	case auditlog.FieldEntryHash:
+		m.ResetEntryHash()
+		return nil
+	case auditlog.FieldSeq:
+		m.ResetSeq()
+		return nil
+	case auditlog.FieldChainHash:
+		m.ResetChainHash()
 		return nil
 	}
 	return fmt.Errorf("unknown AuditLog field %s", name)
@@ -33319,6 +34522,8 @@ type RealmMutation struct {
 	webhooks                     map[string]struct{}
 	removedwebhooks              map[string]struct{}
 	clearedwebhooks              bool
+	audit_chain                  *string
+	clearedaudit_chain           bool
 	done                         bool
 	oldValue                     func(context.Context) (*Realm, error)
 	predicates                   []predicate.Realm
@@ -34771,6 +35976,45 @@ func (m *RealmMutation) ResetWebhooks() {
 	m.removedwebhooks = nil
 }
 
+// SetAuditChainID sets the "audit_chain" edge to the AuditChain entity by id.
+func (m *RealmMutation) SetAuditChainID(id string) {
+	m.audit_chain = &id
+}
+
+// ClearAuditChain clears the "audit_chain" edge to the AuditChain entity.
+func (m *RealmMutation) ClearAuditChain() {
+	m.clearedaudit_chain = true
+}
+
+// AuditChainCleared reports if the "audit_chain" edge to the AuditChain entity was cleared.
+func (m *RealmMutation) AuditChainCleared() bool {
+	return m.clearedaudit_chain
+}
+
+// AuditChainID returns the "audit_chain" edge ID in the mutation.
+func (m *RealmMutation) AuditChainID() (id string, exists bool) {
+	if m.audit_chain != nil {
+		return *m.audit_chain, true
+	}
+	return
+}
+
+// AuditChainIDs returns the "audit_chain" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AuditChainID instead. It exists only for internal usage by the builders.
+func (m *RealmMutation) AuditChainIDs() (ids []string) {
+	if id := m.audit_chain; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAuditChain resets all changes to the "audit_chain" edge.
+func (m *RealmMutation) ResetAuditChain() {
+	m.audit_chain = nil
+	m.clearedaudit_chain = false
+}
+
 // Where appends a list predicates to the RealmMutation builder.
 func (m *RealmMutation) Where(ps ...predicate.Realm) {
 	m.predicates = append(m.predicates, ps...)
@@ -35021,7 +36265,7 @@ func (m *RealmMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RealmMutation) AddedEdges() []string {
-	edges := make([]string, 0, 20)
+	edges := make([]string, 0, 21)
 	if m.users != nil {
 		edges = append(edges, realm.EdgeUsers)
 	}
@@ -35081,6 +36325,9 @@ func (m *RealmMutation) AddedEdges() []string {
 	}
 	if m.webhooks != nil {
 		edges = append(edges, realm.EdgeWebhooks)
+	}
+	if m.audit_chain != nil {
+		edges = append(edges, realm.EdgeAuditChain)
 	}
 	return edges
 }
@@ -35207,13 +36454,17 @@ func (m *RealmMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case realm.EdgeAuditChain:
+		if id := m.audit_chain; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RealmMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 20)
+	edges := make([]string, 0, 21)
 	if m.removedusers != nil {
 		edges = append(edges, realm.EdgeUsers)
 	}
@@ -35398,7 +36649,7 @@ func (m *RealmMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RealmMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 20)
+	edges := make([]string, 0, 21)
 	if m.clearedusers {
 		edges = append(edges, realm.EdgeUsers)
 	}
@@ -35459,6 +36710,9 @@ func (m *RealmMutation) ClearedEdges() []string {
 	if m.clearedwebhooks {
 		edges = append(edges, realm.EdgeWebhooks)
 	}
+	if m.clearedaudit_chain {
+		edges = append(edges, realm.EdgeAuditChain)
+	}
 	return edges
 }
 
@@ -35506,6 +36760,8 @@ func (m *RealmMutation) EdgeCleared(name string) bool {
 		return m.cleareddevice_authorizations
 	case realm.EdgeWebhooks:
 		return m.clearedwebhooks
+	case realm.EdgeAuditChain:
+		return m.clearedaudit_chain
 	}
 	return false
 }
@@ -35516,6 +36772,9 @@ func (m *RealmMutation) ClearEdge(name string) error {
 	switch name {
 	case realm.EdgeInstanceSettings:
 		m.ClearInstanceSettings()
+		return nil
+	case realm.EdgeAuditChain:
+		m.ClearAuditChain()
 		return nil
 	}
 	return fmt.Errorf("unknown Realm unique edge %s", name)
@@ -35584,6 +36843,9 @@ func (m *RealmMutation) ResetEdge(name string) error {
 		return nil
 	case realm.EdgeWebhooks:
 		m.ResetWebhooks()
+		return nil
+	case realm.EdgeAuditChain:
+		m.ResetAuditChain()
 		return nil
 	}
 	return fmt.Errorf("unknown Realm edge %s", name)

@@ -3,12 +3,15 @@ package entstore
 import (
 	"context"
 	"maps"
+	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
 
 	"sso.internal/sso/ent"
 	"sso.internal/sso/ent/auditlog"
 	entschema "sso.internal/sso/ent/schema"
+	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 	"sso.internal/sso/internal/metrics"
@@ -24,8 +27,26 @@ func NewAuditLogRepository(client *ent.Client) repository.AuditLogRepository {
 
 func (r *entAuditLogRepository) Create(ctx context.Context, p repository.CreateAuditLogParams) (*domain.AuditLog, error) {
 	p = p.Normalized()
+	details := p.Details
+	// The ID of the HTTP request (internal/logging), to find its log lines.
+	if id := middleware.GetReqID(ctx); id != "" {
+		details = make(map[string]interface{}, len(p.Details)+1) // a copy: the caller's map is left alone
+		maps.Copy(details, p.Details)
+		details["request_id"] = id
+	}
+	// The entry as it will read back (id and time set here, microseconds),
+	// for its entry_hash: computed in memory, the write is not slower.
+	entry := &domain.AuditLog{
+		ID: uuid.NewString(), RealmID: p.RealmID, UserID: p.UserID, ActorType: p.ActorType,
+		TargetUserID: p.TargetUserID, Action: p.Action, ResourceType: p.ResourceType, ResourceID: p.ResourceID,
+		Timestamp: time.Now().UTC().Truncate(time.Microsecond), IPAddress: p.IPAddress, UserAgent: p.UserAgent,
+		Level: p.Level, Status: p.Status, Details: details,
+	}
 	builder := r.client.AuditLog.
 		Create().
+		SetID(entry.ID).
+		SetTimestamp(entry.Timestamp).
+		SetEntryHash(audit.EntryHash(entry)).
 		SetRealmID(p.RealmID).
 		SetNillableUserID(nonEmpty(p.UserID)).
 		SetActorType(entschema.AuditLogActorType(p.ActorType)).
@@ -37,13 +58,6 @@ func (r *entAuditLogRepository) Create(ctx context.Context, p repository.CreateA
 		SetNillableUserAgent(nonEmpty(p.UserAgent)).
 		SetLevel(entschema.AuditLogLevel(p.Level)).
 		SetStatus(entschema.AuditLogStatus(p.Status))
-	details := p.Details
-	// The ID of the HTTP request (internal/logging), to find its log lines.
-	if id := middleware.GetReqID(ctx); id != "" {
-		details = make(map[string]interface{}, len(p.Details)+1) // a copy: the caller's map is left alone
-		maps.Copy(details, p.Details)
-		details["request_id"] = id
-	}
 	if details != nil {
 		builder = builder.SetDetails(details)
 	}
@@ -124,5 +138,15 @@ func toDomainAuditLog(e *ent.AuditLog) *domain.AuditLog {
 		Level:        domain.AuditLogLevel(e.Level),
 		Status:       domain.AuditLogStatus(e.Status),
 		Details:      e.Details,
+		EntryHash:    e.EntryHash,
+		Seq:          deref(e.Seq),
+		ChainHash:    e.ChainHash,
 	}
+}
+
+func deref(p *int64) int64 {
+	if p == nil {
+		return 0
+	}
+	return *p
 }

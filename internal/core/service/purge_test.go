@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -20,8 +21,10 @@ type purgeRepo struct {
 	before      map[string]time.Time // realm → the date its ended data was purged with
 	auditBefore map[string]time.Time // realm → the date its audit log was purged with
 	calls       int
-	failOn      string // "<realm>/sessions" fails
-	cancel      func() // called by the first call, when set
+	boundSeq    int64    // the last sealed entry older than the retention
+	audited     []string // "bound:<seq>" and "delete:<through>", in call order
+	failOn      string   // "<realm>/sessions" fails
+	cancel      func()   // called by the first call, when set
 	kinds       map[string][]string
 	lastPurge   map[string]time.Time // realm → its last complete audit log purge
 	lastFails   string               // realm whose last purge cannot be read
@@ -105,8 +108,18 @@ func (r *purgeRepo) DeleteExpiredDataExports(_ context.Context, before time.Time
 	r.stock["/exports"] -= n
 	return n, nil
 }
-func (r *purgeRepo) DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, limit int) (int, error) {
+func (r *purgeRepo) DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, through int64, limit int) (int, error) {
+	r.audited = append(r.audited, fmt.Sprintf("delete:%d", through))
 	return r.del("audit")(ctx, realmID, before, limit)
+}
+
+func (r *purgeRepo) AuditPurgeBound(context.Context, string, time.Time) (int64, string, error) {
+	return r.boundSeq, "h", nil
+}
+
+func (r *purgeRepo) SetAuditPurged(_ context.Context, _ string, seq int64, _, _ string) error {
+	r.audited = append(r.audited, fmt.Sprintf("bound:%d", seq))
+	return nil
 }
 
 // purgeSettings: realm → settings; "broken" fails; others are not found.
@@ -310,14 +323,25 @@ type cancelAfterFirstAuditBatch struct {
 	cancel func()
 }
 
-func (r cancelAfterFirstAuditBatch) DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, limit int) (int, error) {
-	n, err := r.purgeRepo.DeleteAuditLogs(ctx, realmID, before, limit)
+func (r cancelAfterFirstAuditBatch) DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, through int64, limit int) (int, error) {
+	n, err := r.purgeRepo.DeleteAuditLogs(ctx, realmID, before, through, limit)
 	r.cancel()
 	return n, err
 }
 
 // R-01 (lot B): the audit log of a realm is purged once a day, so that its
 // trace is one entry a day and not one an hour.
+// F-38: the chain's purge bound is recorded before any entry goes, and the
+// delete stops at it: else the retention would read as a deletion.
+func TestPurgeAuditLogs_RecordsTheBoundBeforeDeleting(t *testing.T) {
+	repo := &purgeRepo{stock: map[string]int{"r/audit": 1500}, before: map[string]time.Time{}, boundSeq: 42}
+	svc := service.NewPurgeService(service.PurgeDeps{Purge: repo})
+	n, err := svc.PurgeAuditLogs(context.Background(), "r", time.Now())
+	require.NoError(t, err)
+	require.Equal(t, 1500, n)
+	require.Equal(t, []string{"bound:42", "delete:42", "delete:42"}, repo.audited)
+}
+
 func TestPurgeAll_PurgesTheAuditLogOnceADay(t *testing.T) {
 	now := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
 	repo := &purgeRepo{

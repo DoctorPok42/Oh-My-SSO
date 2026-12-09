@@ -323,9 +323,22 @@ func (s *PurgeService) auditPurged(ctx context.Context, realmID string, deleted 
 }
 
 // PurgeAuditLogs deletes the entries of a realm's audit log written before
-// `before`, in batches like the rest.
+// `before`, in batches like the rest. The chain (audit F-38) first records
+// where it will start: the last sealed entry deleted, with its MAC, so the
+// verification tells the retention from a deletion.
 func (s *PurgeService) PurgeAuditLogs(ctx context.Context, realmID string, before time.Time) (int, error) {
-	return drain(ctx, func(limit int) (int, error) { return s.d.Purge.DeleteAuditLogs(ctx, realmID, before, limit) })
+	seq, hash, err := s.d.Purge.AuditPurgeBound(ctx, realmID, before)
+	if err != nil {
+		return 0, fmt.Errorf("audit purge bound: %w", err)
+	}
+	if seq > 0 {
+		if err := s.d.Purge.SetAuditPurged(ctx, realmID, seq, hash, audit.BoundMAC(audit.BoundPurged, realmID, seq, hash)); err != nil {
+			return 0, fmt.Errorf("audit purge bound: %w", err)
+		}
+	}
+	return drain(ctx, func(limit int) (int, error) {
+		return s.d.Purge.DeleteAuditLogs(ctx, realmID, before, seq, limit)
+	})
 }
 
 // PurgeRealm deletes the data of a realm that ended before `before`. It

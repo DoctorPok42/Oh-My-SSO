@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -112,6 +113,7 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			apiresource.Table:            apiresource.ValidColumn,
+			auditchain.Table:             auditchain.ValidColumn,
 			auditlog.Table:               auditlog.ValidColumn,
 			bulkjob.Table:                bulkjob.ValidColumn,
 			clientapp.Table:              clientapp.ValidColumn,

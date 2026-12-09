@@ -209,10 +209,11 @@ func TestPurgeRepository_Integration(t *testing.T) {
 		olds := []string{mk(f.realm.ID, old), mk(f.realm.ID, old), mk(f.realm.ID, old)}
 		kept := []string{mk(f.realm.ID, recent), mk(other.realm.ID, old)}
 
-		n, err := purge.DeleteAuditLogs(f.ctx, f.realm.ID, before, 2)
+		// Not sealed: deleted whatever the bound.
+		n, err := purge.DeleteAuditLogs(f.ctx, f.realm.ID, before, 0, 2)
 		require.NoError(t, err)
 		require.Equal(t, 2, n, "at most limit rows per call")
-		n, err = purge.DeleteAuditLogs(f.ctx, f.realm.ID, before, 2)
+		n, err = purge.DeleteAuditLogs(f.ctx, f.realm.ID, before, 0, 2)
 		require.NoError(t, err)
 		require.Equal(t, 1, n)
 

@@ -9,6 +9,9 @@ import (
 // ApiResource is the predicate function for apiresource builders.
 type ApiResource func(*sql.Selector)
 
+// AuditChain is the predicate function for auditchain builders.
+type AuditChain func(*sql.Selector)
+
 // AuditLog is the predicate function for auditlog builders.
 type AuditLog func(*sql.Selector)
 

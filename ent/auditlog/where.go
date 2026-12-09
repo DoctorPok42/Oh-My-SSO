@@ -129,6 +129,21 @@ func Status(v schema.AuditLogStatus) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldEQ(FieldStatus, vc))
 }
 
+// EntryHash applies equality check predicate on the "entry_hash" field. It's identical to EntryHashEQ.
+func EntryHash(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldEntryHash, v))
+}
+
+// Seq applies equality check predicate on the "seq" field. It's identical to SeqEQ.
+func Seq(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldSeq, v))
+}
+
+// ChainHash applies equality check predicate on the "chain_hash" field. It's identical to ChainHashEQ.
+func ChainHash(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldChainHash, v))
+}
+
 // RealmIDEQ applies the EQ predicate on the "realm_id" field.
 func RealmIDEQ(v string) predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldEQ(FieldRealmID, v))
@@ -1009,6 +1024,206 @@ func DetailsIsNil() predicate.AuditLog {
 // DetailsNotNil applies the NotNil predicate on the "details" field.
 func DetailsNotNil() predicate.AuditLog {
 	return predicate.AuditLog(sql.FieldNotNull(FieldDetails))
+}
+
+// EntryHashEQ applies the EQ predicate on the "entry_hash" field.
+func EntryHashEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldEntryHash, v))
+}
+
+// EntryHashNEQ applies the NEQ predicate on the "entry_hash" field.
+func EntryHashNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldEntryHash, v))
+}
+
+// EntryHashIn applies the In predicate on the "entry_hash" field.
+func EntryHashIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldEntryHash, vs...))
+}
+
+// EntryHashNotIn applies the NotIn predicate on the "entry_hash" field.
+func EntryHashNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldEntryHash, vs...))
+}
+
+// EntryHashGT applies the GT predicate on the "entry_hash" field.
+func EntryHashGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldEntryHash, v))
+}
+
+// EntryHashGTE applies the GTE predicate on the "entry_hash" field.
+func EntryHashGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldEntryHash, v))
+}
+
+// EntryHashLT applies the LT predicate on the "entry_hash" field.
+func EntryHashLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldEntryHash, v))
+}
+
+// EntryHashLTE applies the LTE predicate on the "entry_hash" field.
+func EntryHashLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldEntryHash, v))
+}
+
+// EntryHashContains applies the Contains predicate on the "entry_hash" field.
+func EntryHashContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldEntryHash, v))
+}
+
+// EntryHashHasPrefix applies the HasPrefix predicate on the "entry_hash" field.
+func EntryHashHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldEntryHash, v))
+}
+
+// EntryHashHasSuffix applies the HasSuffix predicate on the "entry_hash" field.
+func EntryHashHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldEntryHash, v))
+}
+
+// EntryHashIsNil applies the IsNil predicate on the "entry_hash" field.
+func EntryHashIsNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIsNull(FieldEntryHash))
+}
+
+// EntryHashNotNil applies the NotNil predicate on the "entry_hash" field.
+func EntryHashNotNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotNull(FieldEntryHash))
+}
+
+// EntryHashEqualFold applies the EqualFold predicate on the "entry_hash" field.
+func EntryHashEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldEntryHash, v))
+}
+
+// EntryHashContainsFold applies the ContainsFold predicate on the "entry_hash" field.
+func EntryHashContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldEntryHash, v))
+}
+
+// SeqEQ applies the EQ predicate on the "seq" field.
+func SeqEQ(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldSeq, v))
+}
+
+// SeqNEQ applies the NEQ predicate on the "seq" field.
+func SeqNEQ(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldSeq, v))
+}
+
+// SeqIn applies the In predicate on the "seq" field.
+func SeqIn(vs ...int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldSeq, vs...))
+}
+
+// SeqNotIn applies the NotIn predicate on the "seq" field.
+func SeqNotIn(vs ...int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldSeq, vs...))
+}
+
+// SeqGT applies the GT predicate on the "seq" field.
+func SeqGT(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldSeq, v))
+}
+
+// SeqGTE applies the GTE predicate on the "seq" field.
+func SeqGTE(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldSeq, v))
+}
+
+// SeqLT applies the LT predicate on the "seq" field.
+func SeqLT(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldSeq, v))
+}
+
+// SeqLTE applies the LTE predicate on the "seq" field.
+func SeqLTE(v int64) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldSeq, v))
+}
+
+// SeqIsNil applies the IsNil predicate on the "seq" field.
+func SeqIsNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIsNull(FieldSeq))
+}
+
+// SeqNotNil applies the NotNil predicate on the "seq" field.
+func SeqNotNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotNull(FieldSeq))
+}
+
+// ChainHashEQ applies the EQ predicate on the "chain_hash" field.
+func ChainHashEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEQ(FieldChainHash, v))
+}
+
+// ChainHashNEQ applies the NEQ predicate on the "chain_hash" field.
+func ChainHashNEQ(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNEQ(FieldChainHash, v))
+}
+
+// ChainHashIn applies the In predicate on the "chain_hash" field.
+func ChainHashIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIn(FieldChainHash, vs...))
+}
+
+// ChainHashNotIn applies the NotIn predicate on the "chain_hash" field.
+func ChainHashNotIn(vs ...string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotIn(FieldChainHash, vs...))
+}
+
+// ChainHashGT applies the GT predicate on the "chain_hash" field.
+func ChainHashGT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGT(FieldChainHash, v))
+}
+
+// ChainHashGTE applies the GTE predicate on the "chain_hash" field.
+func ChainHashGTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldGTE(FieldChainHash, v))
+}
+
+// ChainHashLT applies the LT predicate on the "chain_hash" field.
+func ChainHashLT(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLT(FieldChainHash, v))
+}
+
+// ChainHashLTE applies the LTE predicate on the "chain_hash" field.
+func ChainHashLTE(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldLTE(FieldChainHash, v))
+}
+
+// ChainHashContains applies the Contains predicate on the "chain_hash" field.
+func ChainHashContains(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContains(FieldChainHash, v))
+}
+
+// ChainHashHasPrefix applies the HasPrefix predicate on the "chain_hash" field.
+func ChainHashHasPrefix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasPrefix(FieldChainHash, v))
+}
+
+// ChainHashHasSuffix applies the HasSuffix predicate on the "chain_hash" field.
+func ChainHashHasSuffix(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldHasSuffix(FieldChainHash, v))
+}
+
+// ChainHashIsNil applies the IsNil predicate on the "chain_hash" field.
+func ChainHashIsNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldIsNull(FieldChainHash))
+}
+
+// ChainHashNotNil applies the NotNil predicate on the "chain_hash" field.
+func ChainHashNotNil() predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldNotNull(FieldChainHash))
+}
+
+// ChainHashEqualFold applies the EqualFold predicate on the "chain_hash" field.
+func ChainHashEqualFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldEqualFold(FieldChainHash, v))
+}
+
+// ChainHashContainsFold applies the ContainsFold predicate on the "chain_hash" field.
+func ChainHashContainsFold(v string) predicate.AuditLog {
+	return predicate.AuditLog(sql.FieldContainsFold(FieldChainHash, v))
 }
 
 // HasRealm applies the HasEdge predicate on the "realm" edge.

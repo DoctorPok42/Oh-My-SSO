@@ -951,6 +951,29 @@ func HasWebhooksWith(preds ...predicate.Webhook) predicate.Realm {
 	})
 }
 
+// HasAuditChain applies the HasEdge predicate on the "audit_chain" edge.
+func HasAuditChain() predicate.Realm {
+	return predicate.Realm(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, AuditChainTable, AuditChainColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAuditChainWith applies the HasEdge predicate on the "audit_chain" edge with a given conditions (other predicates).
+func HasAuditChainWith(preds ...predicate.AuditChain) predicate.Realm {
+	return predicate.Realm(func(s *sql.Selector) {
+		step := newAuditChainStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Realm) predicate.Realm {
 	return predicate.Realm(sql.AndPredicates(predicates...))

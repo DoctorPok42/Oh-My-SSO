@@ -41,6 +41,12 @@ const (
 	FieldStatus = "status"
 	// FieldDetails holds the string denoting the details field in the database.
 	FieldDetails = "details"
+	// FieldEntryHash holds the string denoting the entry_hash field in the database.
+	FieldEntryHash = "entry_hash"
+	// FieldSeq holds the string denoting the seq field in the database.
+	FieldSeq = "seq"
+	// FieldChainHash holds the string denoting the chain_hash field in the database.
+	FieldChainHash = "chain_hash"
 	// EdgeRealm holds the string denoting the realm edge name in mutations.
 	EdgeRealm = "realm"
 	// EdgeWebhookDeliveries holds the string denoting the webhook_deliveries edge name in mutations.
@@ -79,6 +85,9 @@ var Columns = []string{
 	FieldLevel,
 	FieldStatus,
 	FieldDetails,
+	FieldEntryHash,
+	FieldSeq,
+	FieldChainHash,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -176,6 +185,21 @@ func ByLevel(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByEntryHash orders the results by the entry_hash field.
+func ByEntryHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEntryHash, opts...).ToFunc()
+}
+
+// BySeq orders the results by the seq field.
+func BySeq(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSeq, opts...).ToFunc()
+}
+
+// ByChainHash orders the results by the chain_hash field.
+func ByChainHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChainHash, opts...).ToFunc()
 }
 
 // ByRealmField orders the results by realm field.

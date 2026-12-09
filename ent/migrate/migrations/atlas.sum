@@ -1,4 +1,4 @@
-h1:OiAPjAZC1FOLKQ6UxSj2bsYlZmwSt8obk/O5u4kSrTM=
+h1:NhtJzYUZdojcOpyCUzsaGYkAXKMNNKIsgS/2AD5PNSY=
 20260911235655_unnamed_migration.sql h1:T9jMdh02PzNWOEBxR23qkTvS3ASuXIdCln0XXX+ZPrI=
 20260924144340_sessions.sql h1:BaRgGUAxm3O7Z1hNUDew1IQ4fl0JLAzo0miODlR7tAw=
 20261005191224_pairwise_subject_and_amr.sql h1:qt5P4RmPSXWuYPWctJV5/qMKs1D+nXuIf577rG8Iucc=
@@ -53,3 +53,4 @@ h1:OiAPjAZC1FOLKQ6UxSj2bsYlZmwSt8obk/O5u4kSrTM=
 20261206120000_device_authorization.sql h1:Fpb08BmvLPZqwHpLIT/nyjYi9cIDtclzLKYkmoQsVCs=
 20261208120000_admin_alerts.sql h1:lSNpNlgYr+1/sTIS9yeoqLul7m906KWdRmI75N1n3PI=
 20261208130000_webhooks.sql h1:I9gW0yMBee/MKNWqT8tEFrjl9CPnr6wEtD1C3BLtjSw=
+20261208140000_audit_chain.sql h1:xKJ618umLprXMUKE4ftpW9NJMNdeYnR1l5aa7tpsC6Y=

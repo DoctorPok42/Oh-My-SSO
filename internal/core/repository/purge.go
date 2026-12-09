@@ -48,8 +48,16 @@ type PurgeRepository interface {
 	// requests (every realm) that expired before `before`.
 	DeleteExpiredDeviceAuthorizations(ctx context.Context, before time.Time, limit int) (int, error)
 	// DeleteAuditLogs removes the entries of the realm's audit log written
-	// before `before` (its own retention, audit_log_retention_days).
-	DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, limit int) (int, error)
+	// before `before` (its own retention, audit_log_retention_days) that are
+	// not sealed or sealed up to throughSeq: one sealed after the bound was
+	// taken waits for the next purge, so the chain never loses its middle.
+	DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, throughSeq int64, limit int) (int, error)
+	// AuditPurgeBound is the last sealed entry of the realm written before
+	// `before` (largest seq) and its chain_hash; 0 and "" when none.
+	AuditPurgeBound(ctx context.Context, realmID string, before time.Time) (seq int64, hash string, err error)
+	// SetAuditPurged records the realm's purge bound (audit_chains), only
+	// forward, before the entries go.
+	SetAuditPurged(ctx context.Context, realmID string, seq int64, hash, mac string) error
 	// LastSuccessfulAuditEntry is when the realm's audit log last recorded
 	// action with the status success; zero when it never did. The audit log
 	// is purged once a day: its last audit_log.purged entry tells when.

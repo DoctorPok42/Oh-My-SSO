@@ -193,7 +193,7 @@ Ouvre des usages sans renforcer l'existant : dernier de la 3.2. Token Exchange s
 Rien ne prévient un administrateur de ce qui va casser, et le journal d'audit est modifiable par quiconque accède à la base. Les trois items partagent la diffusion des événements vers l'extérieur.
 - [ ] [Feature] Alertes aux administrateurs, par e-mail puis par webhook : certificat d'un fournisseur SAML qui expire, rotation de clé en échec ou en retard, envois SMTP en échec répété, compte administrateur verrouillé, purge en erreur, KMS injoignable. (audit F-34, P2, M)
 - [ ] [Feature] Webhooks signés (HMAC) sur les événements d'audit (utilisateur créé, connexion échouée, compte verrouillé…), avec retries et journal des livraisons dans la console admin. La boîte d'envoi des e-mails (lot E) donne le modèle de reprise. (~M)
-- [ ] [Feature] Intégrité du journal d'audit et envoi vers un SIEM : chaînage des entrées par empreinte pour détecter une suppression ou une modification, et envoi en continu vers un collecteur externe (syslog ou OTLP). (audit F-38, P2, M)
+- [x] [Feature] Intégrité du journal d'audit et envoi vers un SIEM : chaînage des entrées par empreinte pour détecter une suppression ou une modification, et envoi en continu vers un collecteur externe (syslog ou OTLP). (audit F-38, P2, M)
 - [ ] [Tag] Tag possible : `v1.2.0-rc.1` (pré-version). Déplacer `Unreleased` sous `## [1.2.0-rc.1]` dans `CHANGELOG.md`, puis `git tag v1.2.0-rc.1 <sha de main>`.
 
 ## Lot 15 — Actions requises à la connexion
