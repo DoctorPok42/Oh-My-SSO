@@ -116,7 +116,7 @@ func eraseAuditTraces(ctx context.Context, tx *ent.Tx, u *domain.User, e *eraser
 	// (a failed sign-in, a lockout). An administrator's address stays on
 	// what the administrator did.
 	err := eachAuditRow(ctx, tx, func(a *ent.AuditLog) error {
-		return rewriteAuditEntry(ctx, tx, a, func(e *domain.AuditLog) { e.IPAddress, e.UserAgent = "", "" })
+		return rewriteAuditEntry(ctx, tx, a, func(e *domain.AuditLog) bool { e.IPAddress, e.UserAgent = "", ""; return true })
 	}, auditlog.Or(
 		auditlog.UserID(u.ID),
 		auditlog.And(auditlog.TargetUserID(u.ID), auditlog.ActorTypeIn(
@@ -130,11 +130,13 @@ func eraseAuditTraces(ctx context.Context, tx *ent.Tx, u *domain.User, e *eraser
 		// Only what targets the account: an entry it wrote about nobody (an
 		// import) holds other people's names, which stay. Its own names are
 		// still found there by value (isName).
-		d, changed := e.scrub(a.Details, a.TargetUserID == u.ID, "")
-		if !changed {
-			return nil
-		}
-		return rewriteAuditEntry(ctx, tx, a, func(e *domain.AuditLog) { e.Details = d.(map[string]interface{}) })
+		return rewriteAuditEntry(ctx, tx, a, func(row *domain.AuditLog) bool {
+			d, changed := e.scrub(row.Details, row.TargetUserID == u.ID, "")
+			if changed {
+				row.Details = d.(map[string]interface{})
+			}
+			return changed
+		})
 	}, auditlog.DetailsNotNil(), auditlog.Or(
 		// About it, with a name or an address it no longer has, or
 		// asked for and never got: nothing current names it there.
@@ -184,10 +186,15 @@ func eachAuditRow(ctx context.Context, tx *ent.Tx, fn func(*ent.AuditLog) error,
 // rewriteAuditEntry writes an entry after change (the address, the user
 // agent, details), with its entry_hash made again when it was valid: the
 // chain stays whole, and an entry already tampered with stays so (F-38).
-func rewriteAuditEntry(ctx context.Context, tx *ent.Tx, a *ent.AuditLog, change func(*domain.AuditLog)) error {
+// change reports whether it changed anything (else nothing is written). The
+// hash is checked first: change may edit the details map in place.
+func rewriteAuditEntry(ctx context.Context, tx *ent.Tx, a *ent.AuditLog, change func(*domain.AuditLog) bool) error {
 	was := toDomainAuditLog(a)
+	valid, _ := audit.CheckEntryHash(was)
 	now := *was
-	change(&now)
+	if !change(&now) {
+		return nil
+	}
 	u := tx.AuditLog.UpdateOneID(a.ID)
 	if now.IPAddress == "" {
 		u.ClearIPAddress()
@@ -198,7 +205,7 @@ func rewriteAuditEntry(ctx context.Context, tx *ent.Tx, a *ent.AuditLog, change 
 	if now.Details != nil {
 		u.SetDetails(now.Details)
 	}
-	if ok, _ := audit.CheckEntryHash(was); ok {
+	if valid {
 		u.SetEntryHash(audit.ResignEntry(&now, was.EntryHash))
 	}
 	return u.Exec(ctx)
