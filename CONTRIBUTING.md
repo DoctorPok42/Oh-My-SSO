@@ -5,7 +5,7 @@ Thanks for helping. Report a security flaw privately: see [SECURITY.md](SECURITY
 ## Before you start
 
 - Open an issue for anything bigger than a fix, so the design is agreed before the code is written. The roadmap
-  is `todo.md`; the architecture and conventions are in [AGENTS.md](AGENTS.md) (§4 architecture, §7 conventions).
+  is [docs/ROADMAP.md](docs/ROADMAP.md); the architecture and conventions are in [AGENTS.md](AGENTS.md) (§4 architecture, §7 conventions).
 - One pull request per feature or fix. Code, comments and docs are in English.
 
 ## Set up
