@@ -62,7 +62,8 @@ func OpenDatabase() *sql.DB {
 
 // entClientOn is the ent client on db, and the transactions its
 // repositories join (service.*Deps.Tx).
-func entClientOn(db *sql.DB) (*ent.Client, repository.Transactor) {
+func entClientOn(db *sql.DB) (*ent.Client, *entstore.Driver) {
+	ConfigureAuditChain() // the entries written through it carry its keys
 	drv := entstore.NewDriver(db)
 	return ent.NewClient(ent.Driver(drv)), drv
 }

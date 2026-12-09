@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -447,6 +448,25 @@ func (_c *RealmCreate) AddWebhooks(v ...*Webhook) *RealmCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddWebhookIDs(ids...)
+}
+
+// SetAuditChainID sets the "audit_chain" edge to the AuditChain entity by ID.
+func (_c *RealmCreate) SetAuditChainID(id string) *RealmCreate {
+	_c.mutation.SetAuditChainID(id)
+	return _c
+}
+
+// SetNillableAuditChainID sets the "audit_chain" edge to the AuditChain entity by ID if the given value is not nil.
+func (_c *RealmCreate) SetNillableAuditChainID(id *string) *RealmCreate {
+	if id != nil {
+		_c = _c.SetAuditChainID(*id)
+	}
+	return _c
+}
+
+// SetAuditChain sets the "audit_chain" edge to the AuditChain entity.
+func (_c *RealmCreate) SetAuditChain(v *AuditChain) *RealmCreate {
+	return _c.SetAuditChainID(v.ID)
 }
 
 // Mutation returns the RealmMutation object of the builder.
@@ -909,6 +929,22 @@ func (_c *RealmCreate) createSpec() (*Realm, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(webhook.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AuditChainIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   realm.AuditChainTable,
+			Columns: []string{realm.AuditChainColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(auditchain.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

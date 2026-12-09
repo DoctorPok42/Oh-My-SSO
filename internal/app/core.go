@@ -50,6 +50,9 @@ type Core struct {
 	Envelope *service.EnvelopeService
 	// Alerts tells the administrators what is about to break (F-34).
 	Alerts *service.AlertService
+	// AuditIntegrity seals the audit log, sends it to the SIEM and checks
+	// it (F-38); StartTimeoutEnforcer runs it.
+	AuditIntegrity *service.AuditIntegrityService
 
 	Users       repository.UserRepository
 	Clients     repository.ClientRepository
@@ -114,7 +117,9 @@ func BuildCore() *Core {
 	c := &Core{}
 	c.DB = OpenDatabase()
 	checkSchemaOrExit(c.DB)
-	c.Ent, c.Tx = entClientOn(c.DB)
+	var drv *entstore.Driver
+	c.Ent, drv = entClientOn(c.DB)
+	c.Tx = drv
 	c.KeyManager, c.KMSBackend = KeyManager()
 	c.PublicURL = PublicURL()
 
@@ -150,9 +155,10 @@ func BuildCore() *Core {
 	sender := EmailSender(Templates())
 	// Before the services that raise alerts. Each alert is sent once across
 	// the instances (Valkey; this server's memory while it is down).
+	claims := fallback.NewFlowStore(valkeycache.NewOIDCStore(c.Valkey), nil)
 	c.Alerts = service.NewAlertService(service.AlertDeps{
 		Realms: c.Realms, Settings: c.Settings, Secrets: envelope,
-		Claims: fallback.NewFlowStore(valkeycache.NewOIDCStore(c.Valkey), nil),
+		Claims: claims,
 		Delivery: &notify.AlertSender{
 			Mail: sender, I18n: Languages(),
 			// The webhook URL is set by an administrator: the same rule as the
@@ -173,6 +179,13 @@ func BuildCore() *Core {
 		AllowHTTP: WebhookPrivateNetworks(),
 	})
 	c.Audit = service.BatchedAuditLog(service.WebhookAuditLog(auditLog, c.Webhooks))
+
+	// The integrity of the audit log (F-38): StartTimeoutEnforcer seals the
+	// new entries, sends them to the SIEM and checks the chains daily.
+	c.AuditIntegrity = service.NewAuditIntegrityService(service.AuditIntegrityDeps{
+		Chains: entstore.NewAuditChainRepository(client, drv), Realms: c.Realms, ListRealms: c.Admin.ListRealms,
+		Alerts: c.Alerts, Claims: claims, Sink: AuditSink(),
+	})
 
 	c.Notifier = service.NopNotifier{}
 	if sender != nil {
@@ -442,6 +455,12 @@ func (c *Core) StartTimeoutEnforcer() {
 		// The key manager, and the certificates of the SAML applications.
 		c.Alerts.RunWatcher(ctx, service.AlertWatchInterval)
 	}()
+	integrityDone := make(chan struct{})
+	go func() {
+		defer close(integrityDone)
+		// The audit log: sealed, sent to the SIEM, checked (one server at a time).
+		c.AuditIntegrity.Run(ctx)
+	}()
 	c.stopEnforcer = func() {
 		cancel()
 		<-done // a sign-out in progress finishes before the database closes
@@ -449,6 +468,7 @@ func (c *Core) StartTimeoutEnforcer() {
 		<-metadataDone
 		<-purgeDone // cancelled mid-pass: the next start goes on from there
 		<-alertsDone
+		<-integrityDone // a batch cut short is rolled back, sealed at the next start
 	}
 }
 

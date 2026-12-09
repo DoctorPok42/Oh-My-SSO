@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -63,6 +64,7 @@ type RealmQuery struct {
 	withBulkJobs             *BulkJobQuery
 	withDeviceAuthorizations *DeviceAuthorizationQuery
 	withWebhooks             *WebhookQuery
+	withAuditChain           *AuditChainQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -539,6 +541,28 @@ func (_q *RealmQuery) QueryWebhooks() *WebhookQuery {
 	return query
 }
 
+// QueryAuditChain chains the current query on the "audit_chain" edge.
+func (_q *RealmQuery) QueryAuditChain() *AuditChainQuery {
+	query := (&AuditChainClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(realm.Table, realm.FieldID, selector),
+			sqlgraph.To(auditchain.Table, auditchain.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, realm.AuditChainTable, realm.AuditChainColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Realm entity from the query.
 // Returns a *NotFoundError when no Realm was found.
 func (_q *RealmQuery) First(ctx context.Context) (*Realm, error) {
@@ -751,6 +775,7 @@ func (_q *RealmQuery) Clone() *RealmQuery {
 		withBulkJobs:             _q.withBulkJobs.Clone(),
 		withDeviceAuthorizations: _q.withDeviceAuthorizations.Clone(),
 		withWebhooks:             _q.withWebhooks.Clone(),
+		withAuditChain:           _q.withAuditChain.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -977,6 +1002,17 @@ func (_q *RealmQuery) WithWebhooks(opts ...func(*WebhookQuery)) *RealmQuery {
 	return _q
 }
 
+// WithAuditChain tells the query-builder to eager-load the nodes that are connected to
+// the "audit_chain" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RealmQuery) WithAuditChain(opts ...func(*AuditChainQuery)) *RealmQuery {
+	query := (&AuditChainClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAuditChain = query
+	return _q
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -1055,7 +1091,7 @@ func (_q *RealmQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Realm,
 	var (
 		nodes       = []*Realm{}
 		_spec       = _q.querySpec()
-		loadedTypes = [20]bool{
+		loadedTypes = [21]bool{
 			_q.withUsers != nil,
 			_q.withRoles != nil,
 			_q.withGroups != nil,
@@ -1076,6 +1112,7 @@ func (_q *RealmQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Realm,
 			_q.withBulkJobs != nil,
 			_q.withDeviceAuthorizations != nil,
 			_q.withWebhooks != nil,
+			_q.withAuditChain != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -1234,6 +1271,12 @@ func (_q *RealmQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Realm,
 		if err := _q.loadWebhooks(ctx, query, nodes,
 			func(n *Realm) { n.Edges.Webhooks = []*Webhook{} },
 			func(n *Realm, e *Webhook) { n.Edges.Webhooks = append(n.Edges.Webhooks, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAuditChain; query != nil {
+		if err := _q.loadAuditChain(ctx, query, nodes, nil,
+			func(n *Realm, e *AuditChain) { n.Edges.AuditChain = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1822,6 +1865,33 @@ func (_q *RealmQuery) loadWebhooks(ctx context.Context, query *WebhookQuery, nod
 	}
 	query.Where(predicate.Webhook(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(realm.WebhooksColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.RealmID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "realm_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *RealmQuery) loadAuditChain(ctx context.Context, query *AuditChainQuery, nodes []*Realm, init func(*Realm), assign func(*Realm, *AuditChain)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[string]*Realm)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(auditchain.FieldRealmID)
+	}
+	query.Where(predicate.AuditChain(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(realm.AuditChainColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

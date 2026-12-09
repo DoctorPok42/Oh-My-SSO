@@ -40,6 +40,32 @@ var (
 			},
 		},
 	}
+	// AuditChainsColumns holds the columns for the "audit_chains" table.
+	AuditChainsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true},
+		{Name: "head_seq", Type: field.TypeInt64, Default: 0},
+		{Name: "head_hash", Type: field.TypeString, Nullable: true},
+		{Name: "head_mac", Type: field.TypeString, Nullable: true},
+		{Name: "purged_seq", Type: field.TypeInt64, Default: 0},
+		{Name: "purged_hash", Type: field.TypeString, Nullable: true},
+		{Name: "purged_mac", Type: field.TypeString, Nullable: true},
+		{Name: "shipped_seq", Type: field.TypeInt64, Default: 0},
+		{Name: "realm_id", Type: field.TypeString, Unique: true},
+	}
+	// AuditChainsTable holds the schema information for the "audit_chains" table.
+	AuditChainsTable = &schema.Table{
+		Name:       "audit_chains",
+		Columns:    AuditChainsColumns,
+		PrimaryKey: []*schema.Column{AuditChainsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "audit_chains_realms_audit_chain",
+				Columns:    []*schema.Column{AuditChainsColumns[8]},
+				RefColumns: []*schema.Column{RealmsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// AuditLogsColumns holds the columns for the "audit_logs" table.
 	AuditLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true},
@@ -55,6 +81,9 @@ var (
 		{Name: "level", Type: field.TypeString, Default: "info"},
 		{Name: "status", Type: field.TypeString, Default: "success"},
 		{Name: "details", Type: field.TypeJSON, Nullable: true},
+		{Name: "entry_hash", Type: field.TypeString, Nullable: true},
+		{Name: "seq", Type: field.TypeInt64, Nullable: true},
+		{Name: "chain_hash", Type: field.TypeString, Nullable: true},
 		{Name: "realm_id", Type: field.TypeString},
 	}
 	// AuditLogsTable holds the schema information for the "audit_logs" table.
@@ -65,7 +94,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "audit_logs_realms_audit_logs",
-				Columns:    []*schema.Column{AuditLogsColumns[13]},
+				Columns:    []*schema.Column{AuditLogsColumns[16]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -84,7 +113,7 @@ var (
 			{
 				Name:    "auditlog_realm_id_timestamp",
 				Unique:  false,
-				Columns: []*schema.Column{AuditLogsColumns[13], AuditLogsColumns[7]},
+				Columns: []*schema.Column{AuditLogsColumns[16], AuditLogsColumns[7]},
 			},
 			{
 				Name:    "auditlog_target_user_id_timestamp",
@@ -94,7 +123,31 @@ var (
 			{
 				Name:    "auditlog_realm_id_action_timestamp",
 				Unique:  false,
-				Columns: []*schema.Column{AuditLogsColumns[13], AuditLogsColumns[4], AuditLogsColumns[7]},
+				Columns: []*schema.Column{AuditLogsColumns[16], AuditLogsColumns[4], AuditLogsColumns[7]},
+			},
+			{
+				Name:    "auditlog_seq",
+				Unique:  true,
+				Columns: []*schema.Column{AuditLogsColumns[14]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "seq IS NOT NULL",
+				},
+			},
+			{
+				Name:    "auditlog_realm_id_seq",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[16], AuditLogsColumns[14]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "seq IS NOT NULL",
+				},
+			},
+			{
+				Name:    "auditlog_timestamp",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "seq IS NULL",
+				},
 			},
 		},
 	}
@@ -1786,6 +1839,7 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		APIResourcesTable,
+		AuditChainsTable,
 		AuditLogsTable,
 		BulkJobsTable,
 		ClientAppsTable,
@@ -1835,6 +1889,7 @@ var (
 
 func init() {
 	APIResourcesTable.ForeignKeys[0].RefTable = RealmsTable
+	AuditChainsTable.ForeignKeys[0].RefTable = RealmsTable
 	AuditLogsTable.ForeignKeys[0].RefTable = RealmsTable
 	BulkJobsTable.ForeignKeys[0].RefTable = RealmsTable
 	ClientAppsTable.ForeignKeys[0].RefTable = RealmsTable

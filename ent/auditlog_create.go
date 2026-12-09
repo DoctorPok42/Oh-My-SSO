@@ -181,6 +181,48 @@ func (_c *AuditLogCreate) SetDetails(v map[string]interface{}) *AuditLogCreate {
 	return _c
 }
 
+// SetEntryHash sets the "entry_hash" field.
+func (_c *AuditLogCreate) SetEntryHash(v string) *AuditLogCreate {
+	_c.mutation.SetEntryHash(v)
+	return _c
+}
+
+// SetNillableEntryHash sets the "entry_hash" field if the given value is not nil.
+func (_c *AuditLogCreate) SetNillableEntryHash(v *string) *AuditLogCreate {
+	if v != nil {
+		_c.SetEntryHash(*v)
+	}
+	return _c
+}
+
+// SetSeq sets the "seq" field.
+func (_c *AuditLogCreate) SetSeq(v int64) *AuditLogCreate {
+	_c.mutation.SetSeq(v)
+	return _c
+}
+
+// SetNillableSeq sets the "seq" field if the given value is not nil.
+func (_c *AuditLogCreate) SetNillableSeq(v *int64) *AuditLogCreate {
+	if v != nil {
+		_c.SetSeq(*v)
+	}
+	return _c
+}
+
+// SetChainHash sets the "chain_hash" field.
+func (_c *AuditLogCreate) SetChainHash(v string) *AuditLogCreate {
+	_c.mutation.SetChainHash(v)
+	return _c
+}
+
+// SetNillableChainHash sets the "chain_hash" field if the given value is not nil.
+func (_c *AuditLogCreate) SetNillableChainHash(v *string) *AuditLogCreate {
+	if v != nil {
+		_c.SetChainHash(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AuditLogCreate) SetID(v string) *AuditLogCreate {
 	_c.mutation.SetID(v)
@@ -392,6 +434,18 @@ func (_c *AuditLogCreate) createSpec() (*AuditLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Details(); ok {
 		_spec.SetField(auditlog.FieldDetails, field.TypeJSON, value)
 		_node.Details = value
+	}
+	if value, ok := _c.mutation.EntryHash(); ok {
+		_spec.SetField(auditlog.FieldEntryHash, field.TypeString, value)
+		_node.EntryHash = value
+	}
+	if value, ok := _c.mutation.Seq(); ok {
+		_spec.SetField(auditlog.FieldSeq, field.TypeInt64, value)
+		_node.Seq = &value
+	}
+	if value, ok := _c.mutation.ChainHash(); ok {
+		_spec.SetField(auditlog.FieldChainHash, field.TypeString, value)
+		_node.ChainHash = value
 	}
 	if nodes := _c.mutation.RealmIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

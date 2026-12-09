@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -427,6 +428,25 @@ func (_u *RealmUpdate) AddWebhooks(v ...*Webhook) *RealmUpdate {
 	return _u.AddWebhookIDs(ids...)
 }
 
+// SetAuditChainID sets the "audit_chain" edge to the AuditChain entity by ID.
+func (_u *RealmUpdate) SetAuditChainID(id string) *RealmUpdate {
+	_u.mutation.SetAuditChainID(id)
+	return _u
+}
+
+// SetNillableAuditChainID sets the "audit_chain" edge to the AuditChain entity by ID if the given value is not nil.
+func (_u *RealmUpdate) SetNillableAuditChainID(id *string) *RealmUpdate {
+	if id != nil {
+		_u = _u.SetAuditChainID(*id)
+	}
+	return _u
+}
+
+// SetAuditChain sets the "audit_chain" edge to the AuditChain entity.
+func (_u *RealmUpdate) SetAuditChain(v *AuditChain) *RealmUpdate {
+	return _u.SetAuditChainID(v.ID)
+}
+
 // Mutation returns the RealmMutation object of the builder.
 func (_u *RealmUpdate) Mutation() *RealmMutation {
 	return _u.mutation
@@ -835,6 +855,12 @@ func (_u *RealmUpdate) RemoveWebhooks(v ...*Webhook) *RealmUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveWebhookIDs(ids...)
+}
+
+// ClearAuditChain clears the "audit_chain" edge to the AuditChain entity.
+func (_u *RealmUpdate) ClearAuditChain() *RealmUpdate {
+	_u.mutation.ClearAuditChain()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1800,6 +1826,35 @@ func (_u *RealmUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.AuditChainCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   realm.AuditChainTable,
+			Columns: []string{realm.AuditChainColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(auditchain.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AuditChainIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   realm.AuditChainTable,
+			Columns: []string{realm.AuditChainColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(auditchain.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{realm.Label}
@@ -2196,6 +2251,25 @@ func (_u *RealmUpdateOne) AddWebhooks(v ...*Webhook) *RealmUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddWebhookIDs(ids...)
+}
+
+// SetAuditChainID sets the "audit_chain" edge to the AuditChain entity by ID.
+func (_u *RealmUpdateOne) SetAuditChainID(id string) *RealmUpdateOne {
+	_u.mutation.SetAuditChainID(id)
+	return _u
+}
+
+// SetNillableAuditChainID sets the "audit_chain" edge to the AuditChain entity by ID if the given value is not nil.
+func (_u *RealmUpdateOne) SetNillableAuditChainID(id *string) *RealmUpdateOne {
+	if id != nil {
+		_u = _u.SetAuditChainID(*id)
+	}
+	return _u
+}
+
+// SetAuditChain sets the "audit_chain" edge to the AuditChain entity.
+func (_u *RealmUpdateOne) SetAuditChain(v *AuditChain) *RealmUpdateOne {
+	return _u.SetAuditChainID(v.ID)
 }
 
 // Mutation returns the RealmMutation object of the builder.
@@ -2606,6 +2680,12 @@ func (_u *RealmUpdateOne) RemoveWebhooks(v ...*Webhook) *RealmUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveWebhookIDs(ids...)
+}
+
+// ClearAuditChain clears the "audit_chain" edge to the AuditChain entity.
+func (_u *RealmUpdateOne) ClearAuditChain() *RealmUpdateOne {
+	_u.mutation.ClearAuditChain()
+	return _u
 }
 
 // Where appends a list predicates to the RealmUpdate builder.
@@ -3594,6 +3674,35 @@ func (_u *RealmUpdateOne) sqlSave(ctx context.Context) (_node *Realm, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(webhook.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AuditChainCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   realm.AuditChainTable,
+			Columns: []string{realm.AuditChainColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(auditchain.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AuditChainIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   realm.AuditChainTable,
+			Columns: []string{realm.AuditChainColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(auditchain.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

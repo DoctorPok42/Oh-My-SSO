@@ -446,6 +446,26 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   whole URL again to change it). https and public addresses only, unless `WEBHOOK_PRIVATE_NETWORKS=true` (then http
   and private addresses too, e.g. a collector next to the IdP). Delivered and failed rows go with
   `expired_data_retention_days`; deleting a webhook deletes its log.
+- **Audit log integrity** (F-38): each entry is hashed when written, then chained to the previous entry of its
+  realm a few seconds later (one server at a time). A deleted, changed or added entry breaks the chain; the retention
+  purge and a GDPR erasure do not. Every chain is checked daily; an anomaly is logged and raises the `audit_tampered`
+  alert. `idp audit verify [--realm <name>]` lists them and exits 1 if there is one.
+  - **Key**: `AUDIT_CHAIN_KEY` (base64, 32 bytes or more: `openssl rand -base64 32`), the same for idp, idp-admin and
+    the `idp` commands, kept out of the database and its backups. With it the hashes are HMACs that someone who can
+    only write to the database cannot forge; without it they are plain SHA-256 (`idp doctor` warns in production).
+    Rotation: `AUDIT_CHAIN_KEY=old,new` everywhere, then `new,old`, then `new` once the retention has deleted what
+    `old` signed. Set it before the first start, or run `idp audit verify` only after the servers restarted with it.
+  - **Upgrade**: existing entries are sealed as they are, in the background (a log of millions takes a while); what happened to
+    them before is not provable.
+  - **Limits**: an entry is protected only by its own hash until sealed (seconds). Someone holding the key can rewrite
+    everything, and an old head can be replayed: the SIEM copy is the proof then.
+- **SIEM** (F-38): `AUDIT_SIEM_URL` sends every sealed entry, in order, at least once (duplicates share an `id`):
+  `syslog+tls://host:6514` (`AUDIT_SIEM_CA_FILE`; `AUDIT_SIEM_CERT_FILE` + `AUDIT_SIEM_KEY_FILE` for a client
+  certificate), `syslog+tcp://host:601`, `syslog+udp://host:514`, or OTLP/HTTP `https://host:4318/v1/logs`
+  (`AUDIT_SIEM_HEADERS=Authorization=Bearer%20xyz`). The entry is JSON with `seq` and the hashes. Only OTLP is
+  acknowledged: syslog can lose entries, and UDP cuts those over 64 KiB. While the collector fails, entries wait in
+  the database and the `siem_failing` alert goes after 5 minutes. idp and idp-admin both send: the collector must be
+  reachable from both. `idp doctor` connects to it. The SIEM keeps what it received: a GDPR erasure does not reach it.
 - **Sign-in networks** (Settings > Security > IP allowlist, per realm): when the list is set, signing in (password
   or passkey) is only possible from its addresses; elsewhere the sign-in page says so (403 `network_not_allowed`)
   before any password is checked, so those attempts do not count towards the lockout. Sessions already open and the
@@ -649,6 +669,8 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
 - [ ] `ADMIN_API_ALLOWED_CIDRS` = the console only; console restricted (VPN / allow-list)
 - [ ] Master realm: IP allowlist set to the administrators' networks (Settings > Security), your own address in it
 - [ ] SMTP with TLS, `mail test` received, alerts enabled on each realm
+- [ ] `AUDIT_CHAIN_KEY` set on every server, stored out of the database and its backups; `AUDIT_SIEM_URL` set (TLS or
+  OTLP), `idp doctor` reaches the collector, and `idp audit verify` reports `OK`
 - [ ] Outbound HTTPS to `api.pwnedpasswords.com` allowed from the `edge` network, or the breach check turned off on each realm (`settings set --password-breach-check=false`, see section 2)
 - [ ] `WEBAUTHN_RP_ID` final, with `WEBAUTHN_RP_ORIGINS` = `PUBLIC_URL`: every account of the master realm signs in with a
   passkey or a security key only, so without them nobody can open the console (`idp doctor` checks this, and the

@@ -68,6 +68,14 @@ func (AuditLog) Fields() []ent.Field {
 		field.String("level").GoType(AuditLogLevel("")).Default(string(AuditLogInfo)),
 		field.String("status").GoType(AuditLogStatus("")).Default(string(AuditLogSuccess)),
 		field.JSON("details", map[string]interface{}{}).Optional(),
+		// Integrity (audit F-38, internal/core/audit/chain.go). entry_hash
+		// covers the whole entry: written with it, written again by a GDPR
+		// erasure. seq and chain_hash are set once, by the sealer: the place
+		// of the entry in the instance, and its link to the previous entry
+		// of its realm. Each hash names its key ("sha256:" without one).
+		field.String("entry_hash").Optional(),
+		field.Int64("seq").Optional().Nillable(),
+		field.String("chain_hash").Optional(),
 	}
 }
 
@@ -90,5 +98,11 @@ func (AuditLog) Indexes() []ent.Index {
 		index.Fields("realm_id", "timestamp"),
 		index.Fields("target_user_id", "timestamp"),
 		index.Fields("realm_id", "action", "timestamp"),
+		// Partial: an entry is written without seq, so these cost nothing
+		// to a sign-in; the sealer fills them.
+		index.Fields("seq").Unique().Annotations(entsql.IndexWhere("seq IS NOT NULL")),
+		index.Fields("realm_id", "seq").Annotations(entsql.IndexWhere("seq IS NOT NULL")),
+		// The entries waiting for the sealer.
+		index.Fields("timestamp").Annotations(entsql.IndexWhere("seq IS NULL")),
 	}
 }

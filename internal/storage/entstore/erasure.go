@@ -16,9 +16,11 @@ import (
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/loginattempt"
+	"sso.internal/sso/ent/predicate"
 	entschema "sso.internal/sso/ent/schema"
 	"sso.internal/sso/ent/user"
 	"sso.internal/sso/ent/userimportjob"
+	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 )
@@ -113,45 +115,93 @@ func eraseAuditTraces(ctx context.Context, tx *ent.Tx, u *domain.User, e *eraser
 	// they did, and what was done with their name without an administrator
 	// (a failed sign-in, a lockout). An administrator's address stays on
 	// what the administrator did.
-	if _, err := tx.AuditLog.Update().Where(auditlog.Or(
+	err := eachAuditRow(ctx, tx, func(a *ent.AuditLog) error {
+		return rewriteAuditEntry(ctx, tx, a, func(e *domain.AuditLog) { e.IPAddress, e.UserAgent = "", "" })
+	}, auditlog.Or(
 		auditlog.UserID(u.ID),
 		auditlog.And(auditlog.TargetUserID(u.ID), auditlog.ActorTypeIn(
 			entschema.AuditActorUser, entschema.AuditActorAnonymous, entschema.AuditActorSystem)),
-	)).ClearIPAddress().ClearUserAgent().Save(ctx); err != nil {
-		return err
-	}
-
-	entries, err := tx.AuditLog.Query().Where(
-		auditlog.DetailsNotNil(),
-		auditlog.Or(
-			// About it, with a name or an address it no longer has, or
-			// asked for and never got: nothing current names it there.
-			auditlog.And(
-				auditlog.TargetUserID(u.ID),
-				predicateJSONHasKey(auditlog.FieldDetails, slices.Sorted(maps.Keys(ownKeys))),
-			),
-			auditlog.And(
-				auditlog.Or(auditlog.UserID(u.ID), auditlog.TargetUserID(u.ID), auditlog.RealmID(u.RealmID)),
-				predicateJSONMentions(auditlog.FieldDetails, e.needles()),
-			),
-		),
-	).All(ctx)
+	), auditlog.Or(auditlog.IPAddressNotNil(), auditlog.UserAgentNotNil()))
 	if err != nil {
 		return err
 	}
-	for _, a := range entries {
+
+	return eachAuditRow(ctx, tx, func(a *ent.AuditLog) error {
 		// Only what targets the account: an entry it wrote about nobody (an
 		// import) holds other people's names, which stay. Its own names are
 		// still found there by value (isName).
 		d, changed := e.scrub(a.Details, a.TargetUserID == u.ID, "")
 		if !changed {
-			continue
+			return nil
 		}
-		if err := tx.AuditLog.UpdateOneID(a.ID).SetDetails(d.(map[string]interface{})).Exec(ctx); err != nil {
+		return rewriteAuditEntry(ctx, tx, a, func(e *domain.AuditLog) { e.Details = d.(map[string]interface{}) })
+	}, auditlog.DetailsNotNil(), auditlog.Or(
+		// About it, with a name or an address it no longer has, or
+		// asked for and never got: nothing current names it there.
+		auditlog.And(
+			auditlog.TargetUserID(u.ID),
+			predicateJSONHasKey(auditlog.FieldDetails, slices.Sorted(maps.Keys(ownKeys))),
+		),
+		auditlog.And(
+			auditlog.Or(auditlog.UserID(u.ID), auditlog.TargetUserID(u.ID), auditlog.RealmID(u.RealmID)),
+			predicateJSONMentions(auditlog.FieldDetails, e.needles()),
+		),
+	))
+}
+
+// eraseAuditPage: entries read (and rewritten) at a time, so that the
+// erasure of a very active account does not hold them all in memory.
+const eraseAuditPage = 1000
+
+// eachAuditRow calls fn on the entries matching where, by pages of
+// eraseAuditPage ordered by id (the rows change under it: no offset). Each
+// page is locked FOR UPDATE: the sealer of the audit chain (skip-locked)
+// leaves them until this transaction ends, so the entry_hash read here is
+// the one written back.
+func eachAuditRow(ctx context.Context, tx *ent.Tx, fn func(*ent.AuditLog) error, where ...predicate.AuditLog) error {
+	after := ""
+	for {
+		rows, err := tx.AuditLog.Query().
+			Where(append(where, auditlog.IDGT(after), predicate.AuditLog(func(s *sql.Selector) { s.ForUpdate() }))...).
+			Order(ent.Asc(auditlog.FieldID)).
+			Limit(eraseAuditPage).
+			All(ctx)
+		if err != nil {
 			return err
 		}
+		for _, a := range rows {
+			if err := fn(a); err != nil {
+				return err
+			}
+		}
+		if len(rows) < eraseAuditPage {
+			return nil
+		}
+		after = rows[len(rows)-1].ID
 	}
-	return nil
+}
+
+// rewriteAuditEntry writes an entry after change (the address, the user
+// agent, details), with its entry_hash made again when it was valid: the
+// chain stays whole, and an entry already tampered with stays so (F-38).
+func rewriteAuditEntry(ctx context.Context, tx *ent.Tx, a *ent.AuditLog, change func(*domain.AuditLog)) error {
+	was := toDomainAuditLog(a)
+	now := *was
+	change(&now)
+	u := tx.AuditLog.UpdateOneID(a.ID)
+	if now.IPAddress == "" {
+		u.ClearIPAddress()
+	}
+	if now.UserAgent == "" {
+		u.ClearUserAgent()
+	}
+	if now.Details != nil {
+		u.SetDetails(now.Details)
+	}
+	if ok, _ := audit.CheckEntryHash(was); ok {
+		u.SetEntryHash(audit.ResignEntry(&now, was.EntryHash))
+	}
+	return u.Exec(ctx)
 }
 
 // eraseBulkReports: its name as the requester, its label as an item.

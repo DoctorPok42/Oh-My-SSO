@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"sso.internal/sso/ent/apiresource"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/bulkjob"
 	"sso.internal/sso/ent/clientapp"
@@ -81,6 +82,30 @@ func init() {
 	apiresource.DefaultID = apiresourceDescID.Default.(func() string)
 	// apiresource.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	apiresource.IDValidator = apiresourceDescID.Validators[0].(func(string) error)
+	auditchainFields := schema.AuditChain{}.Fields()
+	_ = auditchainFields
+	// auditchainDescRealmID is the schema descriptor for realm_id field.
+	auditchainDescRealmID := auditchainFields[1].Descriptor()
+	// auditchain.RealmIDValidator is a validator for the "realm_id" field. It is called by the builders before save.
+	auditchain.RealmIDValidator = auditchainDescRealmID.Validators[0].(func(string) error)
+	// auditchainDescHeadSeq is the schema descriptor for head_seq field.
+	auditchainDescHeadSeq := auditchainFields[2].Descriptor()
+	// auditchain.DefaultHeadSeq holds the default value on creation for the head_seq field.
+	auditchain.DefaultHeadSeq = auditchainDescHeadSeq.Default.(int64)
+	// auditchainDescPurgedSeq is the schema descriptor for purged_seq field.
+	auditchainDescPurgedSeq := auditchainFields[5].Descriptor()
+	// auditchain.DefaultPurgedSeq holds the default value on creation for the purged_seq field.
+	auditchain.DefaultPurgedSeq = auditchainDescPurgedSeq.Default.(int64)
+	// auditchainDescShippedSeq is the schema descriptor for shipped_seq field.
+	auditchainDescShippedSeq := auditchainFields[8].Descriptor()
+	// auditchain.DefaultShippedSeq holds the default value on creation for the shipped_seq field.
+	auditchain.DefaultShippedSeq = auditchainDescShippedSeq.Default.(int64)
+	// auditchainDescID is the schema descriptor for id field.
+	auditchainDescID := auditchainFields[0].Descriptor()
+	// auditchain.DefaultID holds the default value on creation for the id field.
+	auditchain.DefaultID = auditchainDescID.Default.(func() string)
+	// auditchain.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	auditchain.IDValidator = auditchainDescID.Validators[0].(func(string) error)
 	auditlogFields := schema.AuditLog{}.Fields()
 	_ = auditlogFields
 	// auditlogDescRealmID is the schema descriptor for realm_id field.

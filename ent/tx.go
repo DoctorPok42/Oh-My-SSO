@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// ApiResource is the client for interacting with the ApiResource builders.
 	ApiResource *ApiResourceClient
+	// AuditChain is the client for interacting with the AuditChain builders.
+	AuditChain *AuditChainClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
 	// BulkJob is the client for interacting with the BulkJob builders.
@@ -222,6 +224,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.ApiResource = NewApiResourceClient(tx.config)
+	tx.AuditChain = NewAuditChainClient(tx.config)
 	tx.AuditLog = NewAuditLogClient(tx.config)
 	tx.BulkJob = NewBulkJobClient(tx.config)
 	tx.ClientApp = NewClientAppClient(tx.config)

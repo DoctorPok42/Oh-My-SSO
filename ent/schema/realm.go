@@ -63,5 +63,6 @@ func (Realm) Edges() []ent.Edge {
 		edge.To("bulk_jobs", BulkJob.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("device_authorizations", DeviceAuthorization.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("webhooks", Webhook.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("audit_chain", AuditChain.Type).Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

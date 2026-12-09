@@ -16,6 +16,7 @@ var masterReadOnlyCommands = map[string]bool{
 	"users status":      true,
 	"settings show":     true,
 	"timeouts list":     true,
+	"audit verify":      true,
 }
 
 const masterRealmName = "master"

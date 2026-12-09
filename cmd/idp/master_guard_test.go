@@ -41,6 +41,7 @@ func TestGuardMasterRealm(t *testing.T) {
 		"users status --realm master --user admin",
 		"settings show --realm master",
 		"timeouts list --realm master --status all",
+		"audit verify --realm master",
 		// Other realms: nothing changes.
 		"mfa reset --realm demo --user alice --reason lost",
 		"keys rotate --realm demo",

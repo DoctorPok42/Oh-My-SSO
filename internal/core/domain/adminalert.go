@@ -25,6 +25,11 @@ const (
 	AlertPurgeFailed AdminAlertKind = "purge_failed"
 	// AlertKMSUnreachable: the key manager did not sign twice in a row.
 	AlertKMSUnreachable AdminAlertKind = "kms_unreachable"
+	// AlertAuditTampered: the chain of a realm's audit log shows entries
+	// deleted, modified or added outside the server (audit F-38).
+	AlertAuditTampered AdminAlertKind = "audit_tampered"
+	// AlertSIEMFailing: the audit log has not reached the SIEM for minutes.
+	AlertSIEMFailing AdminAlertKind = "siem_failing"
 )
 
 // AdminAlertMessage is an alert as it leaves the server, written in the

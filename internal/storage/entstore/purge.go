@@ -2,11 +2,13 @@ package entstore
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 
 	"sso.internal/sso/ent"
+	"sso.internal/sso/ent/auditchain"
 	"sso.internal/sso/ent/auditlog"
 	"sso.internal/sso/ent/clientapp"
 	"sso.internal/sso/ent/dataexport"
@@ -212,11 +214,50 @@ func (r *entPurgeRepository) LastSuccessfulAuditEntry(ctx context.Context, realm
 }
 
 // DeleteAuditLogs walks the index (realm_id, timestamp).
-func (r *entPurgeRepository) DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, limit int) (int, error) {
+func (r *entPurgeRepository) DeleteAuditLogs(ctx context.Context, realmID string, before time.Time, throughSeq int64, limit int) (int, error) {
 	return r.client.AuditLog.Delete().Where(predicate.AuditLog(batch(auditlog.Table, limit, func(t *sql.SelectTable, s *sql.Selector) {
 		s.Where(sql.And(
 			sql.EQ(t.C(auditlog.FieldRealmID), realmID),
 			sql.LT(t.C(auditlog.FieldTimestamp), before),
+			sql.Or(sql.IsNull(t.C(auditlog.FieldSeq)), sql.LTE(t.C(auditlog.FieldSeq), throughSeq)),
 		))
 	}))).Exec(ctx)
+}
+
+// AuditPurgeBound walks the index (realm_id, timestamp): "seq + 0" keeps
+// PostgreSQL from walking the seq index down from the newest entry.
+func (r *entPurgeRepository) AuditPurgeBound(ctx context.Context, realmID string, before time.Time) (int64, string, error) {
+	var v []struct {
+		Max *int64 `json:"max"`
+	}
+	err := r.client.AuditLog.Query().
+		Where(auditlog.RealmID(realmID), auditlog.TimestampLT(before), auditlog.SeqNotNil()).
+		Aggregate(func(s *sql.Selector) string {
+			return sql.As(fmt.Sprintf("max(%s + 0)", s.C(auditlog.FieldSeq)), "max")
+		}).
+		Scan(ctx, &v)
+	if err != nil || len(v) == 0 || v[0].Max == nil {
+		return 0, "", err
+	}
+	e, err := r.client.AuditLog.Query().Where(auditlog.Seq(*v[0].Max)).Only(ctx)
+	if err != nil {
+		return 0, "", err
+	}
+	return *v[0].Max, e.ChainHash, nil
+}
+
+func (r *entPurgeRepository) SetAuditPurged(ctx context.Context, realmID string, seq int64, hash, mac string) error {
+	n, err := r.client.AuditChain.Update().
+		Where(auditchain.RealmID(realmID), auditchain.PurgedSeqLT(seq)).
+		SetPurgedSeq(seq).SetPurgedHash(hash).SetPurgedMAC(mac).
+		Save(ctx)
+	if err != nil || n > 0 {
+		return err
+	}
+	if exists, err := r.client.AuditChain.Query().Where(auditchain.RealmID(realmID)).Exist(ctx); err != nil || exists {
+		return err // already at or past seq
+	}
+	return r.client.AuditChain.Create().SetRealmID(realmID).
+		SetPurgedSeq(seq).SetPurgedHash(hash).SetPurgedMAC(mac).
+		Exec(ctx)
 }
