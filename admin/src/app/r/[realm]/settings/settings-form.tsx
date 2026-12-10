@@ -787,7 +787,7 @@ function RequiredAtSignInCard({
   setProfileFields,
   locked,
   error,
-}: {
+}: Readonly<{
   verifiedEmail: boolean;
   setVerifiedEmail: (v: boolean) => void;
   emailLocked: boolean;
@@ -795,7 +795,7 @@ function RequiredAtSignInCard({
   setProfileFields: (v: string[]) => void;
   locked: boolean;
   error: FormError;
-}) {
+}>) {
   const { t } = useT();
   return (
     <Card>
