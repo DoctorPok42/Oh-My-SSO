@@ -813,22 +813,9 @@ func (s *AdminService) ChangeRequiredActions(ctx context.Context, actor AdminAct
 			return nil, adminInvalid("actions", i18n.M("admin.error.required_action_unknown", "\"{action}\" is not a required action", "action", name))
 		}
 	}
-	want := *u
-	want.RequiredActions = slices.DeleteFunc(slices.Clone(u.RequiredActions), func(a domain.RequiredAction) bool {
-		return slices.Contains(remove, string(a))
-	})
-	reset := false
-	for _, name := range add {
-		a := domain.RequiredAction(name)
-		switch {
-		case want.Requires(a):
-		case a == domain.RequiredActionUpdatePassword:
-			reset = true
-		case a == domain.RequiredActionVerifyEmail && !s.d.EmailEnabled:
-			return nil, bulkEmailDisabled() // the address is confirmed through a link
-		default:
-			want.RequiredActions = append(want.RequiredActions, a)
-		}
+	want, reset, err := s.wantedActions(u, add, remove)
+	if err != nil {
+		return nil, err
 	}
 	// First: it is the one that may be refused, and then nothing has changed.
 	if reset {
@@ -838,8 +825,7 @@ func (s *AdminService) ChangeRequiredActions(ctx context.Context, actor AdminAct
 		want.MustChangePassword = true
 	}
 	var params repository.UpdateUserParams
-	if u.MustChangePassword && slices.Contains(remove, string(domain.RequiredActionUpdatePassword)) {
-		want.MustChangePassword = false
+	if u.MustChangePassword && !want.MustChangePassword {
 		params.MustChangePassword = &want.MustChangePassword
 	}
 	if !slices.Equal(want.RequiredActions, u.RequiredActions) {
@@ -853,6 +839,32 @@ func (s *AdminService) ChangeRequiredActions(ctx context.Context, actor AdminAct
 			map[string]interface{}{"required_actions": requiredActionsOf(&want)})
 	}
 	return s.GetUser(ctx, realm, u.ID)
+}
+
+// wantedActions is the account once add and remove are applied, and whether
+// the forced password reset must run (update_password newly required: it is
+// not written here, forcePasswordReset does it with the sign-out and the link).
+func (s *AdminService) wantedActions(u *domain.User, add, remove []string) (want domain.User, reset bool, err error) {
+	want = *u
+	want.RequiredActions = slices.DeleteFunc(slices.Clone(u.RequiredActions), func(a domain.RequiredAction) bool {
+		return slices.Contains(remove, string(a))
+	})
+	if slices.Contains(remove, string(domain.RequiredActionUpdatePassword)) {
+		want.MustChangePassword = false
+	}
+	for _, name := range add {
+		a := domain.RequiredAction(name)
+		switch {
+		case want.Requires(a):
+		case a == domain.RequiredActionUpdatePassword:
+			reset = true
+		case a == domain.RequiredActionVerifyEmail && !s.d.EmailEnabled:
+			return want, false, bulkEmailDisabled() // the address is confirmed through a link
+		default:
+			want.RequiredActions = append(want.RequiredActions, a)
+		}
+	}
+	return want, reset, nil
 }
 
 // ResetUserMFA removes every factor of a user and signs them out (the

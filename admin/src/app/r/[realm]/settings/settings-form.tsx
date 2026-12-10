@@ -398,44 +398,16 @@ export function SettingsForm({
                   )}
                 </div>
               </Card>
-              <Card>
-                <CardTitle>{t("settings.actions.title", "Required at sign-in")}</CardTitle>
-                <CardDescription>
-                  {t(
-                    "settings.actions.description",
-                    "What every user of this realm must have done before any application accepts them. Those already signed in are asked too, at the next refresh of their applications.",
-                  )}
-                </CardDescription>
-                <div className="mt-4 space-y-4">
-                  <Toggle
-                    label={t("settings.actions.verified_email", "A confirmed e-mail address")}
-                    hint={t(
-                      "settings.actions.verified_email_hint",
-                      "Users open a link sent to their address, once. Needs e-mail.",
-                    )}
-                    checked={verifiedEmail}
-                    onChange={setVerifiedEmail}
-                    // The address is confirmed by e-mail: without it, it can only be turned off.
-                    locked={locked || (!settings.email_enabled && !verifiedEmail)}
-                  />
-                  <Field
-                    label={t("settings.actions.profile", "Profile fields")}
-                    hint={t("settings.actions.profile_hint", "Users who miss one fill it themselves.")}
-                    error={error?.field === "required_profile_fields" ? error.message : undefined}
-                  >
-                    <ChipSelect
-                      label={t("settings.actions.profile", "Profile fields")}
-                      options={[
-                        { id: "given_name", name: t("users.field.given_name", "First name") },
-                        { id: "family_name", name: t("users.field.family_name", "Last name") },
-                      ]}
-                      value={profileFields}
-                      onChange={setProfileFields}
-                      disabled={locked}
-                    />
-                  </Field>
-                </div>
-              </Card>
+              <RequiredAtSignInCard
+                verifiedEmail={verifiedEmail}
+                setVerifiedEmail={setVerifiedEmail}
+                // The address is confirmed by e-mail: without it, it can only be turned off.
+                emailLocked={locked || (!settings.email_enabled && !verifiedEmail)}
+                profileFields={profileFields}
+                setProfileFields={setProfileFields}
+                locked={locked}
+                error={error}
+              />
               <Card>
                 <CardTitle>{t("settings.par.title", "Pushed authorization requests")}</CardTitle>
                 <div className="mt-4">
@@ -803,6 +775,66 @@ function Toggle({
       </div>
       <TogglePill checked={checked} onCheckedChange={locked ? undefined : onChange} label={label} />
     </div>
+  );
+}
+
+/** The realm's required actions at sign-in: a confirmed address, profile fields. */
+function RequiredAtSignInCard({
+  verifiedEmail,
+  setVerifiedEmail,
+  emailLocked,
+  profileFields,
+  setProfileFields,
+  locked,
+  error,
+}: {
+  verifiedEmail: boolean;
+  setVerifiedEmail: (v: boolean) => void;
+  emailLocked: boolean;
+  profileFields: string[];
+  setProfileFields: (v: string[]) => void;
+  locked: boolean;
+  error: FormError;
+}) {
+  const { t } = useT();
+  return (
+    <Card>
+      <CardTitle>{t("settings.actions.title", "Required at sign-in")}</CardTitle>
+      <CardDescription>
+        {t(
+          "settings.actions.description",
+          "What every user of this realm must have done before any application accepts them. Those already signed in are asked too, at the next refresh of their applications.",
+        )}
+      </CardDescription>
+      <div className="mt-4 space-y-4">
+        <Toggle
+          label={t("settings.actions.verified_email", "A confirmed e-mail address")}
+          hint={t(
+            "settings.actions.verified_email_hint",
+            "Users open a link sent to their address, once. Needs e-mail.",
+          )}
+          checked={verifiedEmail}
+          onChange={setVerifiedEmail}
+          locked={emailLocked}
+        />
+        <Field
+          label={t("settings.actions.profile", "Profile fields")}
+          hint={t("settings.actions.profile_hint", "Users who miss one fill it themselves.")}
+          error={error?.field === "required_profile_fields" ? error.message : undefined}
+        >
+          <ChipSelect
+            label={t("settings.actions.profile", "Profile fields")}
+            options={[
+              { id: "given_name", name: t("users.field.given_name", "First name") },
+              { id: "family_name", name: t("users.field.family_name", "Last name") },
+            ]}
+            value={profileFields}
+            onChange={setProfileFields}
+            disabled={locked}
+          />
+        </Field>
+      </div>
+    </Card>
   );
 }
 

@@ -110,14 +110,14 @@
 
   // --- required actions: one per page. Once it is done the server tells what
   // comes next. The stale codes mean this page is out of date.
-  const stale = ["action_not_pending", "email_link_required", "unauthenticated"];
+  const stale = new Set(["action_not_pending", "email_link_required", "unauthenticated"]);
   async function doAction(box, action, body) {
     clearError();
     busy(box, true);
     try {
       const { status, data } = await post("/auth/required-actions/" + action, body);
       if (status === 204) return true;
-      if (stale.includes(data.error)) done();
+      if (stale.has(data.error)) done();
       else showError(data.error);
     } catch {
       showError();
@@ -556,7 +556,7 @@
   // The server wants a fresh proof before a factor is added: the password, or
   // any factor the account has (the application accepts none of them).
   async function enrollError(code) {
-    if (stale.includes(code) || code === "required_action") return done();
+    if (stale.has(code) || code === "required_action") return done();
     if (code === "recent_login_required") {
       restart(code);
       $("identifier").value = enroll.dataset.username;
@@ -626,7 +626,7 @@
     try {
       cred = await navigator.credentials.create({ publicKey: creationOptions(opts.data) });
     } catch (e) {
-      if (e && e.name === "InvalidStateError") {
+      if (e?.name === "InvalidStateError") {
         enrollStatus.hidden = true;
         return showError("already_registered");
       }

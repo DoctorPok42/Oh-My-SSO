@@ -125,7 +125,7 @@
         <li><button type="button" class="btn btn-secondary btn-md btn-block" data-enroll="totp">{{t "login.enroll.totp" "Authenticator app"}}<span>{{t "login.enroll.totp_hint" "6-digit code"}}</span></button></li>
         {{- end}}
       </ul>
-      <p class="prompt-status" id="enroll-status" role="status" hidden></p>
+      <output class="prompt-status" id="enroll-status" hidden></output>
       {{- else}}
       <p>{{t "login.enroll.none" "This server cannot add a second factor that is accepted here. Contact your administrator."}}</p>
       {{- end}}
@@ -147,7 +147,7 @@
     </form>
     {{- end}}
     <div class="stack" id="enroll-codes" hidden>
-      <p role="status" tabindex="-1">{{t "login.enroll.codes" "If you lose your device, each of these codes signs you in once. They are not shown again."}}</p>
+      <output tabindex="-1">{{t "login.enroll.codes" "If you lose your device, each of these codes signs you in once. They are not shown again."}}</output>
       <ul class="codes" id="codes"></ul>
       <div class="joined">
         <button type="button" class="btn btn-secondary btn-md" data-copy-codes>{{t "account.codes.copy" "Copy"}}</button>
@@ -166,7 +166,8 @@
   {{- else}}
   <form method="post" class="stack" id="new-password-form" data-min="{{.Action.MinPasswordLength}}">
     <p>{{t "login.password.intro" "Your password has expired. Changing it signs you out of your other devices."}}</p>
-    <input type="text" name="username" autocomplete="username" value="{{.Action.Username}}" hidden>
+    <label for="action-username" hidden>{{t "login.field.identifier" "Username or e-mail"}}</label>
+    <input type="text" id="action-username" name="username" autocomplete="username" value="{{.Action.Username}}" hidden>
     <div>
       <label class="label" for="current-password">{{t "login.password.current" "Current password"}}</label>
       <input class="input" id="current-password" type="password" autocomplete="current-password" required autofocus>
@@ -187,7 +188,7 @@
   {{- else if eq .Mode "verify_email"}}
   <section class="stack" id="verify-email">
     <p>{{th "login.verify_email.text" "We send a link to <strong>{email}</strong>. Open it, then come back here." "email" .Action.Email}}</p>
-    <p class="banner banner-success" id="verify-sent" role="status" hidden>{{t "login.verify_email.sent" "Link sent. It works for 24 hours."}}</p>
+    <output class="banner banner-success" id="verify-sent" hidden>{{t "login.verify_email.sent" "Link sent. It works for 24 hours."}}</output>
     <button type="button" class="btn btn-md btn-block" id="verify-continue" hidden>{{t "login.verify_email.continue" "I opened it, continue"}}</button>
     <button type="button" class="btn btn-md btn-block" id="verify-send" autofocus>{{t "login.verify_email.send" "Send me the link"}}</button>
     <p class="check-hint">{{t "login.verify_email.wrong" "Not your address? Contact your administrator."}}</p>

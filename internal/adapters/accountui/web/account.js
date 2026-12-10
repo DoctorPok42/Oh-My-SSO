@@ -210,8 +210,8 @@
         cred = await navigator.credentials.create({ publicKey: creationOptions(opts.data) });
       } catch (e) {
         status.hidden = true;
-        if (e && e.name === "InvalidStateError") return showError("already_registered");
-        return showError(e && e.name === "NotAllowedError" ? "cancelled" : "");
+        if (e?.name === "InvalidStateError") return showError("already_registered");
+        return showError(e?.name === "NotAllowedError" ? "cancelled" : "");
       }
       const res = await post("/account/mfa/webauthn/register/verify", credentialJSON(cred));
       if (res.status !== 200) return showError(res.data.error);

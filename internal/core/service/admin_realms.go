@@ -486,6 +486,15 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	return view, nil
 }
 
+// putSet copies the values that are set (not nil) into out.
+func putSet[T any](out map[string]interface{}, in map[string]*T) {
+	for k, v := range in {
+		if v != nil {
+			out[k] = *v
+		}
+	}
+}
+
 func settingsChanges(p SettingsPatch) map[string]interface{} {
 	out := map[string]interface{}{}
 	ints := map[string]*int{
@@ -499,11 +508,7 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"device_code_lifetime_seconds": p.DeviceCodeLifetimeSeconds, "device_poll_interval_seconds": p.DevicePollIntervalSeconds,
 		"expired_data_retention_days": p.ExpiredDataRetentionDays, "audit_log_retention_days": p.AuditLogRetentionDays,
 	}
-	for k, v := range ints {
-		if v != nil {
-			out[k] = *v
-		}
-	}
+	putSet(out, ints)
 	bools := map[string]*bool{
 		"mfa_required_globally": p.MFARequiredGlobally, "notification_email_enabled": p.NotificationEmailEnabled,
 		"suspicious_login_email_enabled": p.SuspiciousLoginEmailEnabled, "remember_me_enabled": p.RememberMeEnabled,
@@ -511,22 +516,14 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"email_change_allowed": p.EmailChangeAllowed, "require_par": p.RequirePAR,
 		"require_verified_email": p.RequireVerifiedEmail,
 	}
-	for k, v := range bools {
-		if v != nil {
-			out[k] = *v
-		}
-	}
+	putSet(out, bools)
 	if p.IPAllowlist != nil {
 		out["ip_allowlist"] = *p.IPAllowlist
 	}
 	if p.DefaultLocale != nil {
 		out["default_locale"] = *p.DefaultLocale
 	}
-	for k, v := range map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL} {
-		if v != nil {
-			out[k] = *v
-		}
-	}
+	putSet(out, map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL})
 	if p.RequiredProfileFields != nil {
 		out["required_profile_fields"] = *p.RequiredProfileFields
 	}

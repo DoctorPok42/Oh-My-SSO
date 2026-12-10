@@ -3,8 +3,9 @@
   "use strict";
   // The server speaks base64url JSON, the browser's WebAuthn API wants
   // ArrayBuffers.
-  const dec = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-  const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const dec = (s) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((s.length + 3) % 4)), (c) => c.codePointAt(0));
+  // The padding only ever ends the string: nothing to match with a pattern.
+  const enc = (buf) => btoa(String.fromCodePoint(...new Uint8Array(buf))).replaceAll("+", "-").replaceAll("/", "_").split("=")[0];
   const ids = (list) => (list || []).map((c) => ({ ...c, id: dec(c.id) }));
 
   window.omssoWebAuthn = {
