@@ -49,9 +49,23 @@
     unauthenticated: t("login.js.error.unauthenticated", "Your session has ended. Please sign in again."),
     unknown_client: t("login.js.error.unknown_client", "This application is not available."),
     access_suspended: t("login.js.error.access_suspended", "Your access is temporarily suspended. Contact your administrator."),
-    password_change_required: t("login.js.error.password_change_required", "Your administrator requires a new password. Use the link sent by e-mail, or \"Forgot password\"."),
-    password_expired: t("login.js.error.password_expired", "Your password has expired. Choose a new one with \"Forgot password\"."),
     client_unavailable: t("login.js.error.client_unavailable", "This application is temporarily unavailable. Try again later."),
+    wrong_current_password: t("login.js.error.wrong_current_password", "Your current password is not right."),
+    password_too_short: t("login.js.error.password_too_short", "This password is too short."),
+    password_too_long: t("login.js.error.password_too_long", "This password is too long."),
+    password_matches_identity: t("login.js.error.password_matches_identity", "Your password must not be your username or e-mail."),
+    password_compromised: t("login.js.error.password_compromised", "This password is too common or appeared in a data breach. Choose another one."),
+    password_reused: t("login.js.error.password_reused", "You used this password recently. Choose another one."),
+    password_unchanged: t("login.js.error.password_unchanged", "Choose a password different from the current one."),
+    passwords_differ: t("login.js.error.passwords_differ", "The two passwords are not the same."),
+    verification_too_soon: t("login.js.error.verification_too_soon", "A link was sent less than a minute ago. Check your mailbox, or try again in a moment."),
+    verification_unavailable: t("login.js.error.verification_unavailable", "The e-mail cannot be sent right now. Try again later."),
+    invalid_name: t("login.js.error.invalid_name", "This name cannot be used."),
+    already_registered: t("login.js.error.already_registered", "This device or key is already on your account."),
+    factor_not_accepted: t("login.js.error.factor_not_accepted", "Added to your account, but your device created a kind of key that is not accepted here. Try another device or key."),
+    enrollment_expired: t("login.js.error.enrollment_expired", "This setup has expired. Start again."),
+    unsupported: t("login.js.error.unsupported", "This browser cannot use passkeys."),
+    recent_login_required: t("login.js.error.recent_login_required", "For your security, enter your password again first."),
     network_not_allowed: t("login.js.error.network_not_allowed", "Your organization does not allow signing in from this network. Connect from an authorized network (office, VPN), or contact your administrator."),
   };
 
@@ -90,16 +104,61 @@
   // The server decides what comes next.
   const done = () => location.reload();
 
-  // "One more step": once a factor is added in the account (another tab),
-  // the page asks the server again, which goes on or shows this step again.
-  $("enroll-continue")?.addEventListener("click", (ev) => {
-    ev.currentTarget.disabled = true;
-    done();
-  });
-
   function busy(form, on) {
     for (const b of form.querySelectorAll("button")) b.disabled = on;
   }
+
+  // --- required actions: one per page. Once it is done the server tells what
+  // comes next. The stale codes mean this page is out of date.
+  const stale = ["action_not_pending", "email_link_required", "unauthenticated"];
+  async function doAction(box, action, body) {
+    clearError();
+    busy(box, true);
+    try {
+      const { status, data } = await post("/auth/required-actions/" + action, body);
+      if (status === 204) return true;
+      if (stale.includes(data.error)) done();
+      else showError(data.error);
+    } catch {
+      showError();
+    } finally {
+      busy(box, false);
+    }
+    return false;
+  }
+
+  $("new-password-form")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const next = $("new-password").value;
+    if (next !== $("confirm-password").value) return showError("passwords_differ");
+    if ([...next].length < Number(form.dataset.min)) return showError("password_too_short");
+    if (await doAction(form, "update_password", { current: $("current-password").value, new: next })) done();
+  });
+
+  $("profile-form")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (await doAction(ev.currentTarget, "complete_profile",
+      { given_name: $("given-name").value, family_name: $("family-name").value })) done();
+  });
+
+  $("verify-send")?.addEventListener("click", async () => {
+    $("verify-sent").hidden = true;
+    const btn = $("verify-send");
+    if (!(await doAction($("verify-email"), "verify_email", {}))) return;
+    $("verify-sent").hidden = false;
+    $("verify-continue").hidden = false;
+    $("verify-continue").focus();
+    btn.className = "btn btn-link";
+    btn.textContent = t("login.js.verify_email.again", "Send it again");
+  });
+  $("verify-continue")?.addEventListener("click", done);
+
+  // The session is open, and the account console, where one signs out, is not.
+  $("switch-account")?.addEventListener("click", async (ev) => {
+    ev.currentTarget.disabled = true;
+    try { await post("/auth/logout"); } finally { done(); }
+  });
 
 
   // First step: a tile brings its account's methods ("passkey,password");
@@ -157,6 +216,7 @@
     $("passkey-step").hidden = true;
     $("code-form").hidden = true;
     $("other-ways").hidden = true;
+    if ($("enroll")) $("enroll").hidden = true;
   }
 
   function updateLinks(choosing) {
@@ -287,6 +347,7 @@
       identifier: $("identifier").value,
       password: $("password").value,
       remember_me: rememberChecked(),
+      required_actions: true, // this page shows them
       [clientParam]: clientId,
     };
     // From a tile: the server remembers the password was chosen there.
@@ -319,27 +380,7 @@
     showError(data.error, data.attempts_remaining);
   });
 
-  // --- passkeys: the server speaks base64url JSON, the browser API wants
-  // ArrayBuffers (same helpers as the account console, account.js).
-  const dec = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-  const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const requestOptions = (o) => {
-    const pk = o.publicKey;
-    return { ...pk, challenge: dec(pk.challenge), allowCredentials: (pk.allowCredentials || []).map((c) => ({ ...c, id: dec(c.id) })) };
-  };
-  const credentialJSON = (cred) => {
-    if (cred.toJSON) return cred.toJSON();
-    const r = cred.response;
-    return {
-      id: cred.id, rawId: enc(cred.rawId), type: cred.type,
-      authenticatorAttachment: cred.authenticatorAttachment,
-      clientExtensionResults: cred.getClientExtensionResults(),
-      response: {
-        clientDataJSON: enc(r.clientDataJSON), authenticatorData: enc(r.authenticatorData),
-        signature: enc(r.signature), userHandle: r.userHandle ? enc(r.userHandle) : null,
-      },
-    };
-  };
+  const { requestOptions, creationOptions, credentialJSON } = window.omssoWebAuthn; // factors.js
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -505,6 +546,137 @@
     methods = firstStepMethods(hintMethods);
     show(methods[0], false);
   } else if (current === "password") updateLinks(false);
+
+  // --- configure_mfa: add a factor here, then go on. The session is verified
+  // with it, so the server goes on to the application (or the next action).
+  const enroll = $("enroll");
+  const enrollStatus = $("enroll-status");
+  let totpMethod = ""; // the authenticator app being added
+
+  // The server wants a fresh proof before a factor is added: the password, or
+  // any factor the account has (the application accepts none of them).
+  async function enrollError(code) {
+    if (stale.includes(code) || code === "required_action") return done();
+    if (code === "recent_login_required") {
+      restart(code);
+      $("identifier").value = enroll.dataset.username;
+      return $("password").focus();
+    }
+    if (code === "step_up_required") {
+      const res = await fetch(base + "/auth/mfa/status", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      return startSecondStep(res.ok ? (await res.json()).enrolled_methods : [], "stepup");
+    }
+    if (code === "enrollment_expired") enrollChoice();
+    showError(code);
+  }
+
+  function enrollChoice() {
+    clearError();
+    if ($("enroll-totp")) $("enroll-totp").hidden = true;
+    $("enroll-choice").hidden = false;
+    $("enroll-choice").querySelector("button").focus();
+  }
+
+  // The server keeps what the device created, which may be another kind than
+  // the one asked: not accepted here, the choice comes back with the reason.
+  let refused = false;
+  function enrollNext() {
+    if (!refused) return done();
+    $("enroll-codes").hidden = true;
+    $("switch-account").parentElement.hidden = false;
+    $("title").textContent = t("login.js.title.enroll", "Add a second factor");
+    enrollChoice();
+    showError("factor_not_accepted");
+  }
+
+  // The first factor comes with the backup codes, shown once.
+  function enrolled(data) {
+    const asks = { passkey: "passkey", webauthn: "security_key", totp: "totp" }[data.method.type];
+    refused = !document.querySelector(`[data-enroll="${asks}"]`);
+    const codes = data.backup_codes || [];
+    if (!codes.length) return enrollNext();
+    window.omssoShowCodes(codes);
+    clearError();
+    $("enroll-choice").hidden = true;
+    if ($("enroll-totp")) $("enroll-totp").hidden = true;
+    $("switch-account").parentElement.hidden = true; // no way out before the codes are saved
+    $("enroll-codes").hidden = false;
+    $("title").textContent = t("login.js.title.codes", "Save your backup codes");
+    $("enroll-codes").firstElementChild.focus();
+  }
+
+  async function enrollTOTP() {
+    const { status, data } = await post("/account/mfa/totp", {});
+    if (status !== 201) return enrollError(data.error);
+    totpMethod = data.method_id;
+    $("enroll-qr").src = data.qr_code_png;
+    $("enroll-secret").textContent = data.secret;
+    $("enroll-choice").hidden = true;
+    $("enroll-totp").hidden = false;
+    $("enroll-code").otp.firstChild.focus();
+  }
+
+  async function enrollPasskey(kind) {
+    if (!window.PublicKeyCredential) return showError("unsupported");
+    const opts = await post("/account/mfa/webauthn/register/options", { kind });
+    if (opts.status !== 200) return enrollError(opts.data.error);
+    enrollStatus.textContent = t("login.js.passkey.waiting", "Waiting for your passkey or security key...");
+    enrollStatus.hidden = false;
+    let cred;
+    try {
+      cred = await navigator.credentials.create({ publicKey: creationOptions(opts.data) });
+    } catch (e) {
+      if (e && e.name === "InvalidStateError") {
+        enrollStatus.hidden = true;
+        return showError("already_registered");
+      }
+      enrollStatus.textContent = t("login.js.passkey.cancelled", "The request was cancelled or timed out.");
+      return;
+    }
+    enrollStatus.hidden = true;
+    const res = await post("/account/mfa/webauthn/register/verify", credentialJSON(cred));
+    if (res.status !== 200) return enrollError(res.data.error);
+    enrolled(res.data);
+  }
+
+  document.querySelector("[data-enroll]")?.focus();
+  for (const btn of document.querySelectorAll("[data-enroll]")) {
+    btn.addEventListener("click", async () => {
+      clearError();
+      enrollStatus.hidden = true;
+      busy(enroll, true);
+      try {
+        await (btn.dataset.enroll === "totp" ? enrollTOTP() : enrollPasskey(btn.dataset.enroll));
+      } catch {
+        showError();
+      } finally {
+        busy(enroll, false);
+        // Disabled, it lost the focus: back, unless another screen took it.
+        if (document.activeElement === document.body) btn.focus();
+      }
+    });
+  }
+
+  $("enroll-totp")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    clearError();
+    const form = ev.currentTarget;
+    busy(form, true);
+    try {
+      const { status, data } = await post(`/account/mfa/totp/${encodeURIComponent(totpMethod)}/confirm`, { code: $("enroll-code").value });
+      if (status === 200) return enrolled(data);
+      $("enroll-code").value = "";
+      for (const c of $("enroll-code").otp.children) c.value = "";
+      $("enroll-code").otp.firstChild.focus();
+      await enrollError(data.error);
+    } catch {
+      showError();
+    } finally {
+      busy(form, false);
+    }
+  });
+  $("enroll-back")?.addEventListener("click", enrollChoice);
+  $("codes-done")?.addEventListener("click", enrollNext);
 
   // Step-up: the session exists, the application wants a (recent) second
   // factor. Offer the factors the user has AND the application accepts,

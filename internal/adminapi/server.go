@@ -230,6 +230,7 @@ func New(cfg Config, d Deps) *Server {
 			r.With(write("user", "write")...).Delete("/users/{id}", s.handleDeleteUser)
 			r.With(write("user", "write")...).Put("/users/{id}/groups", s.handleSetUserGroups)
 			r.With(write("user", "write")...).Put("/users/{id}/roles", s.handleSetUserRoles)
+			r.With(write("user", "write")...).Patch("/users/{id}/required-actions", s.handleChangeRequiredActions)
 			r.With(write("user", "write")...).Post("/users/{id}/mfa/reset", s.handleResetUserMFA)
 			r.With(write("user", "write")...).Post("/users/{id}/unlock", s.handleUnlockUser)
 			r.With(write("user", "write")...).Post("/users/{id}/deletion/cancel", s.handleCancelUserDeletion)

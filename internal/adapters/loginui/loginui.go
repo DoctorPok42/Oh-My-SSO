@@ -15,6 +15,7 @@ import (
 
 	"sso.internal/sso/internal/adapters/uikit"
 	"sso.internal/sso/internal/core"
+	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/i18n"
 )
 
@@ -75,8 +76,7 @@ type Login struct {
 	ClientID    string
 	Base        string // "/r/<realm>", prefix of the JSON API
 	Assets      string // where Asset is mounted, e.g. "/r/<realm>/oidc/assets"
-	Mode        string // login | stepup | enroll
-	Methods     string // stepup: allowed methods, comma separated ("" = any)
+	Mode        string // login | pick | stepup, or a domain.RequiredAction (SetRequiredAction)
 	Passkeys    bool
 	LoginHint   string
 	// LoginHintMethods: the sign-in methods of the LoginHint account, best
@@ -91,9 +91,8 @@ type Login struct {
 	// ("" = "Cancel and go back to the application").
 	CancelURL  string
 	CancelText string
-	// EnrollURL: where to add a second factor when the application requires
-	// one the user does not have (the Security page of the account console).
-	EnrollURL         string
+	// Action: what the page of a required action shows (SetRequiredAction).
+	Action            *core.RequiredActionError
 	ForgotPasswordURL string
 	// RememberMe shows "Keep me signed in" under the password, for at
 	// most RememberMeDays days.
@@ -158,6 +157,22 @@ func (l *Login) SetReauthAccount(a core.Account) {
 	l.LoginHintMethods = strings.Join(methods, ",")
 	l.LoginHintAccount = a.ID
 }
+
+// SetRequiredAction turns the page into the one of a required action. Once
+// the action is done the page reloads, and the server tells what comes next.
+func (l *Login) SetRequiredAction(e *core.RequiredActionError) {
+	l.Mode, l.Action = string(e.Action), e
+}
+
+// OffersFactor: configure_mfa may add a factor of this type: it satisfies the
+// requirement, and this server can check it (login.html).
+func (l Login) OffersFactor(method string) bool {
+	m := domain.MfaMethodType(method)
+	return (l.Passkeys || m == domain.MfaMethodTOTP) && (len(l.Action.AllowedMethods) == 0 || slices.Contains(l.Action.AllowedMethods, m))
+}
+
+// NeedsField: complete_profile requires this profile key (login.html).
+func (l Login) NeedsField(key string) bool { return slices.Contains(l.Action.ProfileFields, key) }
 
 // initials: first letter of the first two words ("Alice Martin" -> "AM").
 func initials(name string) string {

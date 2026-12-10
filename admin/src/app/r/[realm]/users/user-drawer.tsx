@@ -23,11 +23,19 @@ import { KeyCombobox } from "@/components/ui/key-combobox";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useT } from "@/i18n/client";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/format";
-import { EMAIL_KIND_LABELS, MFA_METHOD_LABELS } from "@/lib/labels";
-import type { Access, AttributeKey, OutboxEmail, UserDetail } from "@/lib/types";
+import { EMAIL_KIND_LABELS, MFA_METHOD_LABELS, REQUIRED_ACTION_LABELS } from "@/lib/labels";
+import {
+  type Access,
+  type AttributeKey,
+  type OutboxEmail,
+  REQUIRED_ACTIONS,
+  type RequiredAction,
+  type UserDetail,
+} from "@/lib/types";
 import { attributeText, NAMED_KEYS, type NamedKey, profileOf, profilePatch, sameSet } from "@/lib/user-form";
 import { sameContent } from "@/lib/utils";
 import {
+  changeRequiredActions,
   deleteUser,
   inviteUser,
   resendActivation,
@@ -77,6 +85,7 @@ type Draft = {
   extra: { key: string; value: string }[];
   groupIds: string[];
   roleIds: string[];
+  requiredActions: RequiredAction[];
   sendEmail: boolean;
 };
 
@@ -90,6 +99,7 @@ function toDraft(u: UserDetail | null, emailEnabled: boolean): Draft {
       extra: [],
       groupIds: [],
       roleIds: [],
+      requiredActions: [],
       sendEmail: emailEnabled,
     };
   const profile = u.profile ?? {};
@@ -104,6 +114,7 @@ function toDraft(u: UserDetail | null, emailEnabled: boolean): Draft {
       .map(([key, value]) => ({ key, value: attributeText(value) })),
     groupIds: u.groups.map((g) => g.id),
     roleIds: u.roles.map((r) => r.id),
+    requiredActions: u.required_actions,
     sendEmail: emailEnabled,
   };
 }
@@ -142,6 +153,13 @@ function userChanges(d: Draft, u: UserDetail, readAccess: boolean) {
         d.roleIds,
         u.roles.map((r) => r.id),
       ),
+    // What this admin ticked and unticked, not the whole list: someone else may have changed it meanwhile.
+    actions: sameSet(d.requiredActions, u.required_actions)
+      ? null
+      : {
+          add: d.requiredActions.filter((a) => !u.required_actions.includes(a)),
+          remove: u.required_actions.filter((a) => !d.requiredActions.includes(a)),
+        },
   };
 }
 
@@ -219,13 +237,14 @@ export function UserDrawer({
       return;
     }
     if (!user) return;
-    // Three endpoints; only what changed is sent.
+    // Four endpoints; only what changed is sent.
     const changes = userChanges(draft, user, readAccess);
-    const { patch } = changes;
+    const { patch, actions } = changes;
     const steps: (() => ReturnType<typeof updateUser>)[] = [];
     if (patch) steps.push(() => updateUser(realm, user.id, patch));
     if (changes.groups) steps.push(() => setUserGroups(realm, user.id, draft.groupIds));
     if (changes.roles) steps.push(() => setUserRoles(realm, user.id, draft.roleIds));
+    if (actions) steps.push(() => changeRequiredActions(realm, user.id, actions));
     if (steps.length === 0) return close();
     let saved = user;
     for (const [i, step] of steps.entries()) {
@@ -470,6 +489,25 @@ export function UserDrawer({
             <p className="text-[12px] text-text-muted">
               {t("users.access_hidden", "Groups and roles are hidden: you may not read them.")}
             </p>
+          )}
+
+          {mode === "edit" && (
+            <Field
+              label={t("users.field.required_actions", "Required at sign-in")}
+              hint={t(
+                "users.field.required_actions_hint",
+                "No application accepts this user until each one is done. New password: asked once, the user is signed out everywhere and gets a link by e-mail. The others stay required.",
+              )}
+              error={err("actions")}
+            >
+              <ChipSelect
+                label={t("users.field.required_actions", "Required at sign-in")}
+                options={REQUIRED_ACTIONS.map((a) => ({ id: a, name: tr.tm(REQUIRED_ACTION_LABELS[a]) }))}
+                value={draft.requiredActions}
+                onChange={(v) => set("requiredActions", v as RequiredAction[])}
+                disabled={locked}
+              />
+            </Field>
           )}
 
           {mode === "create" && (

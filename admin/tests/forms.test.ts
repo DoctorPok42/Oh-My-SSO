@@ -86,6 +86,8 @@ describe("settings form", () => {
     password_breach_check_enabled: false,
     account_deletion_enabled: false,
     email_change_allowed: false,
+    require_verified_email: false,
+    required_profile_fields: [],
     require_par: false,
     password_reset_ttl_minutes: 30,
     invite_ttl_hours: 4,
@@ -170,6 +172,16 @@ describe("settings form", () => {
     expect(settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, emailChange: true })).toEqual({
       email_change_allowed: true,
     });
+  });
+
+  it("sends the required actions of the realm only when they change", () => {
+    const toggles = { notif: true, suspicious: false, remember: true, breach: false };
+    expect(settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, verifiedEmail: false, profileFields: [] })).toEqual(
+      {},
+    );
+    expect(
+      settingsDiff(before, form, "10.0.0.0/8\n", { ...toggles, verifiedEmail: true, profileFields: ["family_name"] }),
+    ).toEqual({ require_verified_email: true, required_profile_fields: ["family_name"] });
   });
 
   it("sends the alert settings only when they change", () => {

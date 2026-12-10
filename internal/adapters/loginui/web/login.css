@@ -5,8 +5,14 @@
 .field-aside { margin-top: 6px; text-align: right; font-size: 13px; }
 
 /* "Try another way", "Choose another account", "Cancel...". */
-.auth-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-size: 13px; }
-.auth-links .btn-link { font-size: 13px; }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 8px 16px; font-size: 13px; }
+.auth-links .btn-link { font-size: 13px; font-weight: 400; }
+.auth-links[hidden] { display: none; }
+/* A thin line between two links side by side. */
+.auth-links > :not([hidden]) ~ :not([hidden]) { position: relative; }
+.auth-links > :not([hidden]) ~ :not([hidden])::before {
+  content: ""; position: absolute; left: -9px; top: 50%; height: 12px; margin-top: -6px; border-left: 1px solid var(--border-strong);
+}
 
 /* The browser's passkey prompt: what it is waiting for. */
 .prompt-status { font-size: 13px; color: var(--text-muted); }
@@ -33,8 +39,30 @@
 .who span { font-size: 12px; color: var(--text-muted); }
 
 /* "Try another way": the methods, the current one marked. */
-.ways .btn { justify-content: flex-start; }
-.ways .btn[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ways { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.ways li + li { border-top: 1px solid var(--border); }
+.ways .btn { justify-content: space-between; height: 48px; padding: 0 16px; border: 0; border-radius: 0; }
+.ways .btn:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; box-shadow: inset 0 0 0 4px var(--accent-soft); }
+.ways li:first-child .btn { border-top-left-radius: calc(var(--radius-lg) - 1px); border-top-right-radius: calc(var(--radius-lg) - 1px); }
+.ways li:last-child .btn { border-bottom-left-radius: calc(var(--radius-lg) - 1px); border-bottom-right-radius: calc(var(--radius-lg) - 1px); }
+.ways .btn span { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.ways .btn:hover:not(:disabled) { background: var(--surface-alt); color: var(--accent); }
+.ways .btn[aria-current="true"], .ways .btn[aria-current="true"]:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* Two buttons side by side, as one. */
+.joined { display: flex; }
+.joined .btn { flex: 1; }
+.joined .btn:hover, .joined .btn:focus-visible { z-index: 1; position: relative; text-decoration: none; color: var(--accent); }
+.joined .btn:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.joined .btn:last-child { margin-left: -1px; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+
+/* Adding an authenticator app, and the backup codes. */
+#enroll-qr { align-self: center; }
+.cannot-scan { font-size: 13px; text-align: center; }
+.cannot-scan summary { cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+.cannot-scan summary:hover { color: var(--accent); }
+.cannot-scan .secret { margin-top: 8px; }
+#enroll-codes .codes { grid-template-columns: repeat(2, auto); justify-content: space-between; font-size: 14px; letter-spacing: 0; }
 
 /* Consent: what the application receives. */
 .consent { border: 1px solid var(--border); border-radius: var(--radius-lg); }

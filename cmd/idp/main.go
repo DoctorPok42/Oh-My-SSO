@@ -38,7 +38,6 @@ func buildOIDC(publicURL string, idp core.IdentityCore, store oidcstore.Store, p
 		SessionCookieName: httpserver.SessionCookieName,
 		DeviceCookieName:  httpserver.DeviceCookieName,
 		PasskeysEnabled:   passkeys,
-		AccountConsole:    true,
 		PasswordReset:     passwordReset,
 		I18n:              app.Languages(),
 		// Logout tokens to applications on the private network.
@@ -59,7 +58,6 @@ func buildSAML(publicURL string, idp core.IdentityCore, store oidcstore.Store, p
 		SessionCookieName: httpserver.SessionCookieName,
 		DeviceCookieName:  httpserver.DeviceCookieName,
 		PasskeysEnabled:   passkeys,
-		AccountConsole:    true,
 		PasswordReset:     passwordReset,
 		I18n:              app.Languages(),
 	}, idp, store)
@@ -155,6 +153,7 @@ func serve() {
 		httpserver.WithJWKS(c.IdentityCore),
 		httpserver.WithMFA(c.MFA),
 		httpserver.WithAccountConsole(c.Account),
+		httpserver.WithRequiredActions(c.RequiredActions),
 		httpserver.WithOIDC(oidcProvider),
 		httpserver.WithSAML(samlProvider),
 		httpserver.WithPasswordReset(c.PasswordReset),

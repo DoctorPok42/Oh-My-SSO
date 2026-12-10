@@ -76,7 +76,8 @@ func TestAccountConsole_Language_Integration(t *testing.T) {
 	require.Contains(t, page, "Votre langue a été enregistrée.")
 	require.Contains(t, page, `<option value="fr" lang="fr" selected>Français</option>`)
 	require.Contains(t, page, `data-locale-sync="/r/beta/account/language/sync"`, "account.js copies it to beta")
-	require.Contains(t, page, `"account.js.codes.copied":"Copié"`, "the script's texts")
+	require.Contains(t, page, `"account.js.error.unsupported":"Ce navigateur`, "the script's texts")
+	require.Contains(t, page, `data-copied="Copié"`, "those of the shared script")
 
 	// The next page does not ask again.
 	_, page = laptop.get("/account")

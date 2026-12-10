@@ -54,27 +54,32 @@ func (a *Adapter) handleLogin(w http.ResponseWriter, r *http.Request) {
 			a.sendError(w, r, &p, samllib.StatusResponder, statusNoPassive, "the user is not signed in")
 			return
 		}
-		a.renderLogin(w, r, &p, app, "login", nil)
+		a.renderLogin(w, r, &p, app, "login")
 		return
 	}
 
 	as, err := a.core.IssueIdentityAssertion(ctx, sess.ID, app.ID, nil)
-	var mfaErr *core.MFARequiredError
+	var action *core.RequiredActionError
 	switch {
 	case err == nil:
-	case errors.As(err, &mfaErr):
+	case errors.As(err, &action):
+		if p.IsPassive {
+			a.sendError(w, r, &p, samllib.StatusResponder, statusNoPassive, "the user has something to do on the sign-in page first")
+			return
+		}
+		page := a.loginPage(r, &p, app, "")
+		page.SetRequiredAction(action)
+		a.pages.RenderLogin(w, r, http.StatusOK, page)
+		return
+	case errors.Is(err, core.ErrMFARequired):
 		if p.IsPassive {
 			a.sendError(w, r, &p, samllib.StatusResponder, statusNoPassive, "a second factor is required")
 			return
 		}
-		mode := "stepup"
-		if mfaErr.EnrollmentRequired {
-			mode = "enroll"
-		}
-		a.renderLogin(w, r, &p, app, mode, mfaErr.AllowedMethods)
+		a.renderLogin(w, r, &p, app, "stepup")
 		return
 	case errors.Is(err, core.ErrSessionInvalid):
-		a.renderLogin(w, r, &p, app, "login", nil)
+		a.renderLogin(w, r, &p, app, "login")
 		return
 	case core.TimeoutOnClient(err):
 		a.sendError(w, r, &p, samllib.StatusResponder, statusRequestDenied, "this application is temporarily suspended by the administrator")
@@ -176,13 +181,9 @@ func nameIDValue(format string, as *core.IdentityAssertion) (string, error) {
 	}
 }
 
-func (a *Adapter) renderLogin(w http.ResponseWriter, r *http.Request, p *pendingRequest, app *domain.ClientApp, mode string, allowed []domain.MfaMethodType) {
+func (a *Adapter) loginPage(r *http.Request, p *pendingRequest, app *domain.ClientApp, mode string) loginui.Login {
 	realm, _ := realmFrom(r.Context())
 	base := "/r/" + realm.Name
-	methods := make([]string, 0, len(allowed))
-	for _, m := range allowed {
-		methods = append(methods, string(m))
-	}
 	page := loginui.Login{
 		RealmDisplay: firstNonEmpty(realm.DisplayName, realm.Name),
 		ClientName:   firstNonEmpty(app.Name, app.EntityID),
@@ -191,18 +192,20 @@ func (a *Adapter) renderLogin(w http.ResponseWriter, r *http.Request, p *pending
 		Base:         base,
 		Assets:       assets(realm),
 		Mode:         mode,
-		Methods:      strings.Join(methods, ","),
 		Passkeys:     a.cfg.PasskeysEnabled,
 		CancelURL:    base + "/saml/login?id=" + url.QueryEscape(p.ID) + "&cancel=1",
-	}
-	if a.cfg.AccountConsole {
-		page.EnrollURL = base + "/account/security"
 	}
 	if a.cfg.PasswordReset {
 		page.ForgotPasswordURL = base + "/auth/forgot-password"
 	}
 	page.RememberMe, page.RememberMeDays = loginui.RememberMeOffer(a.core.SessionOptions(r.Context(), realm.ID))
+	return page
+}
+
+func (a *Adapter) renderLogin(w http.ResponseWriter, r *http.Request, p *pendingRequest, app *domain.ClientApp, mode string) {
+	page := a.loginPage(r, p, app, mode)
 	if mode == "login" {
+		realm, _ := realmFrom(r.Context())
 		var reauth *core.Account
 		page.LoginHint, reauth, page.Accounts = a.signInChoices(r, realm, app.ID)
 		if reauth != nil {

@@ -22629,6 +22629,9 @@ type InstanceSettingsMutation struct {
 	password_breach_check_enabled   *bool
 	account_deletion_enabled        *bool
 	email_change_allowed            *bool
+	require_verified_email          *bool
+	required_profile_fields         *[]string
+	appendrequired_profile_fields   []string
 	session_idle_minutes            *int
 	addsession_idle_minutes         *int
 	session_max_hours               *int
@@ -23147,6 +23150,107 @@ func (m *InstanceSettingsMutation) OldEmailChangeAllowed(ctx context.Context) (v
 // ResetEmailChangeAllowed resets all changes to the "email_change_allowed" field.
 func (m *InstanceSettingsMutation) ResetEmailChangeAllowed() {
 	m.email_change_allowed = nil
+}
+
+// SetRequireVerifiedEmail sets the "require_verified_email" field.
+func (m *InstanceSettingsMutation) SetRequireVerifiedEmail(b bool) {
+	m.require_verified_email = &b
+}
+
+// RequireVerifiedEmail returns the value of the "require_verified_email" field in the mutation.
+func (m *InstanceSettingsMutation) RequireVerifiedEmail() (r bool, exists bool) {
+	v := m.require_verified_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequireVerifiedEmail returns the old "require_verified_email" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldRequireVerifiedEmail(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequireVerifiedEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequireVerifiedEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequireVerifiedEmail: %w", err)
+	}
+	return oldValue.RequireVerifiedEmail, nil
+}
+
+// ResetRequireVerifiedEmail resets all changes to the "require_verified_email" field.
+func (m *InstanceSettingsMutation) ResetRequireVerifiedEmail() {
+	m.require_verified_email = nil
+}
+
+// SetRequiredProfileFields sets the "required_profile_fields" field.
+func (m *InstanceSettingsMutation) SetRequiredProfileFields(s []string) {
+	m.required_profile_fields = &s
+	m.appendrequired_profile_fields = nil
+}
+
+// RequiredProfileFields returns the value of the "required_profile_fields" field in the mutation.
+func (m *InstanceSettingsMutation) RequiredProfileFields() (r []string, exists bool) {
+	v := m.required_profile_fields
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequiredProfileFields returns the old "required_profile_fields" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldRequiredProfileFields(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequiredProfileFields is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequiredProfileFields requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequiredProfileFields: %w", err)
+	}
+	return oldValue.RequiredProfileFields, nil
+}
+
+// AppendRequiredProfileFields adds s to the "required_profile_fields" field.
+func (m *InstanceSettingsMutation) AppendRequiredProfileFields(s []string) {
+	m.appendrequired_profile_fields = append(m.appendrequired_profile_fields, s...)
+}
+
+// AppendedRequiredProfileFields returns the list of values that were appended to the "required_profile_fields" field in this mutation.
+func (m *InstanceSettingsMutation) AppendedRequiredProfileFields() ([]string, bool) {
+	if len(m.appendrequired_profile_fields) == 0 {
+		return nil, false
+	}
+	return m.appendrequired_profile_fields, true
+}
+
+// ClearRequiredProfileFields clears the value of the "required_profile_fields" field.
+func (m *InstanceSettingsMutation) ClearRequiredProfileFields() {
+	m.required_profile_fields = nil
+	m.appendrequired_profile_fields = nil
+	m.clearedFields[instancesettings.FieldRequiredProfileFields] = struct{}{}
+}
+
+// RequiredProfileFieldsCleared returns if the "required_profile_fields" field was cleared in this mutation.
+func (m *InstanceSettingsMutation) RequiredProfileFieldsCleared() bool {
+	_, ok := m.clearedFields[instancesettings.FieldRequiredProfileFields]
+	return ok
+}
+
+// ResetRequiredProfileFields resets all changes to the "required_profile_fields" field.
+func (m *InstanceSettingsMutation) ResetRequiredProfileFields() {
+	m.required_profile_fields = nil
+	m.appendrequired_profile_fields = nil
+	delete(m.clearedFields, instancesettings.FieldRequiredProfileFields)
 }
 
 // SetSessionIdleMinutes sets the "session_idle_minutes" field.
@@ -25075,7 +25179,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 46)
+	fields := make([]string, 0, 48)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -25099,6 +25203,12 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	}
 	if m.email_change_allowed != nil {
 		fields = append(fields, instancesettings.FieldEmailChangeAllowed)
+	}
+	if m.require_verified_email != nil {
+		fields = append(fields, instancesettings.FieldRequireVerifiedEmail)
+	}
+	if m.required_profile_fields != nil {
+		fields = append(fields, instancesettings.FieldRequiredProfileFields)
 	}
 	if m.session_idle_minutes != nil {
 		fields = append(fields, instancesettings.FieldSessionIdleMinutes)
@@ -25238,6 +25348,10 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.AccountDeletionEnabled()
 	case instancesettings.FieldEmailChangeAllowed:
 		return m.EmailChangeAllowed()
+	case instancesettings.FieldRequireVerifiedEmail:
+		return m.RequireVerifiedEmail()
+	case instancesettings.FieldRequiredProfileFields:
+		return m.RequiredProfileFields()
 	case instancesettings.FieldSessionIdleMinutes:
 		return m.SessionIdleMinutes()
 	case instancesettings.FieldSessionMaxHours:
@@ -25339,6 +25453,10 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldAccountDeletionEnabled(ctx)
 	case instancesettings.FieldEmailChangeAllowed:
 		return m.OldEmailChangeAllowed(ctx)
+	case instancesettings.FieldRequireVerifiedEmail:
+		return m.OldRequireVerifiedEmail(ctx)
+	case instancesettings.FieldRequiredProfileFields:
+		return m.OldRequiredProfileFields(ctx)
 	case instancesettings.FieldSessionIdleMinutes:
 		return m.OldSessionIdleMinutes(ctx)
 	case instancesettings.FieldSessionMaxHours:
@@ -25479,6 +25597,20 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetEmailChangeAllowed(v)
+		return nil
+	case instancesettings.FieldRequireVerifiedEmail:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequireVerifiedEmail(v)
+		return nil
+	case instancesettings.FieldRequiredProfileFields:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequiredProfileFields(v)
 		return nil
 	case instancesettings.FieldSessionIdleMinutes:
 		v, ok := value.(int)
@@ -26055,6 +26187,9 @@ func (m *InstanceSettingsMutation) AddField(name string, value ent.Value) error 
 // mutation.
 func (m *InstanceSettingsMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(instancesettings.FieldRequiredProfileFields) {
+		fields = append(fields, instancesettings.FieldRequiredProfileFields)
+	}
 	if m.FieldCleared(instancesettings.FieldIPAllowlist) {
 		fields = append(fields, instancesettings.FieldIPAllowlist)
 	}
@@ -26084,6 +26219,9 @@ func (m *InstanceSettingsMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *InstanceSettingsMutation) ClearField(name string) error {
 	switch name {
+	case instancesettings.FieldRequiredProfileFields:
+		m.ClearRequiredProfileFields()
+		return nil
 	case instancesettings.FieldIPAllowlist:
 		m.ClearIPAllowlist()
 		return nil
@@ -26130,6 +26268,12 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldEmailChangeAllowed:
 		m.ResetEmailChangeAllowed()
+		return nil
+	case instancesettings.FieldRequireVerifiedEmail:
+		m.ResetRequireVerifiedEmail()
+		return nil
+	case instancesettings.FieldRequiredProfileFields:
+		m.ResetRequiredProfileFields()
 		return nil
 	case instancesettings.FieldSessionIdleMinutes:
 		m.ResetSessionIdleMinutes()
@@ -44897,6 +45041,8 @@ type UserMutation struct {
 	password_history                 *[]string
 	appendpassword_history           []string
 	must_change_password             *bool
+	required_actions                 *[]string
+	appendrequired_actions           []string
 	email                            *string
 	email_verified_at                *time.Time
 	pending_email                    *string
@@ -45324,6 +45470,71 @@ func (m *UserMutation) OldMustChangePassword(ctx context.Context) (v bool, err e
 // ResetMustChangePassword resets all changes to the "must_change_password" field.
 func (m *UserMutation) ResetMustChangePassword() {
 	m.must_change_password = nil
+}
+
+// SetRequiredActions sets the "required_actions" field.
+func (m *UserMutation) SetRequiredActions(s []string) {
+	m.required_actions = &s
+	m.appendrequired_actions = nil
+}
+
+// RequiredActions returns the value of the "required_actions" field in the mutation.
+func (m *UserMutation) RequiredActions() (r []string, exists bool) {
+	v := m.required_actions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequiredActions returns the old "required_actions" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldRequiredActions(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequiredActions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequiredActions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequiredActions: %w", err)
+	}
+	return oldValue.RequiredActions, nil
+}
+
+// AppendRequiredActions adds s to the "required_actions" field.
+func (m *UserMutation) AppendRequiredActions(s []string) {
+	m.appendrequired_actions = append(m.appendrequired_actions, s...)
+}
+
+// AppendedRequiredActions returns the list of values that were appended to the "required_actions" field in this mutation.
+func (m *UserMutation) AppendedRequiredActions() ([]string, bool) {
+	if len(m.appendrequired_actions) == 0 {
+		return nil, false
+	}
+	return m.appendrequired_actions, true
+}
+
+// ClearRequiredActions clears the value of the "required_actions" field.
+func (m *UserMutation) ClearRequiredActions() {
+	m.required_actions = nil
+	m.appendrequired_actions = nil
+	m.clearedFields[user.FieldRequiredActions] = struct{}{}
+}
+
+// RequiredActionsCleared returns if the "required_actions" field was cleared in this mutation.
+func (m *UserMutation) RequiredActionsCleared() bool {
+	_, ok := m.clearedFields[user.FieldRequiredActions]
+	return ok
+}
+
+// ResetRequiredActions resets all changes to the "required_actions" field.
+func (m *UserMutation) ResetRequiredActions() {
+	m.required_actions = nil
+	m.appendrequired_actions = nil
+	delete(m.clearedFields, user.FieldRequiredActions)
 }
 
 // SetEmail sets the "email" field.
@@ -46840,7 +47051,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.realm != nil {
 		fields = append(fields, user.FieldRealmID)
 	}
@@ -46858,6 +47069,9 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.must_change_password != nil {
 		fields = append(fields, user.FieldMustChangePassword)
+	}
+	if m.required_actions != nil {
+		fields = append(fields, user.FieldRequiredActions)
 	}
 	if m.email != nil {
 		fields = append(fields, user.FieldEmail)
@@ -46924,6 +47138,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.PasswordHistory()
 	case user.FieldMustChangePassword:
 		return m.MustChangePassword()
+	case user.FieldRequiredActions:
+		return m.RequiredActions()
 	case user.FieldEmail:
 		return m.Email()
 	case user.FieldEmailVerifiedAt:
@@ -46975,6 +47191,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldPasswordHistory(ctx)
 	case user.FieldMustChangePassword:
 		return m.OldMustChangePassword(ctx)
+	case user.FieldRequiredActions:
+		return m.OldRequiredActions(ctx)
 	case user.FieldEmail:
 		return m.OldEmail(ctx)
 	case user.FieldEmailVerifiedAt:
@@ -47055,6 +47273,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMustChangePassword(v)
+		return nil
+	case user.FieldRequiredActions:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequiredActions(v)
 		return nil
 	case user.FieldEmail:
 		v, ok := value.(string)
@@ -47224,6 +47449,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldPasswordHistory) {
 		fields = append(fields, user.FieldPasswordHistory)
 	}
+	if m.FieldCleared(user.FieldRequiredActions) {
+		fields = append(fields, user.FieldRequiredActions)
+	}
 	if m.FieldCleared(user.FieldEmailVerifiedAt) {
 		fields = append(fields, user.FieldEmailVerifiedAt)
 	}
@@ -47270,6 +47498,9 @@ func (m *UserMutation) ClearField(name string) error {
 		return nil
 	case user.FieldPasswordHistory:
 		m.ClearPasswordHistory()
+		return nil
+	case user.FieldRequiredActions:
+		m.ClearRequiredActions()
 		return nil
 	case user.FieldEmailVerifiedAt:
 		m.ClearEmailVerifiedAt()
@@ -47323,6 +47554,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldMustChangePassword:
 		m.ResetMustChangePassword()
+		return nil
+	case user.FieldRequiredActions:
+		m.ResetRequiredActions()
 		return nil
 	case user.FieldEmail:
 		m.ResetEmail()

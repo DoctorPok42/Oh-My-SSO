@@ -5,6 +5,24 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains a `required_actions` column on `users`, and `require_verified_email` and
+  `required_profile_fields` on `instance_settings`: the `migrate` image applies them.
+
+### Added
+- Required actions at sign-in (F-13): a new password, a second factor, a confirmed address or a complete profile can
+  be required per user or per realm, and no token or SAML assertion is issued before they are done.
+- A required second factor (authenticator app, passkey, security key) is added on the sign-in page, with its backup
+  codes, and the sign-in goes on: no more detour through the account console.
+
+### Changed
+- A forced or expired password opens a session limited to replacing it, with the link sent by e-mail (an expired one
+  on the spot after a second factor). A passkey sign-in no longer gets around a forced one.
+
+### Deprecated
+- `POST /auth/login` still answers 403 `password_change_required` / `password_expired` to a client that does not send
+  `"required_actions": true`; the next version stops.
+
 ## [1.2.0-rc.1] - 2026-12-09
 
 Administrator alerts, signed webhooks and a tamper-evident audit log sent to a SIEM, on top of 1.1.0.

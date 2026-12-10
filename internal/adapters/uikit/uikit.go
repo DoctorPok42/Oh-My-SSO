@@ -32,7 +32,7 @@ import (
 	"sync"
 )
 
-//go:embed web/omsso.css web/otp.js web/icon.svg web/*.woff2
+//go:embed web/omsso.css web/otp.js web/factors.js web/password-toggle.js web/icon.svg web/*.woff2
 var webFS embed.FS
 
 // HasAsset reports whether name is one of the design system's files.
@@ -46,7 +46,7 @@ func HasAsset(name string) bool {
 	return err == nil
 }
 
-// Asset serves omsso.css, otp.js, icon.svg (the favicon of every page) and
+// Asset serves omsso.css, otp.js, factors.js, password-toggle.js, icon.svg (the favicon of every page) and
 // the fonts. name is the file name (the last path segment of the request).
 func Asset(w http.ResponseWriter, r *http.Request, name string) {
 	var ctype, cache string
@@ -75,7 +75,9 @@ func Asset(w http.ResponseWriter, r *http.Request, name string) {
 // StaticCache: the stylesheets and scripts of the pages. Fresh for 5 minutes;
 // after that the browser uses its copy at once and checks it in the
 // background: a page never waits for them, and a new version (a new ETag)
-// shows on the next page.
+// shows on the next page. When a page does not work with the previous version
+// of one of them, change its address in the templates (login.js?v=2): else a
+// returning browser runs the old script on the new page once.
 const StaticCache = "public, max-age=300, stale-while-revalidate=604800"
 
 // staticFile: one embedded file, ready to serve: they never change while the

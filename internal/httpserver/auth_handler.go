@@ -39,6 +39,10 @@ type loginRequest struct {
 	RememberMe bool `json:"remember_me,omitempty"`
 	// AccountID: the password was typed on this tile of "Pick an account"
 	AccountID string `json:"account_id,omitempty"`
+	// RequiredActions: the client sends the user through their required
+	// actions (it reloads the application's sign-in page). Without it, a
+	// forced or expired password is a 403, for one more version.
+	RequiredActions bool `json:"required_actions,omitempty"`
 }
 
 // loginResponse. "status" tells the next step:
@@ -127,6 +131,8 @@ func (s *Server) writeLoginError(w http.ResponseWriter, r *http.Request, attempt
 	case errors.Is(err, service.ErrTimeoutActive):
 		s.releaseLogin(r, attempt)
 		writeTimeoutError(w, err)
+	// Deprecated: only for a client that does not send required_actions, for
+	// one version (see service.AuthenticateLocalParams).
 	case errors.Is(err, service.ErrPasswordChangeRequired):
 		s.releaseLogin(r, attempt)
 		writeError(w, http.StatusForbidden, "password_change_required")
@@ -183,6 +189,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		// A device the user signed in from before is not held by a lock
 		// others caused (audit B-14).
 		DeviceFingerprint: service.DeviceFingerprint(deviceIDFromRequest(r)),
+		RequiredActions:   req.RequiredActions && s.actions != nil,
 	})
 	if err != nil {
 		s.writeLoginError(w, r, attempt, err)

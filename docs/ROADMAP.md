@@ -23,7 +23,7 @@ S (small), M (medium) or L (large).
 Forced password change and MFA enrolment are two special cases in the sign-in flow. A general mechanism comes first:
 it is a prerequisite of self-registration (lot 17), of the profile to complete after JIT provisioning (lot 16) and of
 terms of service (lot 27).
-- [ ] Required actions, as in Keycloak: take over forced password change and MFA enrolment, then add "verify your
+- [x] Required actions, as in Keycloak: take over forced password change and MFA enrolment, then add "verify your
   address" and "complete your profile". Each new rule becomes an action, not a special case. (F-13, L)
 
 ### Lot 16 — External identity providers

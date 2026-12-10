@@ -107,6 +107,11 @@ func EmailChangeAllowed(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldEmailChangeAllowed, v))
 }
 
+// RequireVerifiedEmail applies equality check predicate on the "require_verified_email" field. It's identical to RequireVerifiedEmailEQ.
+func RequireVerifiedEmail(v bool) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldRequireVerifiedEmail, v))
+}
+
 // SessionIdleMinutes applies equality check predicate on the "session_idle_minutes" field. It's identical to SessionIdleMinutesEQ.
 func SessionIdleMinutes(v int) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldEQ(FieldSessionIdleMinutes, v))
@@ -584,6 +589,26 @@ func EmailChangeAllowedEQ(v bool) predicate.InstanceSettings {
 // EmailChangeAllowedNEQ applies the NEQ predicate on the "email_change_allowed" field.
 func EmailChangeAllowedNEQ(v bool) predicate.InstanceSettings {
 	return predicate.InstanceSettings(sql.FieldNEQ(FieldEmailChangeAllowed, v))
+}
+
+// RequireVerifiedEmailEQ applies the EQ predicate on the "require_verified_email" field.
+func RequireVerifiedEmailEQ(v bool) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldEQ(FieldRequireVerifiedEmail, v))
+}
+
+// RequireVerifiedEmailNEQ applies the NEQ predicate on the "require_verified_email" field.
+func RequireVerifiedEmailNEQ(v bool) predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNEQ(FieldRequireVerifiedEmail, v))
+}
+
+// RequiredProfileFieldsIsNil applies the IsNil predicate on the "required_profile_fields" field.
+func RequiredProfileFieldsIsNil() predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldIsNull(FieldRequiredProfileFields))
+}
+
+// RequiredProfileFieldsNotNil applies the NotNil predicate on the "required_profile_fields" field.
+func RequiredProfileFieldsNotNil() predicate.InstanceSettings {
+	return predicate.InstanceSettings(sql.FieldNotNull(FieldRequiredProfileFields))
 }
 
 // SessionIdleMinutesEQ applies the EQ predicate on the "session_idle_minutes" field.

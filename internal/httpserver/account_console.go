@@ -17,6 +17,7 @@ import (
 
 	"sso.internal/sso/internal/adapters/accountui"
 	"sso.internal/sso/internal/adapters/loginui"
+	"sso.internal/sso/internal/core"
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/service"
@@ -205,6 +206,20 @@ func (s *Server) accountSession(next http.Handler) http.Handler {
 			return
 		}
 
+		// A session that has a required action to do opens nothing else.
+		// Signing out stays possible, whatever the check says.
+		if r.URL.Path != accountBase(realm.Name)+"/signout" {
+			action, err := s.blockingAction(ctx, sess, user)
+			if err != nil {
+				s.accountFailure(w, r, err)
+				return
+			}
+			if action != nil {
+				s.accountAction(w, r, realm, action)
+				return
+			}
+		}
+
 		a := &acct{realm: realm, sess: sess, user: user, csrf: accountCSRF(raw)}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			r.Body = http.MaxBytesReader(w, r.Body, maxAccountFormSize)
@@ -237,6 +252,19 @@ func (s *Server) accountSignIn(w http.ResponseWriter, r *http.Request, realm *do
 	page := s.loginPage(realm, "login")
 	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
 	page.RememberMe, page.RememberMeDays = s.rememberMeOffer(r.Context(), realm.ID)
+	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
+}
+
+// accountAction shows the page of a required action in place of the console;
+// once done, the page reloads. Anything but a GET goes back to the console.
+func (s *Server) accountAction(w http.ResponseWriter, r *http.Request, realm *domain.Realm, action *core.RequiredActionError) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		s.accountRedirect(w, r, accountBase(realm.Name))
+		return
+	}
+	page := s.loginPage(realm, "")
+	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
+	page.SetRequiredAction(action)
 	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
 }
 

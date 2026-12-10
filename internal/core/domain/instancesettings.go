@@ -14,11 +14,13 @@ type InstanceSettings struct {
 	RealmID                     string
 	ManagedBy                   InstanceSettingsManagedBy
 	MinPasswordLength           int
-	PasswordExpiryDays          int  // 0: never
-	PasswordHistoryCount        int  // a new password must differ from the last N; 0: off
-	PasswordBreachCheckEnabled  bool // check new passwords against Have I Been Pwned
-	AccountDeletionEnabled      bool // users may ask for their account to be deleted (account console)
-	EmailChangeAllowed          bool // users may change their e-mail address (account console)
+	PasswordExpiryDays          int      // 0: never
+	PasswordHistoryCount        int      // a new password must differ from the last N; 0: off
+	PasswordBreachCheckEnabled  bool     // check new passwords against Have I Been Pwned
+	AccountDeletionEnabled      bool     // users may ask for their account to be deleted (account console)
+	EmailChangeAllowed          bool     // users may change their e-mail address (account console)
+	RequireVerifiedEmail        bool     // required action verify_email, for every user
+	RequiredProfileFields       []string // required action complete_profile: the fields every user must have
 	SessionIdleMinutes          int
 	SessionMaxHours             int
 	RememberMeEnabled           bool

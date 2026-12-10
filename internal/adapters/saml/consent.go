@@ -14,10 +14,9 @@ import (
 	"sso.internal/sso/internal/adapters/loginui"
 	"sso.internal/sso/internal/clientip"
 	"sso.internal/sso/internal/core"
-	"sso.internal/sso/internal/i18n"
 	"sso.internal/sso/internal/core/domain"
+	"sso.internal/sso/internal/i18n"
 )
-
 
 const scopeNameIDEmail = "email"
 
@@ -70,7 +69,7 @@ func (a *Adapter) consentStep(w http.ResponseWriter, r *http.Request, p *pending
 	switch {
 	case err == nil:
 	case errors.Is(err, core.ErrSessionInvalid):
-		a.renderLogin(w, r, p, app, "login", nil)
+		a.renderLogin(w, r, p, app, "login")
 		return false
 	default:
 		a.logger.ErrorContext(ctx, "saml: consent check failed", "error", err, "entity_id", app.EntityID)

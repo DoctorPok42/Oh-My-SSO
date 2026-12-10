@@ -8,6 +8,7 @@ import type {
   InviteResult,
   List,
   Permission,
+  RequiredAction,
   UserDetail,
   UserImport,
   UserImportLinks,
@@ -153,6 +154,17 @@ export async function setUserGroups(realm: string, id: string, groupIds: string[
 export async function setUserRoles(realm: string, id: string, roleIds: string[]) {
   return act(() =>
     api<UserDetail>(apiPath(["realms", realm, "users", id, "roles"]), { method: "PUT", body: { role_ids: roleIds } }),
+  );
+}
+
+/** Changes what the user must do at sign-in; update_password signs them out and e-mails them a link. */
+export async function changeRequiredActions(
+  realm: string,
+  id: string,
+  body: { add: RequiredAction[]; remove: RequiredAction[] },
+) {
+  return act(() =>
+    api<UserDetail>(apiPath(["realms", realm, "users", id, "required-actions"]), { method: "PATCH", body }),
   );
 }
 

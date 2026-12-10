@@ -7,6 +7,7 @@ import { useAction } from "@/components/console/use-action";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { ChipSelect } from "@/components/ui/chip-select";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
@@ -65,6 +66,8 @@ export function SettingsForm({
   const [deletion, setDeletion] = useState(settings.account_deletion_enabled);
   const [emailChange, setEmailChange] = useState(settings.email_change_allowed);
   const [par, setPar] = useState(settings.require_par);
+  const [verifiedEmail, setVerifiedEmail] = useState(settings.require_verified_email);
+  const [profileFields, setProfileFields] = useState(settings.required_profile_fields);
   const [locale, setLocale] = useState(settings.default_locale || "en");
   const [mail, setMail] = useState(Object.fromEntries(MAIL_FIELDS.map((k) => [k, settings[k] ?? ""])) as MailForm);
   // Administrator alerts: the master realm's settings only. secret: null = unchanged, "" = removed.
@@ -83,7 +86,7 @@ export function SettingsForm({
     settings,
     form,
     allowlist,
-    { notif, suspicious, remember, breach, deletion, emailChange, par },
+    { notif, suspicious, remember, breach, deletion, emailChange, par, verifiedEmail, profileFields },
     locale,
     mail,
     alerts, // unchanged outside master: nothing sent
@@ -305,7 +308,7 @@ export function SettingsForm({
                   t("settings.password.expiry", "Password expiry (days)"),
                   t(
                     "settings.password.expiry_hint",
-                    '0: never (advised by NIST SP 800-63B). From 1 to 3650: older passwords are refused at sign-in, and replaced with "Forgot password". Needs e-mail.',
+                    "0: never (advised by NIST SP 800-63B). From 1 to 3650: older passwords must be replaced at sign-in: on the spot after a second factor, else with a link sent by e-mail. Needs e-mail.",
                   ),
                 )}
                 {num(
@@ -393,6 +396,44 @@ export function SettingsForm({
                       "How often SAML clients with a metadata URL fetch it again to follow their provider. 0: never.",
                     ),
                   )}
+                </div>
+              </Card>
+              <Card>
+                <CardTitle>{t("settings.actions.title", "Required at sign-in")}</CardTitle>
+                <CardDescription>
+                  {t(
+                    "settings.actions.description",
+                    "What every user of this realm must have done before any application accepts them. Those already signed in are asked too, at the next refresh of their applications.",
+                  )}
+                </CardDescription>
+                <div className="mt-4 space-y-4">
+                  <Toggle
+                    label={t("settings.actions.verified_email", "A confirmed e-mail address")}
+                    hint={t(
+                      "settings.actions.verified_email_hint",
+                      "Users open a link sent to their address, once. Needs e-mail.",
+                    )}
+                    checked={verifiedEmail}
+                    onChange={setVerifiedEmail}
+                    // The address is confirmed by e-mail: without it, it can only be turned off.
+                    locked={locked || (!settings.email_enabled && !verifiedEmail)}
+                  />
+                  <Field
+                    label={t("settings.actions.profile", "Profile fields")}
+                    hint={t("settings.actions.profile_hint", "Users who miss one fill it themselves.")}
+                    error={error?.field === "required_profile_fields" ? error.message : undefined}
+                  >
+                    <ChipSelect
+                      label={t("settings.actions.profile", "Profile fields")}
+                      options={[
+                        { id: "given_name", name: t("users.field.given_name", "First name") },
+                        { id: "family_name", name: t("users.field.family_name", "Last name") },
+                      ]}
+                      value={profileFields}
+                      onChange={setProfileFields}
+                      disabled={locked}
+                    />
+                  </Field>
                 </div>
               </Card>
               <Card>

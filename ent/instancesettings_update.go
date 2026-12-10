@@ -149,6 +149,38 @@ func (_u *InstanceSettingsUpdate) SetNillableEmailChangeAllowed(v *bool) *Instan
 	return _u
 }
 
+// SetRequireVerifiedEmail sets the "require_verified_email" field.
+func (_u *InstanceSettingsUpdate) SetRequireVerifiedEmail(v bool) *InstanceSettingsUpdate {
+	_u.mutation.SetRequireVerifiedEmail(v)
+	return _u
+}
+
+// SetNillableRequireVerifiedEmail sets the "require_verified_email" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableRequireVerifiedEmail(v *bool) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetRequireVerifiedEmail(*v)
+	}
+	return _u
+}
+
+// SetRequiredProfileFields sets the "required_profile_fields" field.
+func (_u *InstanceSettingsUpdate) SetRequiredProfileFields(v []string) *InstanceSettingsUpdate {
+	_u.mutation.SetRequiredProfileFields(v)
+	return _u
+}
+
+// AppendRequiredProfileFields appends value to the "required_profile_fields" field.
+func (_u *InstanceSettingsUpdate) AppendRequiredProfileFields(v []string) *InstanceSettingsUpdate {
+	_u.mutation.AppendRequiredProfileFields(v)
+	return _u
+}
+
+// ClearRequiredProfileFields clears the value of the "required_profile_fields" field.
+func (_u *InstanceSettingsUpdate) ClearRequiredProfileFields() *InstanceSettingsUpdate {
+	_u.mutation.ClearRequiredProfileFields()
+	return _u
+}
+
 // SetSessionIdleMinutes sets the "session_idle_minutes" field.
 func (_u *InstanceSettingsUpdate) SetSessionIdleMinutes(v int) *InstanceSettingsUpdate {
 	_u.mutation.ResetSessionIdleMinutes()
@@ -930,6 +962,20 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.EmailChangeAllowed(); ok {
 		_spec.SetField(instancesettings.FieldEmailChangeAllowed, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.RequireVerifiedEmail(); ok {
+		_spec.SetField(instancesettings.FieldRequireVerifiedEmail, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequiredProfileFields(); ok {
+		_spec.SetField(instancesettings.FieldRequiredProfileFields, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRequiredProfileFields(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, instancesettings.FieldRequiredProfileFields, value)
+		})
+	}
+	if _u.mutation.RequiredProfileFieldsCleared() {
+		_spec.ClearField(instancesettings.FieldRequiredProfileFields, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.SessionIdleMinutes(); ok {
 		_spec.SetField(instancesettings.FieldSessionIdleMinutes, field.TypeInt, value)
 	}
@@ -1265,6 +1311,38 @@ func (_u *InstanceSettingsUpdateOne) SetNillableEmailChangeAllowed(v *bool) *Ins
 	if v != nil {
 		_u.SetEmailChangeAllowed(*v)
 	}
+	return _u
+}
+
+// SetRequireVerifiedEmail sets the "require_verified_email" field.
+func (_u *InstanceSettingsUpdateOne) SetRequireVerifiedEmail(v bool) *InstanceSettingsUpdateOne {
+	_u.mutation.SetRequireVerifiedEmail(v)
+	return _u
+}
+
+// SetNillableRequireVerifiedEmail sets the "require_verified_email" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableRequireVerifiedEmail(v *bool) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetRequireVerifiedEmail(*v)
+	}
+	return _u
+}
+
+// SetRequiredProfileFields sets the "required_profile_fields" field.
+func (_u *InstanceSettingsUpdateOne) SetRequiredProfileFields(v []string) *InstanceSettingsUpdateOne {
+	_u.mutation.SetRequiredProfileFields(v)
+	return _u
+}
+
+// AppendRequiredProfileFields appends value to the "required_profile_fields" field.
+func (_u *InstanceSettingsUpdateOne) AppendRequiredProfileFields(v []string) *InstanceSettingsUpdateOne {
+	_u.mutation.AppendRequiredProfileFields(v)
+	return _u
+}
+
+// ClearRequiredProfileFields clears the value of the "required_profile_fields" field.
+func (_u *InstanceSettingsUpdateOne) ClearRequiredProfileFields() *InstanceSettingsUpdateOne {
+	_u.mutation.ClearRequiredProfileFields()
 	return _u
 }
 
@@ -2078,6 +2156,20 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if value, ok := _u.mutation.EmailChangeAllowed(); ok {
 		_spec.SetField(instancesettings.FieldEmailChangeAllowed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequireVerifiedEmail(); ok {
+		_spec.SetField(instancesettings.FieldRequireVerifiedEmail, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequiredProfileFields(); ok {
+		_spec.SetField(instancesettings.FieldRequiredProfileFields, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRequiredProfileFields(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, instancesettings.FieldRequiredProfileFields, value)
+		})
+	}
+	if _u.mutation.RequiredProfileFieldsCleared() {
+		_spec.ClearField(instancesettings.FieldRequiredProfileFields, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.SessionIdleMinutes(); ok {
 		_spec.SetField(instancesettings.FieldSessionIdleMinutes, field.TypeInt, value)

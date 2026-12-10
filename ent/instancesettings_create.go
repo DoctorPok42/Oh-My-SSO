@@ -126,6 +126,26 @@ func (_c *InstanceSettingsCreate) SetNillableEmailChangeAllowed(v *bool) *Instan
 	return _c
 }
 
+// SetRequireVerifiedEmail sets the "require_verified_email" field.
+func (_c *InstanceSettingsCreate) SetRequireVerifiedEmail(v bool) *InstanceSettingsCreate {
+	_c.mutation.SetRequireVerifiedEmail(v)
+	return _c
+}
+
+// SetNillableRequireVerifiedEmail sets the "require_verified_email" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableRequireVerifiedEmail(v *bool) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetRequireVerifiedEmail(*v)
+	}
+	return _c
+}
+
+// SetRequiredProfileFields sets the "required_profile_fields" field.
+func (_c *InstanceSettingsCreate) SetRequiredProfileFields(v []string) *InstanceSettingsCreate {
+	_c.mutation.SetRequiredProfileFields(v)
+	return _c
+}
+
 // SetSessionIdleMinutes sets the "session_idle_minutes" field.
 func (_c *InstanceSettingsCreate) SetSessionIdleMinutes(v int) *InstanceSettingsCreate {
 	_c.mutation.SetSessionIdleMinutes(v)
@@ -724,6 +744,10 @@ func (_c *InstanceSettingsCreate) defaults() {
 		v := instancesettings.DefaultEmailChangeAllowed
 		_c.mutation.SetEmailChangeAllowed(v)
 	}
+	if _, ok := _c.mutation.RequireVerifiedEmail(); !ok {
+		v := instancesettings.DefaultRequireVerifiedEmail
+		_c.mutation.SetRequireVerifiedEmail(v)
+	}
 	if _, ok := _c.mutation.SessionIdleMinutes(); !ok {
 		v := instancesettings.DefaultSessionIdleMinutes
 		_c.mutation.SetSessionIdleMinutes(v)
@@ -892,6 +916,9 @@ func (_c *InstanceSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.EmailChangeAllowed(); !ok {
 		return &ValidationError{Name: "email_change_allowed", err: errors.New(`ent: missing required field "InstanceSettings.email_change_allowed"`)}
+	}
+	if _, ok := _c.mutation.RequireVerifiedEmail(); !ok {
+		return &ValidationError{Name: "require_verified_email", err: errors.New(`ent: missing required field "InstanceSettings.require_verified_email"`)}
 	}
 	if _, ok := _c.mutation.SessionIdleMinutes(); !ok {
 		return &ValidationError{Name: "session_idle_minutes", err: errors.New(`ent: missing required field "InstanceSettings.session_idle_minutes"`)}
@@ -1062,6 +1089,14 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 	if value, ok := _c.mutation.EmailChangeAllowed(); ok {
 		_spec.SetField(instancesettings.FieldEmailChangeAllowed, field.TypeBool, value)
 		_node.EmailChangeAllowed = value
+	}
+	if value, ok := _c.mutation.RequireVerifiedEmail(); ok {
+		_spec.SetField(instancesettings.FieldRequireVerifiedEmail, field.TypeBool, value)
+		_node.RequireVerifiedEmail = value
+	}
+	if value, ok := _c.mutation.RequiredProfileFields(); ok {
+		_spec.SetField(instancesettings.FieldRequiredProfileFields, field.TypeJSON, value)
+		_node.RequiredProfileFields = value
 	}
 	if value, ok := _c.mutation.SessionIdleMinutes(); ok {
 		_spec.SetField(instancesettings.FieldSessionIdleMinutes, field.TypeInt, value)

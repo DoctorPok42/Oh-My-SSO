@@ -30,6 +30,8 @@ type UpdateInstanceSettingsParams struct {
 	PasswordBreachCheckEnabled  *bool
 	AccountDeletionEnabled      *bool
 	EmailChangeAllowed          *bool
+	RequireVerifiedEmail        *bool
+	RequiredProfileFields       *[]string
 	SessionIdleMinutes          *int
 	SessionMaxHours             *int
 	RememberMeEnabled           *bool

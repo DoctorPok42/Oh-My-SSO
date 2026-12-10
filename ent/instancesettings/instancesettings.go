@@ -31,6 +31,10 @@ const (
 	FieldAccountDeletionEnabled = "account_deletion_enabled"
 	// FieldEmailChangeAllowed holds the string denoting the email_change_allowed field in the database.
 	FieldEmailChangeAllowed = "email_change_allowed"
+	// FieldRequireVerifiedEmail holds the string denoting the require_verified_email field in the database.
+	FieldRequireVerifiedEmail = "require_verified_email"
+	// FieldRequiredProfileFields holds the string denoting the required_profile_fields field in the database.
+	FieldRequiredProfileFields = "required_profile_fields"
 	// FieldSessionIdleMinutes holds the string denoting the session_idle_minutes field in the database.
 	FieldSessionIdleMinutes = "session_idle_minutes"
 	// FieldSessionMaxHours holds the string denoting the session_max_hours field in the database.
@@ -131,6 +135,8 @@ var Columns = []string{
 	FieldPasswordBreachCheckEnabled,
 	FieldAccountDeletionEnabled,
 	FieldEmailChangeAllowed,
+	FieldRequireVerifiedEmail,
+	FieldRequiredProfileFields,
 	FieldSessionIdleMinutes,
 	FieldSessionMaxHours,
 	FieldRememberMeEnabled,
@@ -198,6 +204,8 @@ var (
 	DefaultAccountDeletionEnabled bool
 	// DefaultEmailChangeAllowed holds the default value on creation for the "email_change_allowed" field.
 	DefaultEmailChangeAllowed bool
+	// DefaultRequireVerifiedEmail holds the default value on creation for the "require_verified_email" field.
+	DefaultRequireVerifiedEmail bool
 	// DefaultSessionIdleMinutes holds the default value on creation for the "session_idle_minutes" field.
 	DefaultSessionIdleMinutes int
 	// DefaultSessionMaxHours holds the default value on creation for the "session_max_hours" field.
@@ -318,6 +326,11 @@ func ByAccountDeletionEnabled(opts ...sql.OrderTermOption) OrderOption {
 // ByEmailChangeAllowed orders the results by the email_change_allowed field.
 func ByEmailChangeAllowed(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEmailChangeAllowed, opts...).ToFunc()
+}
+
+// ByRequireVerifiedEmail orders the results by the require_verified_email field.
+func ByRequireVerifiedEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequireVerifiedEmail, opts...).ToFunc()
 }
 
 // BySessionIdleMinutes orders the results by the session_idle_minutes field.

@@ -96,6 +96,12 @@ func (_c *UserCreate) SetNillableMustChangePassword(v *bool) *UserCreate {
 	return _c
 }
 
+// SetRequiredActions sets the "required_actions" field.
+func (_c *UserCreate) SetRequiredActions(v []string) *UserCreate {
+	_c.mutation.SetRequiredActions(v)
+	return _c
+}
+
 // SetEmail sets the "email" field.
 func (_c *UserCreate) SetEmail(v string) *UserCreate {
 	_c.mutation.SetEmail(v)
@@ -697,6 +703,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.MustChangePassword(); ok {
 		_spec.SetField(user.FieldMustChangePassword, field.TypeBool, value)
 		_node.MustChangePassword = value
+	}
+	if value, ok := _c.mutation.RequiredActions(); ok {
+		_spec.SetField(user.FieldRequiredActions, field.TypeJSON, value)
+		_node.RequiredActions = value
 	}
 	if value, ok := _c.mutation.Email(); ok {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)

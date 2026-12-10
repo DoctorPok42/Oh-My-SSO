@@ -794,7 +794,8 @@ func toTokenError(err error) error {
 		errors.Is(err, core.ErrTimeoutActive),
 		errors.Is(err, core.ErrAccountDeletionScheduled),
 		errors.Is(err, core.ErrClientNotFound),
-		errors.Is(err, core.ErrMFARequired):
+		errors.Is(err, core.ErrMFARequired),
+		errors.Is(err, core.ErrRequiredAction):
 		return oidc.ErrInvalidGrant().WithParent(err)
 	case errors.Is(err, core.ErrScopeNotGranted):
 		return oidc.ErrInvalidScope().WithParent(err)

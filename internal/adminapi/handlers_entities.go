@@ -546,6 +546,25 @@ func (s *Server) handleSetUserRoles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, v)
 }
 
+// PATCH /users/{id}/required-actions: what the user must do at sign-in
+// (update_password, configure_mfa, verify_email, complete_profile), as
+// changes to what is required now.
+func (s *Server) handleChangeRequiredActions(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Add    []string `json:"add"`
+		Remove []string `json:"remove"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	v, err := s.d.Admin.ChangeRequiredActions(r.Context(), adminFrom(r).actor, realmFrom(r), chi.URLParam(r, "id"), in.Add, in.Remove)
+	if err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
 func (s *Server) handleResetUserMFA(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Reason string `json:"reason"`

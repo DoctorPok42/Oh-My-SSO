@@ -12,7 +12,6 @@ import (
 	"sso.internal/sso/internal/ratelimit"
 )
 
-
 const maxWebAuthnBodySize = 64 << 10
 
 type passkeyRegisterRequest struct {
@@ -39,7 +38,7 @@ func (s *Server) mountWebAuthn(r chi.Router) {
 		r.Post("/verify", s.handlePasskeyStepUpVerify)
 	})
 	r.Route("/account/mfa/webauthn/register", func(r chi.Router) {
-		r.Use(s.requireSession, requireJSON)
+		r.Use(s.requireSession, s.requireNewPassword, requireJSON)
 		r.With(s.requireStepUp(service.StepUpAccountSecurity)).Post("/options", s.handlePasskeyRegisterOptions)
 		r.Post("/verify", s.handlePasskeyRegisterVerify)
 	})

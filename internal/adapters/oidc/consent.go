@@ -102,7 +102,7 @@ func (a *Adapter) consentStep(w http.ResponseWriter, r *http.Request, ar *authRe
 	switch {
 	case err == nil:
 	case errors.Is(err, core.ErrSessionInvalid):
-		a.renderLogin(w, r, ar, pc, "login", nil)
+		a.renderLogin(w, r, ar, pc, "login")
 		return false
 	default:
 		a.logger.ErrorContext(ctx, "oidc: consent check failed", "error", err, "client_id", ar.ClientID)

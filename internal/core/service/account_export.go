@@ -195,18 +195,19 @@ type exportOrg struct {
 }
 
 type exportAccount struct {
-	ID                 string                 `json:"id"`
-	Username           string                 `json:"username"`
-	Email              string                 `json:"email"`
-	EmailVerifiedAt    *time.Time             `json:"email_verified_at,omitempty"`
-	PendingEmail       string                 `json:"pending_email,omitempty"`
-	Status             domain.UserStatus      `json:"status"`
-	Profile            map[string]interface{} `json:"profile,omitempty"`
-	CreatedAt          time.Time              `json:"created_at"`
-	UpdatedAt          time.Time              `json:"updated_at"`
-	LastLoginAt        *time.Time             `json:"last_login_at,omitempty"`
-	PasswordChangedAt  time.Time              `json:"password_changed_at,omitzero"`
-	MustChangePassword bool                   `json:"must_change_password"`
+	ID                 string                  `json:"id"`
+	Username           string                  `json:"username"`
+	Email              string                  `json:"email"`
+	EmailVerifiedAt    *time.Time              `json:"email_verified_at,omitempty"`
+	PendingEmail       string                  `json:"pending_email,omitempty"`
+	Status             domain.UserStatus       `json:"status"`
+	Profile            map[string]interface{}  `json:"profile,omitempty"`
+	CreatedAt          time.Time               `json:"created_at"`
+	UpdatedAt          time.Time               `json:"updated_at"`
+	LastLoginAt        *time.Time              `json:"last_login_at,omitempty"`
+	PasswordChangedAt  time.Time               `json:"password_changed_at,omitzero"`
+	MustChangePassword bool                    `json:"must_change_password"`
+	RequiredActions    []domain.RequiredAction `json:"required_actions,omitempty"`
 }
 
 type exportFactor struct {
@@ -236,7 +237,7 @@ func (s *AccountService) buildDataExport(ctx context.Context, realm *domain.Real
 		Account: exportAccount{
 			ID: user.ID, Username: user.Username, Email: user.Email, EmailVerifiedAt: user.EmailVerifiedAt, PendingEmail: user.PendingEmail,
 			Status: user.Status, Profile: user.Profile, CreatedAt: user.CreatedAt, UpdatedAt: user.UpdatedAt,
-			LastLoginAt: user.LastLoginAt, PasswordChangedAt: user.PasswordChangedAt, MustChangePassword: user.MustChangePassword,
+			LastLoginAt: user.LastLoginAt, PasswordChangedAt: user.PasswordChangedAt, MustChangePassword: user.MustChangePassword, RequiredActions: user.RequiredActions,
 		},
 		Groups: []string{}, Roles: []string{}, SecondFactors: []exportFactor{}, TrustedDevices: []exportDevice{},
 	}

@@ -42,6 +42,7 @@ type IdentityCoreService struct {
 	km       keymanager.KeyManager
 	timeouts TimeoutChecker
 	mfa      *MFAService // nil: MFA not configured (no policy enforced)
+	actions  *RequiredActionService
 	consent  *ConsentService
 	// accounts: nil means no remembered account, only the current one.
 	accounts *KnownAccountService
@@ -76,8 +77,11 @@ type IdentityCoreDeps struct {
 	// NoActiveTimeouts.
 	Timeouts TimeoutChecker
 	MFA      *MFAService
-	Consent  *ConsentService
-	Audit    repository.AuditLogRepository
+	// Actions: what a user must do before any application accepts them. nil:
+	// made from MFA and Settings (no address can be confirmed then).
+	Actions *RequiredActionService
+	Consent *ConsentService
+	Audit   repository.AuditLogRepository
 
 	// Accounts: "Pick an account". nil shows the current account only.
 	Accounts *KnownAccountService
@@ -115,6 +119,7 @@ func NewIdentityCore(d IdentityCoreDeps, opts ...IdentityCoreOption) *IdentityCo
 		km:        d.KeyManager,
 		timeouts:  d.Timeouts,
 		mfa:       d.MFA,
+		actions:   d.Actions,
 		consent:   d.Consent,
 		accounts:  d.Accounts,
 		audit:     d.Audit,
@@ -129,6 +134,9 @@ func NewIdentityCore(d IdentityCoreDeps, opts ...IdentityCoreOption) *IdentityCo
 	}
 	for _, opt := range opts {
 		opt(s)
+	}
+	if s.actions == nil {
+		s.actions = NewRequiredActionService(RequiredActionDeps{MFA: d.MFA, Settings: d.Settings, Now: s.now, Logger: s.logger})
 	}
 	s.settings = newSettingsCache(d.Settings, s.logger)
 	s.settings.now = s.now // an injected clock (tests) ages the cache too
@@ -279,18 +287,6 @@ func (s *IdentityCoreService) assertableUser(ctx context.Context, userID string)
 	return user, nil
 }
 
-// checkMFA applies the client's second-factor rules to the session.
-func (s *IdentityCoreService) checkMFA(ctx context.Context, sess *domain.Session, user *domain.User, client *domain.ClientApp, requireMFA bool) error {
-	if s.mfa != nil {
-		return s.mfa.CheckClientAccess(ctx, sess, user, client, requireMFA)
-	}
-	if requireMFA {
-		// Fail closed: a second factor was asked for and none can be checked.
-		return core.ErrMFANotImplemented
-	}
-	return nil
-}
-
 // grantedScopes: the user's effective scopes for the client, narrowed to
 // what the client asked for.
 func (s *IdentityCoreService) grantedScopes(ctx context.Context, userID, clientRef string, requested []string) ([]*domain.ClientScope, error) {
@@ -336,7 +332,9 @@ func (s *IdentityCoreService) IssueIdentityAssertion(ctx context.Context, sessio
 		return nil, err
 	}
 
-	if err := s.checkMFA(ctx, sess, user, client, o.RequireMFA); err != nil {
+	// The MFA policy and the required actions: nothing is asserted about a
+	// user who still has one to do.
+	if err := s.actions.Check(ctx, sess, user, client, o.RequireMFA); err != nil {
 		return nil, err
 	}
 

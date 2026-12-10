@@ -129,6 +129,13 @@ func applyUserFields(b *ent.UserUpdateOne, p repository.UpdateUserParams) {
 	if p.MustChangePassword != nil {
 		b.SetMustChangePassword(*p.MustChangePassword)
 	}
+	if p.RequiredActions != nil {
+		names := make([]string, 0, len(*p.RequiredActions))
+		for _, a := range *p.RequiredActions {
+			names = append(names, string(a))
+		}
+		b.SetRequiredActions(names)
+	}
 }
 
 // applyEmailVerified: a new address is verified from now when p says so, and
@@ -226,6 +233,10 @@ func derefTime(t *time.Time) time.Time {
 }
 
 func toDomainUser(e *ent.User) *domain.User {
+	var actions []domain.RequiredAction
+	for _, a := range e.RequiredActions {
+		actions = append(actions, domain.RequiredAction(a))
+	}
 	return &domain.User{
 		ID:              e.ID,
 		RealmID:         e.RealmID,
@@ -246,6 +257,7 @@ func toDomainUser(e *ent.User) *domain.User {
 		Lockout:           lockoutFromEnt(e),
 
 		MustChangePassword:  e.MustChangePassword,
+		RequiredActions:     actions,
 		DeletionScheduledAt: e.DeletionScheduledAt,
 	}
 }

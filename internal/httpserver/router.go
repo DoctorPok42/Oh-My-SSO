@@ -42,6 +42,9 @@ type Server struct {
 	accountPages *accountui.Pages
 	loginPages   *loginui.Pages
 
+	// actions: the required actions (required_actions_handler.go).
+	actions *service.RequiredActionService
+
 	oidc OIDCProvider
 
 	saml SAMLProvider
@@ -197,6 +200,9 @@ func New(
 			}
 			if s.account != nil {
 				s.mountAccount(r)
+				if s.actions != nil {
+					s.mountRequiredActions(r)
+				}
 			}
 		}
 		if s.publicKeys != nil {

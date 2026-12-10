@@ -15,7 +15,6 @@ import (
 	"sso.internal/sso/internal/ratelimit"
 )
 
-
 const (
 	routeAuthMFA          = "auth.mfa"
 	mfaAttemptsPerIP      = 20
@@ -114,7 +113,7 @@ func (s *Server) mountMFA(r chi.Router) {
 	r.With(s.requireSession, requireJSON).Post("/auth/step-up", s.handleStepUp)
 
 	r.Route("/account/mfa", func(r chi.Router) {
-		r.Use(s.requireSession)
+		r.Use(s.requireSession, s.requireNewPassword)
 		account := s.requireStepUp(service.StepUpAccountSecurity)
 
 		r.Get("/", s.handleListMFA)
@@ -323,7 +322,6 @@ func (s *Server) handleRegenerateBackupCodes(w http.ResponseWriter, r *http.Requ
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, backupCodesResponse{BackupCodes: codes})
 }
-
 
 // writeMFAError maps service errors to HTTP. Every wrong-code case gives
 // the same "invalid_mfa_code": never tell wrong from expired or reused.

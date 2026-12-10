@@ -9,7 +9,6 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -142,27 +141,33 @@ func (a *Adapter) handleLogin(w http.ResponseWriter, r *http.Request) {
 			a.authError(w, r, ar, oidc.ErrLoginRequired())
 			return
 		}
-		a.renderLogin(w, r, ar, pc, "login", nil)
+		a.renderLogin(w, r, ar, pc, "login")
 		return
 	}
 
 	as, err := a.core.IssueIdentityAssertion(ctx, sess.ID, pc.App.ID, ar.Scopes, ar.assertionOptions()...)
-	var mfaErr *core.MFARequiredError
+	var action *core.RequiredActionError
 	switch {
 	case err == nil:
-	case errors.As(err, &mfaErr):
+	case errors.As(err, &action):
+		if ar.hasPrompt(oidc.PromptNone) {
+			a.authError(w, r, ar, oidc.ErrInteractionRequired().WithDescription("the user has something to do on the sign-in page first"))
+			return
+		}
+		r = r.WithContext(i18n.WithHints(ctx, ar.UILocales)) // the language the application asked for
+		page := a.loginPage(r, ar, pc, "")
+		page.SetRequiredAction(action)
+		a.pages.RenderLogin(w, r, http.StatusOK, page)
+		return
+	case errors.Is(err, core.ErrMFARequired):
 		if ar.hasPrompt(oidc.PromptNone) {
 			a.authError(w, r, ar, oidc.ErrInteractionRequired().WithDescription("a second factor is required"))
 			return
 		}
-		mode := "stepup"
-		if mfaErr.EnrollmentRequired {
-			mode = "enroll"
-		}
-		a.renderLogin(w, r, ar, pc, mode, mfaErr.AllowedMethods)
+		a.renderLogin(w, r, ar, pc, "stepup")
 		return
 	case errors.Is(err, core.ErrSessionInvalid):
-		a.renderLogin(w, r, ar, pc, "login", nil)
+		a.renderLogin(w, r, ar, pc, "login")
 		return
 	case core.TimeoutOnClient(err):
 		// RFC 6749 §4.1.2.1: the application is suspended for a while (an
@@ -277,9 +282,9 @@ func (a *Adapter) authError(w http.ResponseWriter, r *http.Request, ar *authRequ
 	op.AuthRequestError(w, r, ar, e, a.provider)
 }
 
-func (a *Adapter) renderLogin(w http.ResponseWriter, r *http.Request, ar *authRequest, pc *core.ProtocolClient, mode string, allowed []domain.MfaMethodType) {
+func (a *Adapter) renderLogin(w http.ResponseWriter, r *http.Request, ar *authRequest, pc *core.ProtocolClient, mode string) {
 	r = r.WithContext(i18n.WithHints(r.Context(), ar.UILocales)) // the language the application asked for
-	page := a.loginPage(r, ar, pc, mode, allowed)
+	page := a.loginPage(r, ar, pc, mode)
 	if mode == "login" {
 		realm, _ := realmFrom(r.Context())
 		var reauth *core.Account
@@ -362,7 +367,7 @@ func (a *Adapter) renderPicker(w http.ResponseWriter, r *http.Request, ar *authR
 		a.renderMessage(w, r, http.StatusBadRequest, msgExpired)
 		return
 	}
-	page := a.loginPage(r, ar, pc, "pick", nil)
+	page := a.loginPage(r, ar, pc, "pick")
 	page.Accounts = loginui.AccountsFrom(accounts)
 	page.ContinueURL = "/r/" + realm.Name + "/oidc/login/continue"
 	page.ContinueToken = token
@@ -429,13 +434,9 @@ func writeJSONError(w http.ResponseWriter, status int, code string) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": code})
 }
 
-func (a *Adapter) loginPage(r *http.Request, ar *authRequest, pc *core.ProtocolClient, mode string, allowed []domain.MfaMethodType) loginui.Login {
+func (a *Adapter) loginPage(r *http.Request, ar *authRequest, pc *core.ProtocolClient, mode string) loginui.Login {
 	realm, _ := realmFrom(r.Context())
 	base := "/r/" + realm.Name
-	methods := make([]string, 0, len(allowed))
-	for _, m := range allowed {
-		methods = append(methods, string(m))
-	}
 	page := loginui.Login{
 		RealmDisplay: firstNonEmpty(realm.DisplayName, realm.Name),
 		ClientName:   firstNonEmpty(pc.App.Name, pc.App.ClientID),
@@ -444,13 +445,9 @@ func (a *Adapter) loginPage(r *http.Request, ar *authRequest, pc *core.ProtocolC
 		Base:         base,
 		Assets:       base + assetsPath,
 		Mode:         mode,
-		Methods:      strings.Join(methods, ","),
 		Passkeys:     a.cfg.PasskeysEnabled,
 		LoginHint:    ar.LoginHint,
 		CancelURL:    base + "/oidc/login?id=" + url.QueryEscape(ar.ID) + "&cancel=1",
-	}
-	if a.cfg.AccountConsole {
-		page.EnrollURL = base + "/account/security"
 	}
 	if a.cfg.PasswordReset {
 		page.ForgotPasswordURL = base + "/auth/forgot-password"

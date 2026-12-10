@@ -20,6 +20,8 @@ func TestAssets(t *testing.T) {
 	for name, ctype := range map[string]string{
 		"omsso.css":               "text/css; charset=utf-8",
 		"otp.js":                  "text/javascript; charset=utf-8",
+		"factors.js":              "text/javascript; charset=utf-8",
+		"password-toggle.js":      "text/javascript; charset=utf-8",
 		"ibm-plex-sans-400.woff2": "font/woff2",
 		"ibm-plex-sans-500.woff2": "font/woff2",
 		"ibm-plex-sans-600.woff2": "font/woff2",

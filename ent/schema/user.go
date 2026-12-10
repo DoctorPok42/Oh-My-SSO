@@ -39,9 +39,13 @@ func (User) Fields() []ent.Field {
 		// password_history: hashes of the previous passwords, newest first,
 		// only as many as the realm's password_history_count needs.
 		field.JSON("password_history", []string{}).Optional(),
-		// must_change_password: an administrator forced a password reset.
-		// Signing in with the password is refused until it changes.
+		// must_change_password: the required action update_password, asked by
+		// an administrator. Cleared when the password changes.
 		field.Bool("must_change_password").Default(false),
+		// required_actions: what an administrator requires of this account
+		// beyond the realm's rules (domain.RequiredAction), update_password
+		// excepted. It stays: an action is pending while it is not satisfied.
+		field.JSON("required_actions", []string{}).Optional(),
 		field.String("email").NotEmpty(),
 		// email_verified_at: when the account proved it reads this address (a
 		// link e-mailed to it was used), or an administrator said so. Cleared

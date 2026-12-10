@@ -51,6 +51,9 @@ type UserSummary struct {
 	Locked          bool              `json:"locked"`
 	// MustChangePassword: a forced password reset is waiting.
 	MustChangePassword bool `json:"must_change_password"`
+	// RequiredActions: what an administrator requires of the account
+	// (ChangeRequiredActions), update_password included; done or not.
+	RequiredActions []domain.RequiredAction `json:"required_actions"`
 	// DeletionScheduledAt: the user asked for the account to be deleted
 	// (account console); it is, at this time. nil: not asked.
 	DeletionScheduledAt *time.Time `json:"deletion_scheduled_at"`
@@ -186,7 +189,7 @@ func (s *AdminService) summaries(ctx context.Context, users []*domain.User) ([]U
 			ID: u.ID, Username: u.Username, Email: u.Email, Name: displayName(u), Status: u.Status,
 			EmailVerified: u.EmailVerifiedAt != nil, EmailVerifiedAt: u.EmailVerifiedAt,
 			HasPassword: u.PasswordHash != "", MFAEnrolled: mfa[u.ID], Locked: u.Lockout.LockedAt(now),
-			CreatedAt: u.CreatedAt, MustChangePassword: u.MustChangePassword, FailedLogins: u.Lockout.FailedCount,
+			CreatedAt: u.CreatedAt, MustChangePassword: u.MustChangePassword, RequiredActions: requiredActionsOf(u), FailedLogins: u.Lockout.FailedCount,
 			DeletionScheduledAt: u.DeletionScheduledAt,
 			// Names loaded with the memberships: no query per group or role.
 			Groups: namedRefs(members[u.ID].GroupIDs, members[u.ID].Names),
@@ -779,6 +782,76 @@ func (s *AdminService) SetUserRoles(ctx context.Context, actor AdminActor, realm
 		return nil, err
 	}
 	s.auditAdmin(ctx, actor, realm.ID, audit.UserRolesChanged, "User", u.ID, domain.AuditLogInfo, map[string]interface{}{"role_ids": ids})
+	return s.GetUser(ctx, realm, u.ID)
+}
+
+// requiredActionsOf: what an administrator requires of the account, in the
+// order the user does it. Never nil.
+func requiredActionsOf(u *domain.User) []domain.RequiredAction {
+	out := []domain.RequiredAction{}
+	for _, a := range domain.RequiredActions {
+		if u.Requires(a) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// ChangeRequiredActions adds and removes what the user must do at sign-in
+// before any application accepts them (RequiredActionService). It takes the
+// changes, not the whole list: an administrator with an old page open must
+// not undo what another one just required. update_password is the forced
+// password reset, and ends when the password changes; the others stay, and
+// are asked again should the account stop satisfying them.
+func (s *AdminService) ChangeRequiredActions(ctx context.Context, actor AdminActor, realm *domain.Realm, userID string, add, remove []string) (*UserDetail, error) {
+	u, err := s.userInRealm(ctx, realm.ID, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range slices.Concat(add, remove) {
+		if !slices.Contains(domain.RequiredActions, domain.RequiredAction(name)) {
+			return nil, adminInvalid("actions", i18n.M("admin.error.required_action_unknown", "\"{action}\" is not a required action", "action", name))
+		}
+	}
+	want := *u
+	want.RequiredActions = slices.DeleteFunc(slices.Clone(u.RequiredActions), func(a domain.RequiredAction) bool {
+		return slices.Contains(remove, string(a))
+	})
+	reset := false
+	for _, name := range add {
+		a := domain.RequiredAction(name)
+		switch {
+		case want.Requires(a):
+		case a == domain.RequiredActionUpdatePassword:
+			reset = true
+		case a == domain.RequiredActionVerifyEmail && !s.d.EmailEnabled:
+			return nil, bulkEmailDisabled() // the address is confirmed through a link
+		default:
+			want.RequiredActions = append(want.RequiredActions, a)
+		}
+	}
+	// First: it is the one that may be refused, and then nothing has changed.
+	if reset {
+		if err := s.forcePasswordReset(ctx, actor, realm, u); err != nil {
+			return nil, err
+		}
+		want.MustChangePassword = true
+	}
+	var params repository.UpdateUserParams
+	if u.MustChangePassword && slices.Contains(remove, string(domain.RequiredActionUpdatePassword)) {
+		want.MustChangePassword = false
+		params.MustChangePassword = &want.MustChangePassword
+	}
+	if !slices.Equal(want.RequiredActions, u.RequiredActions) {
+		params.RequiredActions = &want.RequiredActions
+	}
+	if params.MustChangePassword != nil || params.RequiredActions != nil {
+		if _, err := s.d.Users.Update(ctx, u.ID, params); err != nil {
+			return nil, fmt.Errorf("change required actions: %w", err)
+		}
+		s.auditAdmin(ctx, actor, realm.ID, audit.UserRequiredActionSet, "User", u.ID, domain.AuditLogWarning,
+			map[string]interface{}{"required_actions": requiredActionsOf(&want)})
+	}
 	return s.GetUser(ctx, realm, u.ID)
 }
 

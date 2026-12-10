@@ -318,6 +318,10 @@ export type SessionRow = {
 
 export type UserStatus = "active" | "inactive" | "suspended";
 
+/** What a user must do at sign-in before any application accepts them, in the order they do it. */
+export const REQUIRED_ACTIONS = ["update_password", "configure_mfa", "verify_email", "complete_profile"] as const;
+export type RequiredAction = (typeof REQUIRED_ACTIONS)[number];
+
 export type UserSummary = {
   id: string;
   username: string;
@@ -332,6 +336,8 @@ export type UserSummary = {
   locked: boolean;
   /** A forced password reset is waiting. */
   must_change_password: boolean;
+  /** What an administrator requires of the account, done or not. */
+  required_actions: RequiredAction[];
   /** The user asked for the account to be deleted: it is, at this time. */
   deletion_scheduled_at: string | null;
   failed_logins: number;
@@ -522,6 +528,10 @@ export type Settings = {
   account_deletion_enabled: boolean;
   /** Users may change their e-mail address, once the new one is confirmed. */
   email_change_allowed: boolean;
+  /** No application until the user confirmed their e-mail address. */
+  require_verified_email: boolean;
+  /** No application until the user filled these profile fields (given_name, family_name). */
+  required_profile_fields: string[];
   /** Every OIDC client must use pushed authorization requests (RFC 9126). */
   require_par: boolean;
   password_reset_ttl_minutes: number;

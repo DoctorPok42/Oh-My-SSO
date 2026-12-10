@@ -156,65 +156,17 @@
     if (location.pathname !== shownPath) location.reload();
   });
 
-  // --- backup codes: copy, download.
-  function codesText() {
-    const list = $("codes");
-    return list ? [...list.querySelectorAll("li")].map((li) => li.textContent.trim()).join("\n") + "\n" : "";
-  }
-  document.addEventListener("click", async (ev) => {
-    const copy = ev.target.closest("[data-copy-codes]");
-    if (copy) {
-      try {
-        await navigator.clipboard.writeText(codesText());
-        copy.textContent = t("account.js.codes.copied", "Copied");
-      } catch {
-        copy.textContent = t("account.js.codes.copy_failed", "Select the codes to copy them");
-      }
-      return;
-    }
-    const dl = ev.target.closest("[data-download-codes]");
-    if (dl) {
-      const url = URL.createObjectURL(new Blob([codesText()], { type: "text/plain" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "backup-codes.txt";
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-  });
-
-  // --- passkey or security key: the server speaks base64url JSON, the
-  // browser API wants ArrayBuffers (same helpers as the sign-in page).
+  // --- passkey or security key (window.omssoWebAuthn: factors.js).
   const form = $("passkey-form");
   if (!form) return;
   const api = form.dataset.api;
   const base = form.dataset.base;
-  const dec = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-  const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const creationOptions = (o) => {
-    const pk = o.publicKey;
-    return { ...pk, challenge: dec(pk.challenge), user: { ...pk.user, id: dec(pk.user.id) },
-      excludeCredentials: (pk.excludeCredentials || []).map((c) => ({ ...c, id: dec(c.id) })) };
-  };
-  const credentialJSON = (cred) => {
-    if (cred.toJSON) return cred.toJSON();
-    const r = cred.response;
-    return {
-      id: cred.id, rawId: enc(cred.rawId), type: cred.type,
-      authenticatorAttachment: cred.authenticatorAttachment,
-      clientExtensionResults: cred.getClientExtensionResults(),
-      response: {
-        clientDataJSON: enc(r.clientDataJSON), attestationObject: enc(r.attestationObject),
-        transports: r.getTransports ? r.getTransports() : [],
-      },
-    };
-  };
+  const { creationOptions, credentialJSON } = window.omssoWebAuthn;
+
   const messages = {
     step_up_required: t("account.js.error.step_up_required", "For your security, confirm it's you first: reload this page."),
     recent_login_required: t("account.js.error.recent_login_required", "For your security, sign in again first: reload this page."),
-    passkey_already_registered: t("account.js.error.passkey_already_registered", "This device or key is already on your account."),
+    already_registered: t("account.js.error.already_registered", "This device or key is already on your account."),
     webauthn_rejected: t("account.js.error.webauthn_rejected", "Your device's answer was not accepted. Try again."),
     webauthn_ceremony_expired: t("account.js.error.webauthn_ceremony_expired", "This attempt has expired. Try again."),
     passkeys_disabled: t("account.js.error.passkeys_disabled", "Passkeys are not enabled on this server."),
@@ -258,7 +210,7 @@
         cred = await navigator.credentials.create({ publicKey: creationOptions(opts.data) });
       } catch (e) {
         status.hidden = true;
-        if (e && e.name === "InvalidStateError") return showError("passkey_already_registered");
+        if (e && e.name === "InvalidStateError") return showError("already_registered");
         return showError(e && e.name === "NotAllowedError" ? "cancelled" : "");
       }
       const res = await post("/account/mfa/webauthn/register/verify", credentialJSON(cred));
@@ -269,12 +221,7 @@
         return;
       }
       // First second step: its backup codes, shown once.
-      const list = $("codes");
-      for (const c of codes) {
-        const li = document.createElement("li");
-        li.textContent = c;
-        list.append(li);
-      }
+      window.omssoShowCodes(codes);
       form.hidden = true;
       $("passkey-codes").hidden = false;
       $("passkey-codes").querySelector("h2").focus();
