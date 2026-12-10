@@ -741,8 +741,10 @@ func (s *AdminService) setUserStatus(ctx context.Context, actor AdminActor, real
 }
 
 // forcePasswordReset: the user is signed out everywhere and gets a link by
-// e-mail; signing in with the password is refused until it changes. Without
-// e-mail nobody could get out of that state, so the user is skipped.
+// e-mail; no application accepts them until the password changes (required
+// action update_password). It is the only place that sets MustChangePassword:
+// a flagged account was signed out and has its link. Without e-mail nobody
+// could get out of that state, so the user is skipped.
 func (s *AdminService) forcePasswordReset(ctx context.Context, actor AdminActor, realm *domain.Realm, u *domain.User) error {
 	switch {
 	case !s.d.EmailEnabled:
@@ -754,7 +756,7 @@ func (s *AdminService) forcePasswordReset(ctx context.Context, actor AdminActor,
 	case u.MustChangePassword:
 		return bulkSkip("already_required", i18n.M("admin.error.bulk_reset_already_required", "a new password is already required"))
 	}
-	if err := s.guardAdminRemoval(ctx, actor, realm, u.ID, i18n.M("admin.error.bulk_self", "your own account is left out of bulk actions")); err != nil {
+	if err := s.guardAdminRemoval(ctx, actor, realm, u.ID, i18n.M("admin.error.self_change.password", "change your own password from your account console")); err != nil {
 		return err
 	}
 	// The link is created first but e-mailed last: whatever fails before,

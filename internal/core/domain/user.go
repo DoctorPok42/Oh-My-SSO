@@ -45,9 +45,12 @@ type User struct {
 	LastLoginAt  *time.Time
 	Profile      map[string]interface{}
 	Lockout      LockoutState
-	// MustChangePassword: an administrator forced a password reset. Signing
-	// in with the password is refused until the password changes.
+	// MustChangePassword: an administrator forced a password reset (the
+	// required action update_password), until the password changes.
 	MustChangePassword bool
+	// RequiredActions: the other actions an administrator requires of this
+	// account (see Requires). They stay: one is pending while not satisfied.
+	RequiredActions []RequiredAction
 	// DeletionScheduledAt: the user asked for their account to be deleted
 	// (account console); it is deleted for good at this time. Until then,
 	// applications refuse it. nil: not asked.

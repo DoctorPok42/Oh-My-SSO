@@ -427,6 +427,16 @@ func MustChangePasswordNEQ(v bool) predicate.User {
 	return predicate.User(sql.FieldNEQ(FieldMustChangePassword, v))
 }
 
+// RequiredActionsIsNil applies the IsNil predicate on the "required_actions" field.
+func RequiredActionsIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldRequiredActions))
+}
+
+// RequiredActionsNotNil applies the NotNil predicate on the "required_actions" field.
+func RequiredActionsNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldRequiredActions))
+}
+
 // EmailEQ applies the EQ predicate on the "email" field.
 func EmailEQ(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldEmail, v))

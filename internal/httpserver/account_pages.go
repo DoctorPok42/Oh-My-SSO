@@ -936,6 +936,8 @@ func activityText(loc *i18n.Localizer, e service.ActivityEntry) string {
 		return loc.T("account.activity.invited", "Account created")
 	case audit.UserActivationLinkSent:
 		return loc.T("account.activity.activation_sent", "New activation link sent")
+	case audit.UserRequiredActionSet:
+		return loc.T("account.activity.required_actions", "What you must do at sign-in changed")
 	case audit.UserUpdated:
 		return loc.T("account.activity.updated_by_admin", "Account details changed")
 	case audit.UserGroupsChanged, audit.UserRolesChanged:

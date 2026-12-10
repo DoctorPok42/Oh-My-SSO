@@ -43,10 +43,7 @@ type Config struct {
 	DeviceCookieName string
 	// PasskeysEnabled shows the passkey buttons on the login page.
 	PasskeysEnabled bool
-	// AccountConsole links to the Security page of the account console
-	// (/r/{realm}/account/security) when a user must enroll a factor first.
-	AccountConsole bool
-	PasswordReset  bool
+	PasswordReset   bool
 	// I18n: the languages of the pages (nil: the embedded ones).
 	I18n *i18n.Bundle
 	// BackChannelLogoutPrivateNetworks lets the logout tokens go to a

@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"sso.internal/sso/internal/core"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/service"
 	"sso.internal/sso/internal/passkey/passkeytest"
@@ -94,9 +95,8 @@ func TestTrustedDevice_SkipsTheSecondFactor(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, sess.TrustedDevice)
 		require.False(t, sess.MFAVerified)
-		var mfaErr interface{ Unwrap() error }
 		_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientStrict, nil)
-		require.ErrorAs(t, err, &mfaErr, "the strict application asks for a step-up")
+		require.ErrorIs(t, err, core.ErrMFARequired, "the strict application asks for a step-up")
 	})
 }
 

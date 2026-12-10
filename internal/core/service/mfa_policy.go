@@ -1,11 +1,11 @@
 package service
 
 import (
-	"sso.internal/sso/internal/i18n"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
+	"sso.internal/sso/internal/i18n"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +14,6 @@ import (
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 )
-
 
 const (
 	DefaultMFAStepUpMaxAge = 10 * time.Minute
@@ -46,7 +45,7 @@ type MFARequirement struct {
 	// StepUpForSensitiveActions: a role of the user demands a recent second
 	// factor (not just a recent password login) for sensitive actions.
 	StepUpForSensitiveActions bool
-	// Sources explains the decision ("realm", "client:<id>", "role:<name>"),
+	// Sources explains the decision ("realm", "user", "client:<id>", "role:<name>"),
 	// for logs, the audit trail and the admin panel.
 	Sources []string
 }
@@ -63,6 +62,7 @@ type mfaPolicyInput struct {
 	Client        *domain.ClientApp        // nil: login on the IdP itself
 	RolePolicies  []*domain.MfaPolicy      // policies of the user's ACTIVE roles
 	RoleNames     map[string]string        // role id -> name (for Sources)
+	UserRequired  bool                     // an administrator asked configure_mfa of the account
 	UserCreatedAt time.Time
 	Now           time.Time
 }
@@ -93,6 +93,11 @@ func resolveMFARequirement(in mfaPolicyInput) (MFARequirement, error) {
 	if in.Settings != nil && in.Settings.MFARequiredGlobally {
 		req.Required = true
 		req.Sources = append(req.Sources, "realm")
+	}
+
+	if in.UserRequired {
+		req.Required = true
+		req.Sources = append(req.Sources, "user")
 	}
 
 	// An account of master administers the whole instance: a phishing-
@@ -210,7 +215,6 @@ func validateMFAMethods(methods []domain.MfaMethodType) error {
 	return nil
 }
 
-
 type MFAPolicyService struct {
 	realms   repository.RealmRepository
 	masters  sync.Map // realm id -> bool: is it master (a realm never changes that)
@@ -299,6 +303,7 @@ func (s *MFAPolicyService) requirementWith(ctx context.Context, user *domain.Use
 		Client:        client,
 		RolePolicies:  rolePolicies,
 		RoleNames:     names,
+		UserRequired:  user.Requires(domain.RequiredActionConfigureMFA),
 		UserCreatedAt: user.CreatedAt,
 		Now:           s.now(),
 	})
@@ -369,7 +374,6 @@ func (s *MFAPolicyService) realmSettings(ctx context.Context, realmID string) (*
 	}
 	return settings, nil
 }
-
 
 // Actor identifies who changes a policy, for the audit trail.
 type PolicyActor struct {
@@ -663,7 +667,6 @@ func (s *MFAPolicyService) logPolicyChange(ctx context.Context, realmID, resourc
 		Details:      details,
 	})
 }
-
 
 func methodNames(in []domain.MfaMethodType) []string {
 	out := make([]string, 0, len(in))

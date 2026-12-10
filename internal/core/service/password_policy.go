@@ -200,9 +200,12 @@ func (p *PasswordPolicyService) PasswordChange(ctx context.Context, user *domain
 // PasswordExpired reports whether user's password is older than the realm
 // allows. A password without a known change time never expires.
 func (p *PasswordPolicyService) PasswordExpired(ctx context.Context, user *domain.User, now time.Time) bool {
-	days := p.settings.get(ctx, user.RealmID).PasswordExpiryDays
-	if days <= 0 || user.PasswordChangedAt.IsZero() {
+	return passwordExpiredAt(p.settings.get(ctx, user.RealmID), user, now)
+}
+
+func passwordExpiredAt(st *domain.InstanceSettings, user *domain.User, at time.Time) bool {
+	if st.PasswordExpiryDays <= 0 || user.PasswordChangedAt.IsZero() {
 		return false
 	}
-	return now.After(user.PasswordChangedAt.AddDate(0, 0, days))
+	return at.After(user.PasswordChangedAt.AddDate(0, 0, st.PasswordExpiryDays))
 }

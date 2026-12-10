@@ -18,7 +18,6 @@ import (
 	"sso.internal/sso/internal/ratelimit"
 )
 
-
 const (
 	loginChallengeTTL       = 5 * time.Minute
 	maxLoginChallengeTries  = 5
@@ -108,7 +107,7 @@ type MFAService struct {
 	trusted       *TrustedDeviceService
 	risk          LoginRiskChecker
 	memory        SignInMemory
-	issuerName    string                            // optional override
+	issuerName    string // optional override
 	now           func() time.Time
 	logger        *slog.Logger
 }
@@ -133,7 +132,7 @@ type MFADeps struct {
 	Notifier Notifier
 	// Timeouts is checked by the sign-in without password, like
 	// AuthenticateLocal does after a password. nil: NoActiveTimeouts.
-	Timeouts TimeoutChecker
+	Timeouts       TimeoutChecker
 	TrustedDevices *TrustedDeviceService
 	// Risk judges a sign-in on a trusted device before the second factor is
 	// skipped (LoginSecurityService). nil: never judged.
@@ -194,7 +193,6 @@ func (s *MFAService) User(ctx context.Context, id string) (*domain.User, error) 
 	return s.users.GetByID(ctx, id)
 }
 
-
 type LoginOutcome string
 
 const (
@@ -204,10 +202,10 @@ const (
 )
 
 type BeginLoginInput struct {
-	User      *domain.User      // password already verified
-	Client    *domain.ClientApp // optional: the client the login is for
-	IPAddress string
-	UserAgent string
+	User              *domain.User      // password already verified
+	Client            *domain.ClientApp // optional: the client the login is for
+	IPAddress         string
+	UserAgent         string
 	DeviceFingerprint string
 	// RememberMe ("Keep me signed in") is kept in the challenge, for the
 	// session created after the second factor.
@@ -570,7 +568,6 @@ func (s *MFAService) trustDevice(ctx context.Context, user *domain.User, device,
 	return d != nil
 }
 
-
 // StepUp verifies a second factor for an existing session and upgrades it
 // (same session id, same tokens). Used before sensitive actions, and when a
 // client requires MFA that the session did not do yet.
@@ -674,7 +671,8 @@ func (s *MFAService) CheckStepUpFor(ctx context.Context, sess *domain.Session, u
 }
 
 // CheckClientAccess enforces the MFA policy before an assertion is issued
-// for a client. It returns nil or a *core.MFARequiredError. requested: the
+// for a client. It returns nil, core.ErrMFARequired, or a
+// *core.RequiredActionError (configure_mfa: no factor yet). requested: the
 // application itself asked for a second factor (OIDC acr_values), which
 // makes it required whatever the policies say; their allowed methods still
 // apply.
@@ -696,10 +694,12 @@ func (s *MFAService) CheckClientAccess(ctx context.Context, sess *domain.Session
 	if err != nil {
 		return err
 	}
-	return &core.MFARequiredError{
-		AllowedMethods:     req.AllowedMethods,
-		EnrollmentRequired: len(filterMethods(answerable, req)) == 0,
+	if len(filterMethods(answerable, req)) == 0 {
+		return &core.RequiredActionError{
+			Action: domain.RequiredActionConfigureMFA, AllowedMethods: req.AllowedMethods, Username: user.Username,
+		}
 	}
+	return core.ErrMFARequired
 }
 
 // MFAStatus describes where a session stands, for the UI and adapters.
@@ -741,7 +741,6 @@ func (s *MFAService) Status(ctx context.Context, sess *domain.Session, client *d
 	st.EnrollmentRequired = req.Required && len(filterMethods(answerable, req)) == 0
 	return st, nil
 }
-
 
 // FactorList is the account console view of the user's factors.
 type FactorList struct {
@@ -869,7 +868,6 @@ func (s *MFAService) VerifyCode(ctx context.Context, userID, methodName, code st
 	valid, err := s.verifyCode(ctx, user, method, code)
 	return method, valid, err
 }
-
 
 func (s *MFAService) verifyCode(ctx context.Context, user *domain.User, method domain.MfaMethodType, code string) (bool, error) {
 	switch method {

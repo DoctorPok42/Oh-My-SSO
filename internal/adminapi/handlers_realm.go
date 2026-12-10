@@ -587,6 +587,8 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		AuditLogRetentionDays       *int      `json:"audit_log_retention_days"`
 		AccountDeletionEnabled      *bool     `json:"account_deletion_enabled"`
 		EmailChangeAllowed          *bool     `json:"email_change_allowed"`
+		RequireVerifiedEmail        *bool     `json:"require_verified_email"`
+		RequiredProfileFields       *[]string `json:"required_profile_fields"`
 		RequirePAR                  *bool     `json:"require_par"`
 		DeviceCodeLifetimeSeconds   *int      `json:"device_code_lifetime_seconds"`
 		DevicePollIntervalSeconds   *int      `json:"device_poll_interval_seconds"`

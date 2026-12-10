@@ -782,7 +782,7 @@ var AccountActivityActions = []string{
 	audit.UserPasswordResetRequested, audit.UserPasswordReset, audit.UserLocked,
 	// by an administrator, about the user
 	audit.UserInvited, audit.UserActivationLinkSent, audit.UserUpdated, audit.UserGroupsChanged, audit.UserRolesChanged,
-	audit.MFAReset, audit.UserUnlocked,
+	audit.MFAReset, audit.UserUnlocked, audit.UserRequiredActionSet,
 }
 
 // ActivityEntry is one entry of the "Account activity" list.

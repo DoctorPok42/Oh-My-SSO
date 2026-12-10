@@ -27,6 +27,8 @@ const (
 	FieldPasswordHistory = "password_history"
 	// FieldMustChangePassword holds the string denoting the must_change_password field in the database.
 	FieldMustChangePassword = "must_change_password"
+	// FieldRequiredActions holds the string denoting the required_actions field in the database.
+	FieldRequiredActions = "required_actions"
 	// FieldEmail holds the string denoting the email field in the database.
 	FieldEmail = "email"
 	// FieldEmailVerifiedAt holds the string denoting the email_verified_at field in the database.
@@ -201,6 +203,7 @@ var Columns = []string{
 	FieldPasswordChangedAt,
 	FieldPasswordHistory,
 	FieldMustChangePassword,
+	FieldRequiredActions,
 	FieldEmail,
 	FieldEmailVerifiedAt,
 	FieldPendingEmail,

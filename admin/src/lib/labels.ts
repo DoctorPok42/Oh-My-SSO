@@ -1,4 +1,5 @@
 import { english, m, type Msg, type Translator } from "@/i18n";
+import type { RequiredAction } from "@/lib/types";
 
 // Human labels for the API's codes, to translate where they are shown (tm).
 
@@ -8,6 +9,14 @@ export const MFA_METHOD_LABELS: Record<string, Msg> = {
   passkey: m("labels.mfa.passkey", "Passkey"),
   backup_codes: m("labels.mfa.backup_codes", "Backup codes"),
   biometric: m("labels.mfa.biometric", "Biometric"),
+};
+
+/** The required actions (domain.RequiredAction). */
+export const REQUIRED_ACTION_LABELS: Record<RequiredAction, Msg> = {
+  update_password: m("labels.required_action.update_password", "New password"),
+  configure_mfa: m("labels.required_action.configure_mfa", "Second factor"),
+  verify_email: m("labels.required_action.verify_email", "Confirmed e-mail address"),
+  complete_profile: m("labels.required_action.complete_profile", "First and last name"),
 };
 
 /** The e-mails the server sends (domain.NotificationKind). */

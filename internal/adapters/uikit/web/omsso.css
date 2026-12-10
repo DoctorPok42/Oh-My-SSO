@@ -581,6 +581,28 @@ a.logo:hover {
   border-color: var(--danger);
 }
 
+/* A password and its "show" button (password-toggle.js). */
+.password-field {
+  position: relative;
+}
+
+.password-field .input {
+  padding-right: 44px;
+}
+
+.password-field .input::-ms-reveal {
+  display: none; /* Edge has its own */
+}
+
+.password-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
 /* 6-digit code: two joined groups of three boxes, a dash between. */
 .otp {
   display: flex;
@@ -776,6 +798,22 @@ a.logo:hover {
   display: block;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* Adding a second factor: the QR code and its key, the backup
+   codes (account console and sign-in page). */
+.qr { width: 200px; height: 200px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; }
+.secret {
+  display: inline-block; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-alt);
+  font-family: var(--font-mono); font-size: 14px; letter-spacing: .08em; overflow-wrap: anywhere;
+}
+.codes {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-alt);
+  font-family: var(--font-mono); font-size: 15px; letter-spacing: .06em;
+}
+@media (max-width: 639px) {
+  .codes { grid-template-columns: 1fr; }
 }
 
 /* --- Card (ui/card.tsx): radius 12, padding 24; title 15px / 600 ------- */

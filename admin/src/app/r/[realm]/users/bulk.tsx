@@ -182,7 +182,7 @@ export function UsersBulk({
             ),
           description: t(
             "bulk.users.force_reset_text",
-            "These users are signed out everywhere and get a link by e-mail. Signing in with their password is refused until they choose a new one. Suspended accounts are skipped.",
+            "These users are signed out everywhere and get a link by e-mail. No application accepts them until they choose a new password. Suspended accounts are skipped.",
           ),
           run: users("force_password_reset"),
         },

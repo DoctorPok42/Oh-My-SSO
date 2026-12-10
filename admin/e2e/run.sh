@@ -45,6 +45,13 @@ go build -o "$STATE/idp-admin" ./cmd/idp-admin
 echo "==> bootstrap"
 "$STATE/idp-admin" bootstrap --email e2e-admin@example.test --admin-url http://localhost:3100 >"$STATE/bootstrap.txt"
 
+echo "==> realms of signin.spec.ts: applications that require a second factor"
+for realm in signin signin-keys; do
+  "$STATE/idp" dev seed --realm $realm --password e2e-Correct-Horse-Battery-Staple >/dev/null
+  "$STATE/idp" mfa policy set-client --realm $realm --client demo --policy required \
+    --methods "$([[ $realm == signin ]] && echo any || echo webauthn)" >/dev/null
+done
+
 echo "==> start idp (:8180) and idp-admin (:8190)"
 "$STATE/idp" >"$STATE/idp.log" 2>&1 &
 IDP_PID=$!

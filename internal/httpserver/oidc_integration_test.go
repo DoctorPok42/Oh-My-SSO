@@ -96,6 +96,9 @@ type oidcTestEnv struct {
 	// are sent by backLogout.DeliverDue(ctx, adapter).
 	adapter    *oidcadapter.Adapter
 	backLogout *service.BackChannelLogoutService
+	// verify: the address verification, mails: what it e-mails.
+	verify *service.EmailVerificationService
+	mails  *recordingNotifier
 }
 
 // setupOIDCTestEnv: opts are added to the router's (e.g. lower rate limits).
@@ -175,7 +178,14 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 		Audit: audit, Sessions: sessions, Consents: consent, TrustedDevices: trusted,
 		Policy: service.NewPasswordPolicyService(settings), Now: clock.Now,
 	})
+	mails := &recordingNotifier{}
+	verify := service.NewEmailVerificationService(service.EmailVerificationDeps{
+		Tx: repository.NoTransaction{}, Users: users, Links: entstore.NewEmailVerificationRepository(client),
+		Notifier: mails, Audit: audit, Settings: settings, Now: clock.Now,
+	})
+	actions := service.NewRequiredActionService(service.RequiredActionDeps{MFA: mfa, Settings: settings, Email: verify, Now: clock.Now})
 	idp := service.NewIdentityCore(service.IdentityCoreDeps{
+		Actions: actions,
 		Auth: auth, Sessions: sessions, RBAC: rbac, Users: users, Clients: clients, Realms: realms,
 		Tokens: tokens, SigningKeys: signingKeys, KeyManager: km, MFA: mfa, Consent: consent, Audit: audit,
 		Accounts: known, Timeouts: timeouts, Resources: entstore.NewApiResourceRepository(client), Settings: settings,
@@ -198,7 +208,8 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 	require.NoError(t, err)
 	router = httpserver.New(auth, sessions, rbac, realms, clients, limiter, append([]httpserver.Option{
 		httpserver.WithMFA(mfa), httpserver.WithJWKS(idp), httpserver.WithOIDC(adapter),
-		httpserver.WithKnownAccounts(known), httpserver.WithAccountConsole(account)}, opts...)...).Router()
+		httpserver.WithKnownAccounts(known), httpserver.WithAccountConsole(account),
+		httpserver.WithRequiredActions(actions), httpserver.WithEmailVerification(verify)}, opts...)...).Router()
 
 	realm, err := realms.Create(ctx, repository.CreateRealmParams{Name: oidcRealm, DisplayName: "Acme Corp"})
 	require.NoError(t, err)
@@ -273,7 +284,7 @@ func setupOIDCTestEnv(t *testing.T, opts ...httpserver.Option) *oidcTestEnv {
 	env := &oidcTestEnv{ts: ts, ent: client, realm: realm, realmURL: ts.URL + "/r/" + oidcRealm,
 		webSecret: webSecret, payrollSecret: payrollSecret, partnerSecret: partnerSecret, consent: consent,
 		alice: alice, sessions: sessions, tokens: tokens, audit: audit, clock: clock, timeouts: timeouts, web: web,
-		adapter: adapter, backLogout: backLogout}
+		adapter: adapter, backLogout: backLogout, verify: verify, mails: mails}
 	resp, err := ts.Client().Get(env.realmURL + "/.well-known/openid-configuration")
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -964,8 +975,9 @@ func TestOIDC_Integration_MFA(t *testing.T) {
 	require.Equal(t, "mfa_enrollment_required", login(b)["status"])
 	resp, body := b.page(loginURL)
 	require.Equal(t, http.StatusOK, resp.StatusCode)
-	require.Contains(t, body, `data-mode="enroll"`)
-	require.Contains(t, body, `id="enroll-continue"`, "a button asks again once a factor is added")
+	require.Contains(t, body, `data-mode="configure_mfa"`)
+	require.Contains(t, body, `data-enroll="totp"`, "the factor is added on this page")
+	require.Contains(t, body, `data-enroll="passkey"`)
 
 	status, out := b.postJSON(e.realmURL+"/account/mfa/totp", map[string]string{"name": "phone"})
 	require.Equal(t, http.StatusCreated, status, "%v", out)

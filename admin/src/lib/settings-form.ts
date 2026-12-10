@@ -1,5 +1,6 @@
 import { lines } from "@/lib/format";
 import type { Settings } from "@/lib/types";
+import { sameSet } from "@/lib/user-form";
 
 // The settings form's helpers (pure, unit-tested in tests/settings-form.test.ts).
 
@@ -39,6 +40,8 @@ export type SettingsPatch = Partial<
     | "audit_log_retention_days"
     | "account_deletion_enabled"
     | "email_change_allowed"
+    | "require_verified_email"
+    | "required_profile_fields"
     | "require_par"
     | "alert_emails"
     | "alert_webhook_url"
@@ -149,6 +152,8 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "key_rotation_interval_days",
     "saml_metadata_refresh_hours",
     "require_par",
+    "require_verified_email",
+    "required_profile_fields",
   ],
   sessions: [
     "session_idle_minutes",
@@ -182,6 +187,10 @@ export type SettingsToggles = {
   emailChange?: boolean;
   /** require_par; undefined: unchanged. */
   par?: boolean;
+  /** require_verified_email; undefined: unchanged. */
+  verifiedEmail?: boolean;
+  /** required_profile_fields; undefined: unchanged. */
+  profileFields?: string[];
 };
 
 /** The changed fields only (PATCH). */
@@ -211,6 +220,10 @@ export function settingsDiff(
   if (toggles.emailChange !== undefined && toggles.emailChange !== before.email_change_allowed)
     patch.email_change_allowed = toggles.emailChange;
   if (toggles.par !== undefined && toggles.par !== before.require_par) patch.require_par = toggles.par;
+  if (toggles.verifiedEmail !== undefined && toggles.verifiedEmail !== before.require_verified_email)
+    patch.require_verified_email = toggles.verifiedEmail;
+  if (toggles.profileFields !== undefined && !sameSet(toggles.profileFields, before.required_profile_fields))
+    patch.required_profile_fields = toggles.profileFields;
   if (locale && locale !== (before.default_locale || "en")) patch.default_locale = locale;
   if (mail) {
     // An empty field is a valid value (back to the server default), so it

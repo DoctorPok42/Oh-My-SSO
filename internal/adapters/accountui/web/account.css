@@ -87,16 +87,6 @@ dl.facts dd { overflow-wrap: anywhere; }
 ol.steps { display: flex; flex-direction: column; gap: 20px; padding-left: 20px; list-style: decimal; }
 ol.steps > li::marker { font-weight: 600; color: var(--text-muted); }
 ol.steps > li > * + * { margin-top: 12px; }
-.qr { width: 200px; height: 200px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; }
-.secret {
-  display: inline-block; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-alt);
-  font-family: var(--font-mono); font-size: 14px; letter-spacing: .08em; overflow-wrap: anywhere;
-}
-.codes {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; padding: 14px 16px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-alt);
-  font-family: var(--font-mono); font-size: 15px; letter-spacing: .06em;
-}
 
 /* --- history ----------------------------------------------------------------- */
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
@@ -117,7 +107,6 @@ ol.steps > li > * + * { margin-top: 12px; }
   dl.facts div { grid-template-columns: 1fr; gap: 0; }
   .item { flex-wrap: wrap; }
   .item > form, .item > .btn { margin-left: 48px; }
-  .codes { grid-template-columns: 1fr; }
   .table.stack-mobile thead { display: none; }
   .table.stack-mobile tr { display: block; padding: 10px 16px; }
   .table.stack-mobile td { display: block; padding: 1px 0; }

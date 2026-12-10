@@ -36,6 +36,10 @@ type InstanceSettings struct {
 	AccountDeletionEnabled bool `json:"account_deletion_enabled,omitempty"`
 	// EmailChangeAllowed holds the value of the "email_change_allowed" field.
 	EmailChangeAllowed bool `json:"email_change_allowed,omitempty"`
+	// RequireVerifiedEmail holds the value of the "require_verified_email" field.
+	RequireVerifiedEmail bool `json:"require_verified_email,omitempty"`
+	// RequiredProfileFields holds the value of the "required_profile_fields" field.
+	RequiredProfileFields []string `json:"required_profile_fields,omitempty"`
 	// SessionIdleMinutes holds the value of the "session_idle_minutes" field.
 	SessionIdleMinutes int `json:"session_idle_minutes,omitempty"`
 	// SessionMaxHours holds the value of the "session_max_hours" field.
@@ -143,9 +147,9 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case instancesettings.FieldIPAllowlist, instancesettings.FieldAlertEmails:
+		case instancesettings.FieldRequiredProfileFields, instancesettings.FieldIPAllowlist, instancesettings.FieldAlertEmails:
 			values[i] = new([]byte)
-		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldRequirePar, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
+		case instancesettings.FieldPasswordBreachCheckEnabled, instancesettings.FieldAccountDeletionEnabled, instancesettings.FieldEmailChangeAllowed, instancesettings.FieldRequireVerifiedEmail, instancesettings.FieldRememberMeEnabled, instancesettings.FieldMfaRequiredGlobally, instancesettings.FieldRequirePar, instancesettings.FieldNotificationEmailEnabled, instancesettings.FieldMfaTrustedDeviceEnabled, instancesettings.FieldSuspiciousLoginEmailEnabled:
 			values[i] = new(sql.NullBool)
 		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldDeviceCodeLifetimeSeconds, instancesettings.FieldDevicePollIntervalSeconds, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
@@ -221,6 +225,20 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field email_change_allowed", values[i])
 			} else if value.Valid {
 				_m.EmailChangeAllowed = value.Bool
+			}
+		case instancesettings.FieldRequireVerifiedEmail:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field require_verified_email", values[i])
+			} else if value.Valid {
+				_m.RequireVerifiedEmail = value.Bool
+			}
+		case instancesettings.FieldRequiredProfileFields:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field required_profile_fields", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.RequiredProfileFields); err != nil {
+					return fmt.Errorf("unmarshal field required_profile_fields: %w", err)
+				}
 			}
 		case instancesettings.FieldSessionIdleMinutes:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -519,6 +537,12 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("email_change_allowed=")
 	builder.WriteString(fmt.Sprintf("%v", _m.EmailChangeAllowed))
+	builder.WriteString(", ")
+	builder.WriteString("require_verified_email=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequireVerifiedEmail))
+	builder.WriteString(", ")
+	builder.WriteString("required_profile_fields=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequiredProfileFields))
 	builder.WriteString(", ")
 	builder.WriteString("session_idle_minutes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SessionIdleMinutes))

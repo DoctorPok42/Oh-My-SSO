@@ -46,6 +46,11 @@ func (InstanceSettings) Fields() []ent.Field {
 		// accounts by address (SAML NameID emailAddress, the email claim
 		// instead of sub) would see a new user.
 		field.Bool("email_change_allowed").Default(false),
+		// Required actions at sign-in (service.RequiredActionService): no
+		// application until the user has confirmed their address, or filled
+		// these profile fields (domain.RequirableProfileFields).
+		field.Bool("require_verified_email").Default(false),
+		field.JSON("required_profile_fields", []string{}).Optional(),
 		field.Int("session_idle_minutes").Default(10),
 		field.Int("session_max_hours").Default(8),
 		// "Keep me signed in" on the sign-in page. A remembered session

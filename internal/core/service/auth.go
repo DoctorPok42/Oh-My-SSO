@@ -74,6 +74,13 @@ type AuthenticateLocalParams struct {
 	// (DeviceFingerprint); "" without one. A lock of the account does not
 	// hold a device the user already signed in from (LockoutService.Check).
 	DeviceFingerprint string
+	// RequiredActions: the caller opens a session and lets the user do their
+	// required actions (RequiredActionService). Without it, a forced or
+	// expired password is refused here (ErrPasswordChangeRequired,
+	// ErrPasswordExpired).
+	// shortcut: kept for the API clients of 1.1 that expect these refusals,
+	// remove in the version after 1.2 with the two errors.
+	RequiredActions bool
 }
 
 func (s *AuthService) AuthenticateLocal(ctx context.Context, p AuthenticateLocalParams) (*domain.User, error) {
@@ -148,11 +155,11 @@ func (s *AuthService) AuthenticateLocal(ctx context.Context, p AuthenticateLocal
 	}
 
 	// Same rule: only said to someone who knows the password.
-	if user.MustChangePassword {
+	if !p.RequiredActions && user.MustChangePassword {
 		s.recordAttempt(ctx, p, user, domain.LoginAttemptFailure, domain.LoginFailurePasswordChangeRequired)
 		return nil, ErrPasswordChangeRequired
 	}
-	if s.policy != nil && s.policy.PasswordExpired(ctx, user, s.now()) {
+	if !p.RequiredActions && s.policy != nil && s.policy.PasswordExpired(ctx, user, s.now()) {
 		s.recordAttempt(ctx, p, user, domain.LoginAttemptFailure, domain.LoginFailurePasswordExpired)
 		return nil, ErrPasswordExpired
 	}

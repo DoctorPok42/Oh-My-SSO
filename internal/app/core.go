@@ -78,16 +78,19 @@ type Core struct {
 	SignInNetworks *service.SignInNetworkService
 	MFAPolicy      *service.MFAPolicyService
 	MFA            *service.MFAService
-	PasswordReset  *service.PasswordResetService
-	Consent        *service.ConsentService
-	KnownAccounts  *service.KnownAccountService
-	IdentityCore   *service.IdentityCoreService
-	OIDCClients    *service.OIDCClientService
-	SAMLClients    *service.SAMLClientService
-	SAMLMetadata   *service.SAMLMetadataService
-	Timeouts       *service.TimeoutService
-	RateLimiter    ratelimit.Limiter
-	TrustedDevices *service.TrustedDeviceService
+	// RequiredActions: what a user must do at sign-in before any application
+	// accepts them.
+	RequiredActions *service.RequiredActionService
+	PasswordReset   *service.PasswordResetService
+	Consent         *service.ConsentService
+	KnownAccounts   *service.KnownAccountService
+	IdentityCore    *service.IdentityCoreService
+	OIDCClients     *service.OIDCClientService
+	SAMLClients     *service.SAMLClientService
+	SAMLMetadata    *service.SAMLMetadataService
+	Timeouts        *service.TimeoutService
+	RateLimiter     ratelimit.Limiter
+	TrustedDevices  *service.TrustedDeviceService
 	// Account is the account console's service (Step 14c).
 	Account *service.AccountService
 	// Purge deletes the data that ended (StartTimeoutEnforcer runs it).
@@ -389,6 +392,10 @@ func BuildCore() *Core {
 		GeoIP:          geo,
 	})
 
+	c.RequiredActions = service.NewRequiredActionService(service.RequiredActionDeps{
+		MFA: c.MFA, Settings: c.Settings, Email: c.EmailVerification,
+	})
+
 	c.IdentityCore = service.NewIdentityCore(service.IdentityCoreDeps{
 		Auth:        c.Auth,
 		Sessions:    c.Sessions,
@@ -401,6 +408,7 @@ func BuildCore() *Core {
 		KeyManager:  c.KeyManager,
 		Timeouts:    c.Timeouts,
 		MFA:         c.MFA,
+		Actions:     c.RequiredActions,
 		Consent:     c.Consent,
 		Audit:       c.Audit,
 		Accounts:    c.KnownAccounts,

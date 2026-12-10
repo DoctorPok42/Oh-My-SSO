@@ -208,7 +208,9 @@ type SettingsView struct {
 	AuditLogRetentionDays       int       `json:"audit_log_retention_days"` // 0: kept forever
 	AccountDeletionEnabled      bool      `json:"account_deletion_enabled"`
 	EmailChangeAllowed          bool      `json:"email_change_allowed"`
-	RequirePAR                  bool      `json:"require_par"` // every OIDC client must use PAR (RFC 9126)
+	RequireVerifiedEmail        bool      `json:"require_verified_email"`  // required action verify_email
+	RequiredProfileFields       []string  `json:"required_profile_fields"` // required action complete_profile
+	RequirePAR                  bool      `json:"require_par"`             // every OIDC client must use PAR (RFC 9126)
 	DeviceCodeLifetimeSeconds   int       `json:"device_code_lifetime_seconds"`
 	DevicePollIntervalSeconds   int       `json:"device_poll_interval_seconds"`
 	AlertEmails                 []string  `json:"alert_emails"` // administrator alerts: master realm only
@@ -246,6 +248,10 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 	if alertEmails == nil {
 		alertEmails = []string{}
 	}
+	profileFields := st.RequiredProfileFields
+	if profileFields == nil {
+		profileFields = []string{}
+	}
 	return &SettingsView{
 		ManagedBy: string(st.ManagedBy), MinPasswordLength: st.MinPasswordLength, PasswordExpiryDays: st.PasswordExpiryDays,
 		PasswordHistoryCount: st.PasswordHistoryCount, PasswordBreachCheckEnabled: st.PasswordBreachCheckEnabled,
@@ -257,7 +263,8 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		SuspiciousLoginEmailEnabled: st.SuspiciousLoginEmailEnabled, DefaultLocale: localeOrEnglish(st.DefaultLocale),
 		MailFromName: st.MailFromName, MailFromAddress: st.MailFromAddress, MailReplyTo: st.MailReplyTo, MailLogoURL: st.MailLogoURL, BulkLimit: effectiveBulkLimit(st),
 		ExpiredDataRetentionDays: EffectiveRetentionDays(st), AuditLogRetentionDays: EffectiveAuditLogRetentionDays(st),
-		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed, RequirePAR: st.RequirePAR,
+		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed,
+		RequireVerifiedEmail: st.RequireVerifiedEmail, RequiredProfileFields: profileFields, RequirePAR: st.RequirePAR,
 		DeviceCodeLifetimeSeconds: st.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: st.DevicePollIntervalSeconds,
 		AlertEmails: alertEmails, AlertWebhookURL: st.AlertWebhookURL, AlertWebhookSecretSet: st.AlertWebhookSecretSealed != "",
 		UpdatedAt: st.UpdatedAt, UpdatedBy: st.UpdatedBy,
@@ -300,6 +307,10 @@ type SettingsPatch struct {
 	AccountDeletionEnabled      *bool
 	// EmailChangeAllowed: users may change their address (account console).
 	EmailChangeAllowed *bool
+	// RequireVerifiedEmail, RequiredProfileFields: the required actions of
+	// every user of the realm (RequiredActionService).
+	RequireVerifiedEmail  *bool
+	RequiredProfileFields *[]string
 	// RequirePAR: every OIDC client must push its authorization requests.
 	RequirePAR *bool
 	// Device authorization grant (RFC 8628).
@@ -352,8 +363,8 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 			return nil, err
 		}
 	}
-	// An expired password is replaced through a link sent by e-mail: without
-	// e-mail, nobody could get out of it.
+	// Without a second factor, an expired password is replaced through a link
+	// sent by e-mail: without e-mail, those accounts could not get out of it.
 	if v := p.PasswordExpiryDays; v != nil && *v != 0 && !s.d.EmailEnabled {
 		return nil, adminInvalid("password_expiry_days", i18n.M("admin.error.password_expiry_needs_email", "password expiry needs e-mail: an expired password is replaced through a link sent by e-mail, which is not configured on this server"))
 	}
@@ -361,6 +372,16 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	// off stays possible: e-mail may have been removed since.
 	if v := p.EmailChangeAllowed; v != nil && *v && !s.d.EmailEnabled {
 		return nil, adminInvalid("email_change_allowed", i18n.M("admin.error.email_change_needs_email", "changing one's e-mail address needs e-mail: the new address is confirmed through a link sent to it, and e-mail is not configured on this server"))
+	}
+	if v := p.RequireVerifiedEmail; v != nil && *v && !s.d.EmailEnabled {
+		return nil, adminInvalid("require_verified_email", i18n.M("admin.error.verified_email_needs_email", "requiring a confirmed address needs e-mail: the address is confirmed through a link sent to it, and e-mail is not configured on this server"))
+	}
+	if v := p.RequiredProfileFields; v != nil {
+		for _, f := range *v {
+			if !slices.Contains(domain.RequirableProfileFields, f) {
+				return nil, adminInvalid("required_profile_fields", i18n.M("admin.error.profile_field_unknown", "\"{field}\" cannot be required: {known} can", "field", f, "known", strings.Join(domain.RequirableProfileFields, ", ")))
+			}
+		}
 	}
 	if v := p.AuditLogRetentionDays; v != nil && !validAuditLogRetention(*v) {
 		return nil, adminInvalid("audit_log_retention_days", i18n.M("admin.error.audit_retention", "audit_log_retention_days must be 0 (keep forever) or between {lo} and {hi}", "lo", MinAuditLogRetentionDays, "hi", MaxAuditLogRetentionDays))
@@ -449,7 +470,8 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		SuspiciousLoginEmailEnabled: p.SuspiciousLoginEmailEnabled, DefaultLocale: p.DefaultLocale, UpdatedBy: &by,
 		MailFromName: p.MailFromName, MailFromAddress: p.MailFromAddress, MailReplyTo: p.MailReplyTo, MailLogoURL: p.MailLogoURL, BulkLimit: p.BulkLimit,
 		ExpiredDataRetentionDays: p.ExpiredDataRetentionDays, AuditLogRetentionDays: p.AuditLogRetentionDays,
-		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed, RequirePAR: p.RequirePAR,
+		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed,
+		RequireVerifiedEmail: p.RequireVerifiedEmail, RequiredProfileFields: p.RequiredProfileFields, RequirePAR: p.RequirePAR,
 		DeviceCodeLifetimeSeconds: p.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: p.DevicePollIntervalSeconds,
 		AlertEmails: p.AlertEmails, AlertWebhookURL: p.AlertWebhookURL, AlertWebhookSecretSealed: sealedSecret,
 	}
@@ -462,6 +484,15 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	}
 	s.auditAdmin(ctx, actor, realm.ID, audit.SettingsUpdated, "InstanceSettings", st.ID, domain.AuditLogWarning, settingsChanges(p))
 	return view, nil
+}
+
+// putSet copies the values that are set (not nil) into out.
+func putSet[T any](out map[string]interface{}, in map[string]*T) {
+	for k, v := range in {
+		if v != nil {
+			out[k] = *v
+		}
+	}
 }
 
 func settingsChanges(p SettingsPatch) map[string]interface{} {
@@ -477,32 +508,24 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 		"device_code_lifetime_seconds": p.DeviceCodeLifetimeSeconds, "device_poll_interval_seconds": p.DevicePollIntervalSeconds,
 		"expired_data_retention_days": p.ExpiredDataRetentionDays, "audit_log_retention_days": p.AuditLogRetentionDays,
 	}
-	for k, v := range ints {
-		if v != nil {
-			out[k] = *v
-		}
-	}
+	putSet(out, ints)
 	bools := map[string]*bool{
 		"mfa_required_globally": p.MFARequiredGlobally, "notification_email_enabled": p.NotificationEmailEnabled,
 		"suspicious_login_email_enabled": p.SuspiciousLoginEmailEnabled, "remember_me_enabled": p.RememberMeEnabled,
 		"password_breach_check_enabled": p.PasswordBreachCheckEnabled, "account_deletion_enabled": p.AccountDeletionEnabled,
 		"email_change_allowed": p.EmailChangeAllowed, "require_par": p.RequirePAR,
+		"require_verified_email": p.RequireVerifiedEmail,
 	}
-	for k, v := range bools {
-		if v != nil {
-			out[k] = *v
-		}
-	}
+	putSet(out, bools)
 	if p.IPAllowlist != nil {
 		out["ip_allowlist"] = *p.IPAllowlist
 	}
 	if p.DefaultLocale != nil {
 		out["default_locale"] = *p.DefaultLocale
 	}
-	for k, v := range map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL} {
-		if v != nil {
-			out[k] = *v
-		}
+	putSet(out, map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL})
+	if p.RequiredProfileFields != nil {
+		out["required_profile_fields"] = *p.RequiredProfileFields
 	}
 	if p.AlertEmails != nil {
 		out["alert_emails"] = *p.AlertEmails

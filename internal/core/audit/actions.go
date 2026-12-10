@@ -40,6 +40,10 @@ const (
 	UserPasswordResetRequested = "user.password_reset_requested"
 	UserPasswordReset          = "user.password_reset"
 	UserPasswordResetForced    = "user.password_reset_forced" // by an administrator
+	// UserRequiredActionSet: an administrator changed what the account must
+	// do at its next sign-in. Doing it is logged as what it is (password
+	// changed, factor enrolled, address verified, profile updated).
+	UserRequiredActionSet = "user.required_action_set"
 	// UserEmailVerificationSent: a "confirm your address" e-mail, asked by
 	// the user (account console) or an administrator.
 	UserEmailVerificationSent = "user.email_verification_sent"
@@ -222,6 +226,7 @@ var Catalog = []ActionInfo{
 	{UserPasswordResetRequested, "Users", "Password reset requested"},
 	{UserPasswordReset, "Users", "Password reset"},
 	{UserPasswordResetForced, "Users", "Password reset forced by an administrator"},
+	{UserRequiredActionSet, "Users", "Required actions changed"},
 	{UserEmailVerificationSent, "Users", "Address verification e-mail sent"},
 	{UserEmailVerified, "Users", "E-mail address verified"},
 	{UserEmailChangeRequested, "Users", "E-mail address change requested"},

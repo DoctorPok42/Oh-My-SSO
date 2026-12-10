@@ -319,7 +319,7 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   its choice. Upgrading signs nobody out: the former cookies (`sso_session`, `sso_device`...) are still read by this
   version and replaced at the browser's next visit; the next version stops reading them. Password expiry is off
   (`password_expiry_days: 0`) until a realm sets it, in the console or the Admin API, and only when e-mail is
-  configured: an expired password is refused at sign-in and replaced with "Forgot password". An earlier upgrade set
+  configured: an expired password must be replaced at sign-in (see **Required actions**). An earlier upgrade set
   the former default (90 days, never applied) back to 0, and passwords count as changed on the day of the upgrade
   that brought the expiry: no realm starts expiring passwords on upgrade.
   **Valkey password**: from this version, `idp` and `idp-admin` refuse to start in production without
@@ -335,6 +335,23 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   confirm their address (account console > Profile > "Send a verification e-mail", or the console's user drawer), or
   until an administrator marks it verified. Choosing a password with an e-mailed invitation or reset link verifies the
   address too.
+- **Required actions**: what a user must do at sign-in before any application accepts them, in this order: a new
+  password (forced by an administrator, or expired), a second factor, a confirmed e-mail address, first and last
+  name. They are set per user (console > Users > Required at sign-in) or per realm (Settings > Security, MFA page).
+  Requiring a new password of a user signs them out everywhere and e-mails them a link.
+  Until they are done, no authorization code, token or SAML assertion is issued, the tokens already out are refused
+  (`/userinfo`, `/introspect`, refresh: `invalid_grant`, and the refresh works again afterwards), and the session
+  does not open the account console, nor add a second factor before a new password. Turning a realm rule on therefore also stops the users
+  already signed in, offline sessions included, until they come back through the sign-in page. A password that
+  expires during a session does not stop it.
+  Whoever holds a stolen password cannot replace it: one an administrator forced only changes through the link sent
+  by e-mail, whatever the second factors of the account (the thief may have added one: reset its MFA too). An expired
+  one is changed on the spot after a recent second factor (or passkey), else through a link too. Nobody is asked to confirm an address while
+  `SMTP_HOST` is not set; if the links do not arrive (administrators included),
+  `idp settings set --realm <realm> --require-verified-email=false` lets everyone in again within a minute.
+  An application that signs users in through `POST /auth/login` itself must send `"required_actions": true`, then
+  send the browser back to its authorization request: the 403 `password_change_required` and `password_expired` it
+  gets without it go away in the next version.
 - **Settings**: after a change of `.env`, `docker compose up -d` recreates the containers that use it.
 - **Realms**: the public server keeps each realm it serves for a minute: disabling a realm, or enabling it again,
   takes effect there within a minute (as the realm settings do).

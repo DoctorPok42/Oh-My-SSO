@@ -6,24 +6,26 @@
 <meta name="referrer" content="no-referrer">
 <title>{{t "login.page_title" "Sign in · {realm}" "realm" .RealmDisplay}}</title>
 <link rel="icon" type="image/svg+xml" href="{{.Assets}}/icon.svg">
-<link rel="stylesheet" href="{{.Assets}}/omsso.css">
-<link rel="stylesheet" href="{{.Assets}}/login.css">
+<link rel="stylesheet" href="{{.Assets}}/omsso.css?v=2">
+<link rel="stylesheet" href="{{.Assets}}/login.css?v=2">
 {{template "i18n-js" "login.js."}}
 <script src="{{.Assets}}/otp.js" defer></script>
-<script src="{{.Assets}}/login.js" defer></script>
+<script src="{{.Assets}}/password-toggle.js" data-label="{{t "common.show_password" "Show password"}}" defer></script>
+<script src="{{.Assets}}/factors.js" data-copied="{{t "common.codes.copied" "Copied"}}" data-copy-failed="{{t "common.codes.copy_failed" "Select the codes to copy them"}}" defer></script>
+<script src="{{.Assets}}/login.js?v=2" defer></script>
 </head>
 <body>
 <main class="auth">
 <div class="auth-inner">
 <div class="auth-card" id="app"
       data-base="{{.Base}}" data-client-param="{{.ClientParam}}" data-client-id="{{.ClientID}}" data-mode="{{.Mode}}"
-      data-methods="{{.Methods}}" data-passkeys="{{if .Passkeys}}on{{end}}"
+      data-passkeys="{{if .Passkeys}}on{{end}}"
       data-continue-url="{{.ContinueURL}}" data-continue-token="{{.ContinueToken}}" data-request-id="{{.RequestID}}"
       data-hint-methods="{{.LoginHintMethods}}" data-hint-account="{{.LoginHintAccount}}">
   {{template "logo"}}
   <header>
     <p class="auth-eyebrow">{{.RealmDisplay}}</p>
-    <h1 class="auth-title" id="title">{{if eq .Mode "login"}}{{t "login.title.sign_in" "Sign in"}}{{else if eq .Mode "pick"}}{{t "login.title.pick" "Pick an account"}}{{else if eq .Mode "stepup"}}{{t "login.title.stepup" "Confirm it's you"}}{{else}}{{t "login.title.enroll" "One more step"}}{{end}}</h1>
+    <h1 class="auth-title" id="title">{{if eq .Mode "login"}}{{t "login.title.sign_in" "Sign in"}}{{else if eq .Mode "pick"}}{{t "login.title.pick" "Pick an account"}}{{else if eq .Mode "stepup"}}{{t "login.title.stepup" "Confirm it's you"}}{{else if eq .Mode "update_password"}}{{t "login.title.update_password" "Choose a new password"}}{{else if eq .Mode "verify_email"}}{{t "login.title.verify_email" "Confirm your e-mail address"}}{{else if eq .Mode "complete_profile"}}{{t "login.title.complete_profile" "Complete your profile"}}{{else}}{{t "login.title.enroll" "Add a second factor"}}{{end}}</h1>
     {{if .ClientName}}<p class="auth-subtitle">{{th "login.subtitle.continue_to" "to continue to <strong>{client}</strong>" "client" .ClientName}}</p>
     {{- else if .Subtitle}}<p class="auth-subtitle">{{.Subtitle}}</p>{{end}}
   </header>
@@ -98,7 +100,7 @@
 
   <section class="stack-sm" id="other-ways" hidden>
     <p id="ways-hint">{{t "login.ways.hint" "Choose how you want to sign in:"}}</p>
-    <ul class="ways stack-sm" id="ways"></ul>
+    <ul class="ways" id="ways"></ul>
   </section>
 
   <p class="auth-links" id="step-links" {{if ne .Mode "login"}}hidden{{end}}>
@@ -108,14 +110,108 @@
     {{- end}}
   </p>
 
-  <section class="stack-sm" id="enroll" {{if ne .Mode "enroll"}}hidden{{end}}>
-    <p>{{t "login.enroll.text" "This application requires a second factor (authenticator app or passkey), and your account does not have one that it accepts yet."}}</p>
-    {{if .EnrollURL}}<p><a href="{{.EnrollURL}}" target="_blank" rel="noopener">{{t "login.enroll.link" "Add one in your account"}}</a> {{t "login.enroll.after_link_continue" "(it opens in a new tab), then come back here and continue."}}</p>
-    {{else}}<p>{{t "login.enroll.no_link_continue" "Add one from your account, or ask your administrator, then continue."}}</p>{{end}}
-    <button type="button" class="btn btn-md btn-block" id="enroll-continue">{{t "login.enroll.continue" "I added one, continue"}}</button>
+  {{- if eq .Mode "configure_mfa"}}
+  {{- $passkey := .OffersFactor "passkey"}}{{$key := .OffersFactor "webauthn"}}{{$totp := .OffersFactor "totp"}}
+  <section class="stack" id="enroll" data-username="{{.Action.Username}}">
+    <div class="stack" id="enroll-choice">
+      {{- if or $passkey $key $totp}}
+      <p>{{t "login.enroll.text" "Required to go on. Choose one:"}}</p>
+      <ul class="ways">
+        {{- if $passkey}}
+        <li><button type="button" class="btn btn-secondary btn-md btn-block" data-enroll="passkey">{{t "login.enroll.passkey" "Passkey"}}<span>{{t "login.enroll.passkey_hint" "Fingerprint, face or PIN"}}</span></button></li>
+        {{- end}}{{if $key}}
+        <li><button type="button" class="btn btn-secondary btn-md btn-block" data-enroll="security_key">{{t "login.enroll.key" "Security key"}}<span>{{t "login.enroll.key_hint" "USB or NFC"}}</span></button></li>
+        {{- end}}{{if $totp}}
+        <li><button type="button" class="btn btn-secondary btn-md btn-block" data-enroll="totp">{{t "login.enroll.totp" "Authenticator app"}}<span>{{t "login.enroll.totp_hint" "6-digit code"}}</span></button></li>
+        {{- end}}
+      </ul>
+      <output class="prompt-status" id="enroll-status" hidden></output>
+      {{- else}}
+      <p>{{t "login.enroll.none" "This server cannot add a second factor that is accepted here. Contact your administrator."}}</p>
+      {{- end}}
+    </div>
+    {{- if $totp}}
+    <form method="post" class="stack" id="enroll-totp" hidden>
+      <p>{{t "login.enroll.scan" "Scan this code with your app, then enter the 6 digits it shows."}}</p>
+      <img class="qr" id="enroll-qr" alt="{{t "account.totp.qr_alt" "QR code to scan with your authenticator app"}}" width="200" height="200">
+      <details class="cannot-scan">
+        <summary>{{t "login.enroll.cannot_scan" "Cannot scan?"}}</summary>
+        <p class="secret" id="enroll-secret"></p>
+      </details>
+      <div>
+        <label class="sr-only" for="enroll-code">{{t "login.code.label" "Code"}}</label>
+        <input class="input" id="enroll-code" name="code" data-otp inputmode="numeric" autocomplete="one-time-code" required>
+      </div>
+      <button type="submit" class="btn btn-md btn-block">{{t "login.code.verify" "Verify"}}</button>
+      <button type="button" class="btn btn-link" id="enroll-back">{{t "login.try_another" "Try another way"}}</button>
+    </form>
+    {{- end}}
+    <div class="stack" id="enroll-codes" hidden>
+      <output tabindex="-1">{{t "login.enroll.codes" "If you lose your device, each of these codes signs you in once. They are not shown again."}}</output>
+      <ul class="codes" id="codes"></ul>
+      <div class="joined">
+        <button type="button" class="btn btn-secondary btn-md" data-copy-codes>{{t "account.codes.copy" "Copy"}}</button>
+        <button type="button" class="btn btn-secondary btn-md" data-download-codes>{{t "account.codes.download" "Download"}}</button>
+      </div>
+      <button type="button" class="btn btn-md btn-block" id="codes-done">{{t "account.codes.saved" "I saved them"}}</button>
+    </div>
   </section>
+  {{- else if eq .Mode "update_password"}}
+  {{- if .Action.ByEmail}}
+  <section class="stack" id="password-by-email">
+    <p>{{t "login.password.by_email" "For your security, this is done with a link sent to your e-mail address."}}</p>
+    {{if .ForgotPasswordURL}}<a class="btn btn-md btn-block" href="{{.ForgotPasswordURL}}" autofocus>{{t "login.password.get_link" "Get a link by e-mail"}}</a>
+    {{else}}<p>{{t "login.password.ask_admin" "This server cannot send e-mails: contact your administrator."}}</p>{{end}}
+  </section>
+  {{- else}}
+  <form method="post" class="stack" id="new-password-form" data-min="{{.Action.MinPasswordLength}}">
+    <p>{{t "login.password.intro" "Your password has expired. Changing it signs you out of your other devices."}}</p>
+    <label for="action-username" hidden>{{t "login.field.identifier" "Username or e-mail"}}</label>
+    <input type="text" id="action-username" name="username" autocomplete="username" value="{{.Action.Username}}" hidden>
+    <div>
+      <label class="label" for="current-password">{{t "login.password.current" "Current password"}}</label>
+      <input class="input" id="current-password" type="password" autocomplete="current-password" required autofocus>
+      {{if .ForgotPasswordURL}}<p class="field-aside"><a href="{{.ForgotPasswordURL}}">{{t "login.forgot_password" "Forgot password?"}}</a></p>{{end}}
+    </div>
+    <div>
+      <label class="label" for="new-password">{{t "reset.field.new" "New password"}}</label>
+      <input class="input" id="new-password" type="password" autocomplete="new-password" minlength="{{.Action.MinPasswordLength}}" required aria-describedby="new-password-hint">
+      <p class="check-hint" id="new-password-hint">{{t "login.password.rule" "At least {min} characters." "min" .Action.MinPasswordLength}}</p>
+    </div>
+    <div>
+      <label class="label" for="confirm-password">{{t "reset.field.confirm" "Type it again"}}</label>
+      <input class="input" id="confirm-password" type="password" autocomplete="new-password" required>
+    </div>
+    <button type="submit" class="btn btn-md btn-block">{{t "reset.submit" "Change my password"}}</button>
+  </form>
+  {{- end}}
+  {{- else if eq .Mode "verify_email"}}
+  <section class="stack" id="verify-email">
+    <p>{{th "login.verify_email.text" "We send a link to <strong>{email}</strong>. Open it, then come back here." "email" .Action.Email}}</p>
+    <output class="banner banner-success" id="verify-sent" hidden>{{t "login.verify_email.sent" "Link sent. It works for 24 hours."}}</output>
+    <button type="button" class="btn btn-md btn-block" id="verify-continue" hidden>{{t "login.verify_email.continue" "I opened it, continue"}}</button>
+    <button type="button" class="btn btn-md btn-block" id="verify-send" autofocus>{{t "login.verify_email.send" "Send me the link"}}</button>
+    <p class="check-hint">{{t "login.verify_email.wrong" "Not your address? Contact your administrator."}}</p>
+  </section>
+  {{- else if eq .Mode "complete_profile"}}
+  <form method="post" class="stack" id="profile-form">
+    <p>{{t "login.profile.text" "Required by your organization."}}</p>
+    <div>
+      <label class="label" for="given-name">{{t "login.profile.given_name" "First name"}}</label>
+      <input class="input" id="given-name" autocomplete="given-name" maxlength="100" value="{{.Action.GivenName}}" {{if .NeedsField "given_name"}}required{{end}} {{if not .Action.GivenName}}autofocus{{end}}>
+    </div>
+    <div>
+      <label class="label" for="family-name">{{t "login.profile.family_name" "Last name"}}</label>
+      <input class="input" id="family-name" autocomplete="family-name" maxlength="100" value="{{.Action.FamilyName}}" {{if .NeedsField "family_name"}}required{{end}} {{if .Action.GivenName}}autofocus{{end}}>
+    </div>
+    <button type="submit" class="btn btn-md btn-block">{{t "login.continue" "Continue"}}</button>
+  </form>
+  {{- end}}
 
-  {{if .CancelURL}}<footer class="auth-links"><a href="{{.CancelURL}}">{{if .CancelText}}{{.CancelText}}{{else}}{{t "login.cancel" "Cancel and go back to the application"}}{{end}}</a></footer>{{end}}
+  {{if or .Action .CancelURL}}<footer class="auth-links">
+    {{- if .Action}}<button type="button" class="btn btn-link" id="switch-account">{{t "login.account.other" "Use another account"}}</button>{{end}}
+    {{- if .CancelURL}}<a href="{{.CancelURL}}">{{if .CancelText}}{{.CancelText}}{{else if .Action}}{{t "common.cancel" "Cancel"}}{{else}}{{t "login.cancel" "Cancel and go back to the application"}}{{end}}</a>{{end -}}
+  </footer>{{end}}
   </div>
 </div>
 {{template "auth-footer"}}

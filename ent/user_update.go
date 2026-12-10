@@ -124,6 +124,24 @@ func (_u *UserUpdate) SetNillableMustChangePassword(v *bool) *UserUpdate {
 	return _u
 }
 
+// SetRequiredActions sets the "required_actions" field.
+func (_u *UserUpdate) SetRequiredActions(v []string) *UserUpdate {
+	_u.mutation.SetRequiredActions(v)
+	return _u
+}
+
+// AppendRequiredActions appends value to the "required_actions" field.
+func (_u *UserUpdate) AppendRequiredActions(v []string) *UserUpdate {
+	_u.mutation.AppendRequiredActions(v)
+	return _u
+}
+
+// ClearRequiredActions clears the value of the "required_actions" field.
+func (_u *UserUpdate) ClearRequiredActions() *UserUpdate {
+	_u.mutation.ClearRequiredActions()
+	return _u
+}
+
 // SetEmail sets the "email" field.
 func (_u *UserUpdate) SetEmail(v string) *UserUpdate {
 	_u.mutation.SetEmail(v)
@@ -973,6 +991,17 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.MustChangePassword(); ok {
 		_spec.SetField(user.FieldMustChangePassword, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.RequiredActions(); ok {
+		_spec.SetField(user.FieldRequiredActions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRequiredActions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, user.FieldRequiredActions, value)
+		})
+	}
+	if _u.mutation.RequiredActionsCleared() {
+		_spec.ClearField(user.FieldRequiredActions, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.Email(); ok {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)
 	}
@@ -1775,6 +1804,24 @@ func (_u *UserUpdateOne) SetNillableMustChangePassword(v *bool) *UserUpdateOne {
 	if v != nil {
 		_u.SetMustChangePassword(*v)
 	}
+	return _u
+}
+
+// SetRequiredActions sets the "required_actions" field.
+func (_u *UserUpdateOne) SetRequiredActions(v []string) *UserUpdateOne {
+	_u.mutation.SetRequiredActions(v)
+	return _u
+}
+
+// AppendRequiredActions appends value to the "required_actions" field.
+func (_u *UserUpdateOne) AppendRequiredActions(v []string) *UserUpdateOne {
+	_u.mutation.AppendRequiredActions(v)
+	return _u
+}
+
+// ClearRequiredActions clears the value of the "required_actions" field.
+func (_u *UserUpdateOne) ClearRequiredActions() *UserUpdateOne {
+	_u.mutation.ClearRequiredActions()
 	return _u
 }
 
@@ -2656,6 +2703,17 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.MustChangePassword(); ok {
 		_spec.SetField(user.FieldMustChangePassword, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequiredActions(); ok {
+		_spec.SetField(user.FieldRequiredActions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRequiredActions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, user.FieldRequiredActions, value)
+		})
+	}
+	if _u.mutation.RequiredActionsCleared() {
+		_spec.ClearField(user.FieldRequiredActions, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Email(); ok {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)

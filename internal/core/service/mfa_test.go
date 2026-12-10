@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -23,8 +22,6 @@ import (
 	"sso.internal/sso/internal/ratelimit"
 	"sso.internal/sso/internal/storage/memstore"
 )
-
-
 
 type mfaSettingsRepo struct {
 	repository.InstanceSettingsRepository
@@ -170,7 +167,6 @@ func (l *countingLimiter) Reserve(context.Context, ...ratelimit.Rule) (ratelimit
 
 func (l *countingLimiter) Release(context.Context, ...ratelimit.Hit) error { return nil }
 
-
 const (
 	mfaClientPlain   = "client-plain"
 	mfaClientStrict  = "client-strict"  // mfa required
@@ -198,11 +194,11 @@ type mfaFixture struct {
 	core       *service.IdentityCoreService
 	passkeys   service.PasskeyProvider
 	notifier   *recordingNotifier
-	devices *memstore.TrustedDevices
-	trusted *service.TrustedDeviceService
-	risk    *fakeRisk
-	known    *fakeKnownAccounts
-	accounts *service.KnownAccountService
+	devices    *memstore.TrustedDevices
+	trusted    *service.TrustedDeviceService
+	risk       *fakeRisk
+	known      *fakeKnownAccounts
+	accounts   *service.KnownAccountService
 }
 
 // Relying party used by the passkey tests (the software authenticator of
@@ -371,7 +367,6 @@ func (f *mfaFixture) verify(dec *service.LoginDecision, method, code string) (*s
 		IPAddress: "203.0.113.9", UserAgent: "test",
 	})
 }
-
 
 func TestMFA_TOTPEnrollment(t *testing.T) {
 	ctx := context.Background()
@@ -711,10 +706,7 @@ func TestMFA_IdentityCoreEnforcesClientPolicy(t *testing.T) {
 	require.NoError(t, err, "a client without requirement accepts a password-only session")
 
 	_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientStrict, nil)
-	var mfaErr *core.MFARequiredError
-	require.ErrorAs(t, err, &mfaErr)
 	require.ErrorIs(t, err, core.ErrMFARequired)
-	require.False(t, mfaErr.EnrollmentRequired)
 
 	_, _, err = f.mfa.StepUp(ctx, sess, "totp", totpAt(t, secret, f.now), "", "")
 	require.NoError(t, err)
@@ -724,9 +716,10 @@ func TestMFA_IdentityCoreEnforcesClientPolicy(t *testing.T) {
 	require.Equal(t, []string{"pwd", "otp", "mfa"}, a.AuthMethods, "RFC 8176 amr")
 
 	_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPasskey, nil)
-	require.ErrorAs(t, err, &mfaErr)
-	require.True(t, mfaErr.EnrollmentRequired, "passkey-only client, alice has no passkey")
-	require.Equal(t, []domain.MfaMethodType{domain.MfaMethodPasskey}, mfaErr.AllowedMethods)
+	var action *core.RequiredActionError
+	require.ErrorAs(t, err, &action, "passkey-only client, alice has no passkey")
+	require.Equal(t, domain.RequiredActionConfigureMFA, action.Action)
+	require.Equal(t, []domain.MfaMethodType{domain.MfaMethodPasskey}, action.AllowedMethods)
 
 	ok, err := f.core.VerifyMFA(ctx, aliceID, core.MFAChallenge{Method: "totp", Response: "000000"})
 	require.NoError(t, err)
@@ -742,14 +735,13 @@ func TestMFA_IdentityCoreHonoursRequestedMFA(t *testing.T) {
 	require.NoError(t, err, "no policy, nothing asked: a password is enough")
 
 	_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPlain, nil, core.RequireMFA())
-	var mfaErr *core.MFARequiredError
-	require.ErrorAs(t, err, &mfaErr, "the application asked for a second factor (acr_values)")
-	require.True(t, mfaErr.EnrollmentRequired, "alice has no factor yet")
+	var action *core.RequiredActionError
+	require.ErrorAs(t, err, &action, "the application asked for a second factor (acr_values)")
+	require.Equal(t, domain.RequiredActionConfigureMFA, action.Action, "alice has no factor yet")
 
 	secret, _ := f.enrollTOTP(t, aliceID)
 	_, err = f.core.IssueIdentityAssertion(ctx, sess.ID, mfaClientPlain, nil, core.RequireMFA())
-	require.ErrorAs(t, err, &mfaErr)
-	require.False(t, mfaErr.EnrollmentRequired)
+	require.ErrorIs(t, err, core.ErrMFARequired)
 
 	_, _, err = f.mfa.StepUp(ctx, sess, "totp", totpAt(t, secret, f.now), "", "")
 	require.NoError(t, err)
@@ -1063,5 +1055,4 @@ func TestMFA_ErrorTypes(t *testing.T) {
 	require.ErrorIs(t, err, service.ErrInvalidMFACode)
 	err = fmt.Errorf("wrapped: %w", &service.StepUpRequiredError{Reason: service.StepUpNeedMFA})
 	require.ErrorIs(t, err, service.ErrStepUpRequired)
-	require.True(t, errors.Is(&core.MFARequiredError{}, core.ErrMFARequired))
 }

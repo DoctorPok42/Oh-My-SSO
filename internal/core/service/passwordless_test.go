@@ -309,16 +309,15 @@ func TestPasswordless_ApplicationPolicy(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, service.LoginMFAEnrollmentRequired, res.Outcome, "no authenticator app yet")
 		_, err = f.core.IssueIdentityAssertion(ctx, res.Session.ID, mfaClientTOTP, nil)
-		var mfaErr *core.MFARequiredError
-		require.ErrorAs(t, err, &mfaErr)
-		require.True(t, mfaErr.EnrollmentRequired)
+		var action *core.RequiredActionError
+		require.ErrorAs(t, err, &action)
+		require.Equal(t, domain.RequiredActionConfigureMFA, action.Action)
 
 		f.enrollTOTP(t, aliceID)
 		res, err = f.passwordless(t, f.mfa, "", mfaClientTOTP, phone)
 		require.NoError(t, err)
 		require.Equal(t, service.LoginAuthenticated, res.Outcome, "a step-up with the app follows")
 		_, err = f.core.IssueIdentityAssertion(ctx, res.Session.ID, mfaClientTOTP, nil)
-		require.ErrorAs(t, err, &mfaErr)
-		require.False(t, mfaErr.EnrollmentRequired)
+		require.ErrorIs(t, err, core.ErrMFARequired)
 	})
 }

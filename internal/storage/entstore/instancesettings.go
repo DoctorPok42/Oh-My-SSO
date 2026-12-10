@@ -54,6 +54,7 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		SetNillablePasswordBreachCheckEnabled(p.PasswordBreachCheckEnabled).
 		SetNillableAccountDeletionEnabled(p.AccountDeletionEnabled).
 		SetNillableEmailChangeAllowed(p.EmailChangeAllowed).
+		SetNillableRequireVerifiedEmail(p.RequireVerifiedEmail).
 		SetNillableSessionIdleMinutes(p.SessionIdleMinutes).
 		SetNillableSessionMaxHours(p.SessionMaxHours).
 		SetNillableRememberMeEnabled(p.RememberMeEnabled).
@@ -88,6 +89,9 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		SetNillableUpdatedBy(p.UpdatedBy)
 	if p.IPAllowlist != nil {
 		builder = builder.SetIPAllowlist(p.IPAllowlist)
+	}
+	if p.RequiredProfileFields != nil {
+		builder = builder.SetRequiredProfileFields(*p.RequiredProfileFields)
 	}
 	if p.AlertEmails != nil {
 		builder = builder.SetAlertEmails(*p.AlertEmails)
@@ -147,6 +151,8 @@ func toDomainInstanceSettings(e *ent.InstanceSettings) *domain.InstanceSettings 
 		PasswordBreachCheckEnabled:  e.PasswordBreachCheckEnabled,
 		AccountDeletionEnabled:      e.AccountDeletionEnabled,
 		EmailChangeAllowed:          e.EmailChangeAllowed,
+		RequireVerifiedEmail:        e.RequireVerifiedEmail,
+		RequiredProfileFields:       e.RequiredProfileFields,
 		SessionIdleMinutes:          e.SessionIdleMinutes,
 		SessionMaxHours:             e.SessionMaxHours,
 		RememberMeEnabled:           e.RememberMeEnabled,

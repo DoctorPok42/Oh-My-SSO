@@ -24,6 +24,7 @@ const settingsUsage = `usage:
                     [--password-reset-ttl <duration>]
                     [--remember-me=true|false] [--remember-me-idle-days <n>] [--remember-me-max-days <n>]
                     [--account-deletion=true|false] [--email-change=true|false] [--require-par=true|false]
+                    [--require-verified-email=true|false]
 
 --lockout-threshold 0 turns the account lockout off. Durations: 15m, 1h...
 --remember-me offers "Keep me signed in" on the sign-in page (days: 1 to 365).
@@ -38,6 +39,8 @@ the new one is confirmed. An application that matches accounts by address (SAML 
 emailAddress, or the email claim instead of sub) then sees a new user.
 --require-par: every OIDC client must push its authorization requests to /par first
 (RFC 9126), whatever its own setting.
+--require-verified-email: no application until the user confirmed their address. Set it to
+false here if the link cannot reach anyone (administrators of the master realm included).
 `
 
 func runSettingsCommand(args []string) int {
@@ -107,6 +110,12 @@ func printSettings(out io.Writer, s *domain.InstanceSettings) {
 	fmt.Fprintf(out, "password expiry:             %d days (0 = never)\n", s.PasswordExpiryDays)
 	fmt.Fprintf(out, "account deletion by users:   %t\n", s.AccountDeletionEnabled)
 	fmt.Fprintf(out, "e-mail change by users:      %t\n", s.EmailChangeAllowed)
+	fmt.Fprintf(out, "verified address required:   %t\n", s.RequireVerifiedEmail)
+	fields := "(none)"
+	if len(s.RequiredProfileFields) > 0 {
+		fields = strings.Join(s.RequiredProfileFields, ", ")
+	}
+	fmt.Fprintf(out, "required profile fields:     %s\n", fields)
 	fmt.Fprintf(out, "PAR required, every client:  %t (pushed authorization requests)\n", s.RequirePAR)
 	fmt.Fprintf(out, "lockout threshold:           %d (0 = off)\n", s.LockoutThreshold)
 	fmt.Fprintf(out, "lockout duration:            %d min (doubles on repeat, max 24 h)\n", s.LockoutDurationMinutes)
@@ -159,6 +168,7 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	deletion := fs.String("account-deletion", "", "true|false: users may delete their account (account console)")
 	emailChange := fs.String("email-change", "", "true|false: users may change their e-mail address (account console)")
 	requirePAR := fs.String("require-par", "", "true|false: every OIDC client must use pushed authorization requests (RFC 9126)")
+	verifiedEmail := fs.String("require-verified-email", "", "true|false: users confirm their address before any application accepts them")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -221,9 +231,16 @@ func settingsSet(ctx context.Context, args []string, out io.Writer) error {
 	if p.RequirePAR, err = optionalBool("require-par", *requirePAR); err != nil {
 		return err
 	}
+	if p.RequireVerifiedEmail, err = optionalBool("require-verified-email", *verifiedEmail); err != nil {
+		return err
+	}
+	noEmail := os.Getenv("SMTP_HOST") == "" && os.Getenv("APP_ENV") != "development"
+	if p.RequireVerifiedEmail != nil && *p.RequireVerifiedEmail && noEmail {
+		return errors.New("--require-verified-email: the address is confirmed by e-mail, and SMTP_HOST is not set")
+	}
 	// Like UpdateSettings: the new address is confirmed by e-mail. Turning
 	// it off stays possible.
-	if p.EmailChangeAllowed != nil && *p.EmailChangeAllowed && os.Getenv("SMTP_HOST") == "" && os.Getenv("APP_ENV") != "development" {
+	if p.EmailChangeAllowed != nil && *p.EmailChangeAllowed && noEmail {
 		return errors.New("--email-change: changing one's e-mail address needs e-mail, and SMTP_HOST is not set")
 	}
 	actor := cliActor()

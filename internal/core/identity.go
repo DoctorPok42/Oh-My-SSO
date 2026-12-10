@@ -23,15 +23,22 @@ var (
 	ErrTimeoutActive      = errors.New("core: an active timeout blocks this user or client")
 	ErrAccountLocked      = errors.New("core: too many failed sign-ins, try again later")
 	// ErrPasswordChangeRequired: the password is right, but an administrator
-	// forced a reset. It only changes through the link sent by e-mail: whoever
-	// holds a stolen password must not be able to replace it.
+	// forced a reset. ErrPasswordExpired: it is right, but older than the
+	// realm allows. Only for a caller that does not handle the required
+	// actions (service.AuthenticateLocalParams); both go away with the 403
+	// codes of POST /auth/login. The others get a session and, from
+	// IssueIdentityAssertion, a *RequiredActionError.
 	ErrPasswordChangeRequired = errors.New("core: an administrator requires a new password")
-	// ErrPasswordExpired: the password is right but older than the realm
-	// allows. Same rule: it only changes through a link sent by e-mail.
-	ErrPasswordExpired     = errors.New("core: the password has expired")
-	ErrSessionInvalid      = errors.New("core: session invalid")
-	ErrForbidden           = errors.New("core: forbidden")
-	ErrMFANotImplemented   = errors.New("core: mfa verification not configured")
+	ErrPasswordExpired        = errors.New("core: the password has expired")
+	// ErrRequiredAction: the user has something to do before any application
+	// accepts them (a *RequiredActionError).
+	ErrRequiredAction    = errors.New("core: the user has a required action to do first")
+	ErrSessionInvalid    = errors.New("core: session invalid")
+	ErrForbidden         = errors.New("core: forbidden")
+	ErrMFANotImplemented = errors.New("core: mfa verification not configured")
+	// ErrMFARequired: a second factor must be verified in this session
+	// (step-up, no new login). A user without one gets a *RequiredActionError
+	// (configure_mfa).
 	ErrMFARequired         = errors.New("core: multi-factor authentication required")
 	ErrNoActiveSigningKey  = errors.New("core: no active signing key")
 	ErrClientMisconfigured = errors.New("core: client misconfigured")
@@ -202,25 +209,40 @@ type MFAChallenge struct {
 	Response string // the code typed by the user
 }
 
-// MFARequiredError details ErrMFARequired for the protocol adapters: the
-// adapter sends the user to the step-up page (same session, no new login)
-// or, when EnrollmentRequired, to the MFA enrollment page.
-type MFARequiredError struct {
-	// AllowedMethods that satisfy the requirement. nil: any method.
+// RequiredActionError details ErrRequiredAction for the sign-in page: the
+// first action the user must do, and what its page shows. Once it is done
+// the caller asks again: the next one, or none.
+type RequiredActionError struct {
+	Action domain.RequiredAction
+
+	// update_password. ByEmail: the password is only replaced through a link
+	// sent by e-mail, since whoever holds a stolen password must not be able
+	// to replace it. False: it has expired, and the session, which verified a
+	// second factor a moment ago, may change it.
+	ByEmail           bool
+	MinPasswordLength int
+
+	// Username (update_password, configure_mfa): for the browser's password
+	// manager, and to sign in again when the session is not recent enough.
+	Username string
+
+	// configure_mfa: the factors that satisfy the requirement. nil: any.
 	AllowedMethods []domain.MfaMethodType
-	// EnrollmentRequired: the user has no factor that satisfies the
-	// requirement yet, they must enroll one first.
-	EnrollmentRequired bool
+
+	// verify_email: the address to confirm.
+	Email string
+
+	// complete_profile: the profile keys the user must have, and the names
+	// the account has now.
+	ProfileFields         []string
+	GivenName, FamilyName string
 }
 
-func (e *MFARequiredError) Error() string {
-	if e.EnrollmentRequired {
-		return "core: multi-factor authentication required (enrollment needed)"
-	}
-	return ErrMFARequired.Error()
+func (e *RequiredActionError) Error() string {
+	return ErrRequiredAction.Error() + " (" + string(e.Action) + ")"
 }
 
-func (e *MFARequiredError) Unwrap() error { return ErrMFARequired }
+func (e *RequiredActionError) Unwrap() error { return ErrRequiredAction }
 
 // AssertionOptions is what an application asked of the login, on top of
 // the realm's, the client's and the roles' MFA policies.
@@ -228,7 +250,7 @@ type AssertionOptions struct {
 	// RequireMFA: the application demands a verified second factor for
 	// this login (OIDC acr_values), even when no policy does. The allowed
 	// methods stay those of the policies; the outcome is the same
-	// *MFARequiredError as a policy's.
+	// ErrMFARequired (or configure_mfa) as a policy's.
 	RequireMFA bool
 }
 
@@ -513,8 +535,9 @@ type IdentityCore interface {
 	SessionAccount(ctx context.Context, sessionID string) (*Account, error)
 
 	// IssueIdentityAssertion checks the session, the user's right to access
-	// the client, active timeouts and the MFA policy (*MFARequiredError),
-	// then builds the neutral assertion.
+	// the client, active timeouts, the MFA policy (ErrMFARequired) and
+	// the required actions (*RequiredActionError), then builds the neutral
+	// assertion.
 	// An empty requestedScopes means "all effective scopes". opts add what
 	// the application itself asked of the login (RequireMFA).
 	IssueIdentityAssertion(ctx context.Context, sessionID, clientRef string, requestedScopes []string, opts ...AssertionOption) (*IdentityAssertion, error)
