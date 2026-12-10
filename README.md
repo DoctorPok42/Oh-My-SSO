@@ -2,7 +2,7 @@
 
 Oh My SSO - OMSO (Pronouncing "Home So") is a simple, self-hosted, and customizable Single Sign-On (SSO) solution for your applications. It allows you to manage user authentication and authorization across multiple services with ease.
 
-**Status:** release candidate `1.2.0-rc.1` ([changelog](CHANGELOG.md)). Built and run by one maintainer, deployed with
+**Status:** release candidate `1.2.0-rc.2` ([changelog](CHANGELOG.md)). Built and run by one maintainer, deployed with
 Docker Compose on a single host. What is planned: [roadmap](docs/ROADMAP.md).
 
 ## Features

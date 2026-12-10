@@ -15,7 +15,7 @@ S (small), M (medium) or L (large).
 | 1.0 to 3.0 | Console, audit log, i18n, mail, bulk actions, data purge, production blockers | | 1.0.0 |
 | 3.1 | Production readiness | 1 backup / restore and releases · 2 logs, `/metrics`, `idp doctor` · 3 signing-key rotation · 4 phishing-resistant MFA for admins · 5 password denylist, HIBP, history, expiry · 6 e-mail change, GDPR export / deletion · 7 `SECURITY.md`, threat model, fuzzing | 1.0.0 |
 | 3.2 | OIDC / OAuth / SAML standards | 8 `client_credentials`, `private_key_jwt`, API audiences · 9 offline sessions, refresh-token reuse · 10 back / front-channel logout, `acr_values`, CORS origins · 11 SAML encryption, several ACS, IdP-initiated SSO, metadata refresh · 12 PAR, DPoP · 13 device grant, token exchange | 1.1.0 |
-| 3.3 (part) | Integrations | 14 administrator alerts, signed webhooks, tamper-evident audit log and SIEM export | 1.2.0-rc.1 |
+| 3.3 (part) | Integrations | 14 administrator alerts, signed webhooks, tamper-evident audit log and SIEM export · 15 required actions at sign-in | 1.2.0-rc.2 |
 
 ## 3.3 — Integrations and account lifecycle
 
