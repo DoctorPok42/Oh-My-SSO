@@ -9,6 +9,7 @@ import { SecretOnceDialog } from "@/components/console/secret-once";
 import { StatusBadge } from "@/components/console/status-badge";
 import { useStepUp } from "@/components/console/step-up";
 import { useAction } from "@/components/console/use-action";
+import { WebhookFormatSelect } from "@/components/console/webhook-format-select";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/checkbox";
@@ -17,8 +18,9 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/client";
 import { formatDateTime } from "@/lib/format";
-import type { List, Webhook, WebhookDelivery } from "@/lib/types";
+import type { List, Webhook, WebhookDelivery, WebhookFormat } from "@/lib/types";
 import { sameContent } from "@/lib/utils";
+import { WEBHOOK_FORMATS } from "@/lib/webhook-format";
 import {
   createWebhook,
   deleteWebhook,
@@ -31,11 +33,11 @@ import {
 /** A category of the audit catalogue and its actions, already translated. */
 export type EventGroup = { label: string; options: { id: string; name: string; hint?: string }[] };
 
-type Draft = { url: string; all: boolean; events: string[]; enabled: boolean };
+type Draft = { url: string; format: WebhookFormat; all: boolean; events: string[]; enabled: boolean };
 
 function toDraft(w: Webhook | null): Draft {
-  if (!w) return { url: "", all: false, events: [], enabled: true };
-  return { url: w.url, all: w.events.length === 0, events: w.events, enabled: w.enabled };
+  if (!w) return { url: "", format: "json", all: false, events: [], enabled: true };
+  return { url: w.url, format: w.format, all: w.events.length === 0, events: w.events, enabled: w.enabled };
 }
 
 export function NewWebhookButton() {
@@ -124,6 +126,7 @@ export function WebhookDrawer({
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const dirty = !sameContent(draft, toDraft(webhook));
   const err = (field: string) => (error?.field === field ? error.message : undefined);
+  const format = WEBHOOK_FORMATS[draft.format];
   const labels = new Map(groups.flatMap((g) => g.options.map((o) => [o.id, o.name] as const)));
 
   let submitLabel = t("common.save", "Save");
@@ -140,7 +143,12 @@ export function WebhookDrawer({
       });
       return;
     }
-    const body: WebhookBody = { url: draft.url.trim(), events: draft.all ? [] : draft.events, enabled: draft.enabled };
+    const body: WebhookBody = {
+      url: draft.url.trim(),
+      format: draft.format,
+      events: draft.all ? [] : draft.events,
+      enabled: draft.enabled,
+    };
     if (mode === "create") {
       const r = await run(() => createWebhook(realm, body), {
         quiet: true,
@@ -148,7 +156,7 @@ export function WebhookDrawer({
         success: t("webhooks.created", "Webhook created"),
       });
       if (!r.ok) return setError({ field: r.field, message: r.message });
-      setSecret(r.data.secret ?? null);
+      setSecret(format.signed ? (r.data.secret ?? null) : null);
       openEdit(r.data.id);
       return;
     }
@@ -168,7 +176,7 @@ export function WebhookDrawer({
         title={mode === "create" ? t("webhooks.new", "New webhook") : (webhook?.url ?? "")}
         description={t(
           "webhooks.description",
-          "Each audit entry it listens to is POSTed as JSON, signed as Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature: HMAC-SHA256). A failed post is tried again for 24 hours.",
+          "Each audit entry it listens to is POSTed to the endpoint. A failed post is tried again for 24 hours.",
         )}
         footer={
           <>
@@ -185,12 +193,21 @@ export function WebhookDrawer({
         {error && !error.field && <Banner tone="danger">{error.message}</Banner>}
         <fieldset disabled={locked} className="space-y-5">
           <Field
+            label={t("webhooks.field.format", "Format")}
+            htmlFor="w-format"
+            hint={
+              format.signed
+                ? t("webhooks.field.format_json_hint", "Signed as Standard Webhooks.")
+                : t("webhooks.field.format_chat_hint", "A message in the channel. Pick few actions.")
+            }
+            error={err("format")}
+          >
+            <WebhookFormatSelect id="w-format" value={draft.format} onChange={(v) => set("format", v)} />
+          </Field>
+          <Field
             label={t("webhooks.field.url", "Endpoint URL")}
             htmlFor="w-url"
-            hint={t(
-              "webhooks.field.url_hint",
-              "An https:// URL on a public address (the server may allow private ones: WEBHOOK_PRIVATE_NETWORKS). Its query string, which may hold a key, is shown as ?…: type the whole URL again to change it.",
-            )}
+            hint={t("webhooks.field.url_hint", "https only. Its key is shown as \u2026")}
             error={err("url")}
           >
             <Input
@@ -199,7 +216,7 @@ export function WebhookDrawer({
               className="font-mono"
               value={draft.url}
               onChange={(e) => set("url", e.target.value)}
-              placeholder={t("common.example", "e.g. {value}", { value: "https://siem.example.com/hooks/sso" })}
+              placeholder={t("common.example", "e.g. {value}", { value: format.example })}
             />
           </Field>
           <CheckboxField
@@ -239,38 +256,40 @@ export function WebhookDrawer({
 
         {mode === "edit" && webhook && (
           <>
-            <Field
-              label={t("webhooks.field.secret", "Signing secret")}
-              hint={t(
-                "webhooks.field.secret_hint",
-                "Shown once, when it is made. The endpoint checks webhook-signature with it.",
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <code className="flex-1 rounded-sm border border-border bg-surface-alt px-3 py-2 font-mono text-[13px] text-text-muted">
-                  whsec_••••••••••••••••
-                </code>
-                <ConfirmAction
-                  trigger={
-                    <>
-                      <RefreshCw className="size-3.5" />
-                      {t("clients.secret.regenerate", "Regenerate")}
-                    </>
-                  }
-                  size="sm"
-                  variant="secondary"
-                  disabled={locked}
-                  title={t("webhooks.secret.regenerate_title", "Regenerate the signing secret?")}
-                  description={t(
-                    "webhooks.secret.regenerate_text",
-                    "The next posts are signed with the new secret: the endpoint refuses them until it is configured with it.",
-                  )}
-                  confirmLabel={t("webhooks.secret.regenerate_confirm", "Regenerate secret")}
-                  action={() => rotateWebhookSecret(realm, webhook.id)}
-                  onDone={(d) => setSecret(d.secret ?? null)}
-                />
-              </div>
-            </Field>
+            {format.signed && (
+              <Field
+                label={t("webhooks.field.secret", "Signing secret")}
+                hint={t(
+                  "webhooks.field.secret_hint",
+                  "Shown once, when it is made. The endpoint checks webhook-signature with it.",
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <code className="flex-1 rounded-sm border border-border bg-surface-alt px-3 py-2 font-mono text-[13px] text-text-muted">
+                    whsec_••••••••••••••••
+                  </code>
+                  <ConfirmAction
+                    trigger={
+                      <>
+                        <RefreshCw className="size-3.5" />
+                        {t("clients.secret.regenerate", "Regenerate")}
+                      </>
+                    }
+                    size="sm"
+                    variant="secondary"
+                    disabled={locked}
+                    title={t("webhooks.secret.regenerate_title", "Regenerate the signing secret?")}
+                    description={t(
+                      "webhooks.secret.regenerate_text",
+                      "The next posts are signed with the new secret: the endpoint refuses them until it is configured with it.",
+                    )}
+                    confirmLabel={t("webhooks.secret.regenerate_confirm", "Regenerate secret")}
+                    action={() => rotateWebhookSecret(realm, webhook.id)}
+                    onDone={(d) => setSecret(d.secret ?? null)}
+                  />
+                </div>
+              </Field>
+            )}
             <DeliveryLog
               realm={realm}
               webhook={webhook}

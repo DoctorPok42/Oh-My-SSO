@@ -117,6 +117,9 @@ func (InstanceSettings) Fields() []ent.Field {
 		field.String("mail_from_address").Default(""),
 		field.String("mail_reply_to").Default(""),
 		field.String("mail_logo_url").Default(""),
+		// An https image shown in the chat messages (Discord, Slack, Teams) of the
+		// realm's webhooks. Empty: none.
+		field.String("webhook_image_url").Default(""),
 		// The most items one bulk action of the admin console may touch
 		// (1 to 500). A larger selection is done in several passes, so a
 		// mistake stays small.
@@ -138,6 +141,7 @@ func (InstanceSettings) Fields() []ent.Field {
 		// secret is sealed (EnvelopeService); "": posts are not signed.
 		field.JSON("alert_emails", []string{}).Optional(),
 		field.String("alert_webhook_url").Default(""),
+		field.String("alert_webhook_format").Default("json"), // domain.WebhookFormat
 		field.Text("alert_webhook_secret_sealed").Optional().Sensitive(),
 		field.Time("updated_at").Default(func() time.Time { return time.Now() }).UpdateDefault(func() time.Time { return time.Now() }),
 		field.String("updated_by").Optional(),

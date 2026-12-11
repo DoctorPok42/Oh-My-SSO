@@ -18,6 +18,8 @@ const (
 	FieldRealmID = "realm_id"
 	// FieldURL holds the string denoting the url field in the database.
 	FieldURL = "url"
+	// FieldFormat holds the string denoting the format field in the database.
+	FieldFormat = "format"
 	// FieldEvents holds the string denoting the events field in the database.
 	FieldEvents = "events"
 	// FieldEnabled holds the string denoting the enabled field in the database.
@@ -55,6 +57,7 @@ var Columns = []string{
 	FieldID,
 	FieldRealmID,
 	FieldURL,
+	FieldFormat,
 	FieldEvents,
 	FieldEnabled,
 	FieldSealedSecret,
@@ -77,6 +80,8 @@ var (
 	RealmIDValidator func(string) error
 	// URLValidator is a validator for the "url" field. It is called by the builders before save.
 	URLValidator func(string) error
+	// DefaultFormat holds the default value on creation for the "format" field.
+	DefaultFormat string
 	// DefaultEnabled holds the default value on creation for the "enabled" field.
 	DefaultEnabled bool
 	// SealedSecretValidator is a validator for the "sealed_secret" field. It is called by the builders before save.
@@ -109,6 +114,11 @@ func ByRealmID(opts ...sql.OrderTermOption) OrderOption {
 // ByURL orders the results by the url field.
 func ByURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldURL, opts...).ToFunc()
+}
+
+// ByFormat orders the results by the format field.
+func ByFormat(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFormat, opts...).ToFunc()
 }
 
 // ByEnabled orders the results by the enabled field.

@@ -5,12 +5,24 @@ import (
 	"time"
 )
 
+// WebhookFormat is how the body of a webhook post is written (package
+// webhookformat).
+type WebhookFormat string
+
+const (
+	WebhookFormatJSON    WebhookFormat = "json" // the whole entry or alert, signed
+	WebhookFormatDiscord WebhookFormat = "discord"
+	WebhookFormatSlack   WebhookFormat = "slack"
+	WebhookFormatTeams   WebhookFormat = "teams"
+)
+
 // Webhook is an HTTPS endpoint of a realm that receives its audit entries,
 // signed with HMAC-SHA256 (Standard Webhooks).
 type Webhook struct {
 	ID      string
 	RealmID string
 	URL     string
+	Format  WebhookFormat
 	// Events: the audit actions it receives; empty: all of them.
 	Events  []string
 	Enabled bool

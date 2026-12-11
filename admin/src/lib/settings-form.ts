@@ -1,5 +1,5 @@
 import { lines } from "@/lib/format";
-import type { Settings } from "@/lib/types";
+import type { Settings, WebhookFormat } from "@/lib/types";
 import { sameSet } from "@/lib/user-form";
 
 // The settings form's helpers (pure, unit-tested in tests/settings-form.test.ts).
@@ -35,6 +35,7 @@ export type SettingsPatch = Partial<
     | "mail_from_address"
     | "mail_reply_to"
     | "mail_logo_url"
+    | "webhook_image_url"
     | "bulk_limit"
     | "expired_data_retention_days"
     | "audit_log_retention_days"
@@ -45,6 +46,7 @@ export type SettingsPatch = Partial<
     | "require_par"
     | "alert_emails"
     | "alert_webhook_url"
+    | "alert_webhook_format"
   >
 > & {
   /** Write-only: a new secret, or "" to remove it. */
@@ -52,7 +54,7 @@ export type SettingsPatch = Partial<
 };
 
 /** The alert settings of the master realm as typed. secret: null = unchanged, "" = removed. */
-export type AlertsForm = { emails: string; url: string; secret: string | null };
+export type AlertsForm = { emails: string; url: string; format: WebhookFormat; secret: string | null };
 
 /** A new webhook secret: 32 random bytes in hex. */
 export function newWebhookSecret(): string {
@@ -136,6 +138,7 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "email_change_allowed",
     "alert_emails",
     "alert_webhook_url",
+    "alert_webhook_format",
     "alert_webhook_secret",
   ],
   security: [
@@ -167,7 +170,7 @@ const SECTION_FIELDS: Record<SettingsSection, readonly string[]> = {
     "device_poll_interval_seconds",
   ],
   email: ["notification_email_enabled", "suspicious_login_email_enabled", ...MAIL_FIELDS],
-  audit: ["audit_log_retention_days"],
+  audit: ["audit_log_retention_days", "webhook_image_url"],
 };
 
 /** The section that shows a field: an error on another one must not go unseen. */
@@ -202,6 +205,8 @@ export function settingsDiff(
   locale?: string,
   mail?: MailForm,
   alerts?: AlertsForm,
+  /** The image of the chat messages of the webhooks ("": none). */
+  webhookImage?: string,
 ): SettingsPatch {
   const patch: SettingsPatch = {};
   for (const k of NUMBERS) {
@@ -233,11 +238,14 @@ export function settingsDiff(
       if (v !== (before[k] ?? "")) patch[k] = v;
     }
   }
+  if (webhookImage !== undefined && webhookImage.trim() !== (before.webhook_image_url ?? ""))
+    patch.webhook_image_url = webhookImage.trim();
   if (alerts) {
     const emails = lines(alerts.emails);
     if (emails.join("\n") !== (before.alert_emails ?? []).join("\n")) patch.alert_emails = emails;
     const url = alerts.url.trim();
     if (url !== (before.alert_webhook_url ?? "")) patch.alert_webhook_url = url;
+    if (alerts.format !== before.alert_webhook_format) patch.alert_webhook_format = alerts.format;
     if (alerts.secret !== null) patch.alert_webhook_secret = alerts.secret;
   }
   return patch;

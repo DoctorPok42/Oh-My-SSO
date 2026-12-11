@@ -4,6 +4,7 @@ import { Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useEditLock } from "@/components/console/drawer";
 import { useAction } from "@/components/console/use-action";
+import { WebhookFormatSelect } from "@/components/console/webhook-format-select";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,7 @@ import {
   type SettingsSection,
 } from "@/lib/settings-form";
 import type { Settings } from "@/lib/types";
+import { WEBHOOK_FORMATS } from "@/lib/webhook-format";
 import { sendTestEmail, updateSettings } from "./actions";
 
 // One form across the five sub-pages (?tab=): only the cards change. The page
@@ -75,8 +77,10 @@ export function SettingsForm({
   const [alerts, setAlerts] = useState<AlertsForm>({
     emails: (settings.alert_emails ?? []).join("\n"),
     url: settings.alert_webhook_url ?? "",
+    format: settings.alert_webhook_format,
     secret: null,
   });
+  const [webhookImage, setWebhookImage] = useState(settings.webhook_image_url ?? "");
   const [error, setError] = useState<FormError>(null);
   const [to, setTo] = useState("");
   const { locked, banner } = useEditLock({ canWrite: writable, managedByConfig: settings.managed_by === "config" });
@@ -90,6 +94,7 @@ export function SettingsForm({
     locale,
     mail,
     alerts, // unchanged outside master: nothing sent
+    webhookImage,
   );
   const dirty = Object.keys(patch).length > 0;
   // The save bar slides up when there is something to save and slides back down
@@ -137,6 +142,7 @@ export function SettingsForm({
     </Field>
   );
   const logoOk = /^https:\/\/\S+$/.test(mail.mail_logo_url.trim());
+  const webhookImageOk = /^https:\/\/\S+$/.test(webhookImage.trim());
 
   // The audit log retention: a choice among a few periods (0 = forever).
   const auditPeriod = (days: number) =>
@@ -162,7 +168,7 @@ export function SettingsForm({
               <CardDescription>
                 {t(
                   "settings.language.description",
-                  "The language of the sign-in pages, the account console and the e-mails, for the users of this realm who did not choose one in their account console.",
+                  "Language of the sign-in pages, account console and e-mails, for users who did not choose one.",
                 )}
               </CardDescription>
               <div className="mt-4 space-y-4">
@@ -195,7 +201,7 @@ export function SettingsForm({
               <CardDescription>
                 {t(
                   "settings.bulk.description",
-                  "The tables of this realm let you act on a selection. A larger selection is done in several passes, each one confirmed, so a mistake stays small.",
+                  "A larger selection is done in several confirmed passes, so a mistake stays small.",
                 )}
               </CardDescription>
               <div className="mt-4 space-y-4">
@@ -214,7 +220,7 @@ export function SettingsForm({
               <CardDescription>
                 {t(
                   "settings.retention.description",
-                  "What has ended is deleted once this time has passed: expired or revoked sessions and tokens, used or expired reset and activation links, sign-in attempts, remembered accounts and trusted devices unused for as long. The audit log has its own retention (Settings, Audit).",
+                  "Ended data is deleted after this time: expired sessions and tokens, used links, sign-in attempts, unused trusted devices. The audit log has its own retention (Audit).",
                 )}
               </CardDescription>
               <div className="mt-4 space-y-4">
@@ -223,7 +229,7 @@ export function SettingsForm({
                   t("settings.retention.days", "Retention (days)"),
                   t(
                     "settings.retention.days_hint",
-                    "From {min} to {max}. Default: {default}, the history used to spot a sign-in from a new device: below that, more devices look new.",
+                    "From {min} to {max}. Default {default}: the history used to spot a sign-in from a new device.",
                     RETENTION_DAYS,
                   ),
                 )}
@@ -241,7 +247,7 @@ export function SettingsForm({
                     label={t("settings.retention.account_deletion", "Let users delete their account")}
                     hint={t(
                       "settings.retention.account_deletion_hint",
-                      "From their account console (GDPR article 17). The account is deleted 14 days later, with what names it in the audit log; applications refuse it in between, and the user may keep it. Off: they ask an administrator.",
+                      "From their account console (GDPR art. 17). Deleted after 14 days: the user can cancel, applications refuse the account meanwhile. Off: they ask an administrator.",
                     )}
                     checked={deletion}
                     onChange={setDeletion}
@@ -252,7 +258,7 @@ export function SettingsForm({
                   label={t("settings.retention.email_change", "Let users change their e-mail address")}
                   hint={t(
                     "settings.retention.email_change_hint",
-                    "From their account console: the address changes once they open a link sent to the new one, and the previous one is told. An application that recognizes its users by e-mail address (SAML NameID in e-mail format, or the email claim instead of sub) will see a new user: check yours first. Off: they ask an administrator.",
+                    "Confirmed by a link sent to the new address; the old one is told. An application that identifies users by e-mail will see a new user. Off: they ask an administrator.",
                   )}
                   checked={emailChange}
                   onChange={setEmailChange}
@@ -289,7 +295,7 @@ export function SettingsForm({
                   label={t("settings.password.breach_check", "Refuse breached passwords")}
                   hint={t(
                     "settings.password.breach_check_hint",
-                    "Checks new passwords against Have I Been Pwned: only the first 5 characters of their SHA-1 hash leave the server. The 100,000 most common passwords are always refused.",
+                    "Checks new passwords against Have I Been Pwned; only 5 characters of their SHA-1 hash leave the server.",
                   )}
                   checked={breach}
                   onChange={setBreach}
@@ -300,7 +306,7 @@ export function SettingsForm({
                   t("settings.password.history", "Password history"),
                   t(
                     "settings.password.history_hint",
-                    "A new password must differ from the last N (0: off, 10 at most). Each one remembered costs a hash check when a password is chosen.",
+                    "A new password must differ from the last N (0: off, 10 at most).",
                   ),
                 )}
                 {num(
@@ -308,7 +314,7 @@ export function SettingsForm({
                   t("settings.password.expiry", "Password expiry (days)"),
                   t(
                     "settings.password.expiry_hint",
-                    "0: never (advised by NIST SP 800-63B). From 1 to 3650: older passwords must be replaced at sign-in: on the spot after a second factor, else with a link sent by e-mail. Needs e-mail.",
+                    "0: never (advised by NIST SP 800-63B). Otherwise an older password must be replaced at sign-in. Needs e-mail.",
                   ),
                 )}
                 {num(
@@ -346,11 +352,11 @@ export function SettingsForm({
                       realm === "master"
                         ? t(
                             "settings.lockout.allowlist_hint_master",
-                            "One IP or CIDR per line. When set, administrators can only sign in from these addresses, and nobody elsewhere can lock their accounts. Include your own address: if nobody can sign in any more, `idp-admin recover ip-allowlist` empties the list.",
+                            "One IP or CIDR per line. Administrators can only sign in from these addresses: include yours. Locked out? `idp-admin recover ip-allowlist` empties the list.",
                           )
                         : t(
                             "settings.lockout.allowlist_hint",
-                            "One IP or CIDR per line. When set, users can only sign in from these addresses (password or passkey), and attempts from elsewhere do not count towards the lockout. Sessions already open are not affected.",
+                            "One IP or CIDR per line. Users can only sign in from these addresses. Open sessions are not affected.",
                           )
                     }
                     error={error?.field === "ip_allowlist" ? error.message : undefined}
@@ -415,7 +421,7 @@ export function SettingsForm({
                     label={t("settings.par.required", "Require PAR of every OIDC client")}
                     hint={t(
                       "settings.par.required_hint",
-                      "Applications must post their sign-in requests to /par first (RFC 9126): the parameters no longer travel through the browser. A client can also require it on its own.",
+                      "Applications must post their sign-in requests to /par first (RFC 9126). A client can also require it on its own.",
                     )}
                     checked={par}
                     onChange={setPar}
@@ -476,7 +482,7 @@ export function SettingsForm({
               <CardDescription>
                 {t(
                   "settings.session.offline_hint",
-                  "Offline sessions (scope offline_access) keep a mobile or desktop app signed in without a browser. Each refresh renews them.",
+                  "Offline sessions (scope offline_access) keep a mobile or desktop app signed in without a browser.",
                 )}
               </CardDescription>
               <div className="mt-4 space-y-4">
@@ -503,7 +509,7 @@ export function SettingsForm({
               <CardDescription>
                 {t(
                   "settings.session.device_hint",
-                  "A TV, a command line or a connected object shows a code; the user types it on a phone or a computer (device authorization grant). Only the applications allowed the device code grant can do this.",
+                  "For a TV, a command line or a connected object that shows a code to type on a phone. Only applications allowed the device code grant.",
                 )}
               </CardDescription>
               <div className="mt-4 space-y-4">
@@ -641,6 +647,7 @@ export function SettingsForm({
                 <Field label={t("settings.test.recipient", "Recipient")} htmlFor="s-to" className="w-72">
                   <Input
                     id="s-to"
+                    placeholder={t("common.example", "e.g. {value}", { value: "ops@acme.example" })}
                     type="email"
                     required
                     value={to}
@@ -663,49 +670,91 @@ export function SettingsForm({
         )}
 
         {section === "audit" && (
-          <Card>
-            <CardTitle>{t("settings.audit.title", "Audit log retention")}</CardTitle>
-            <CardDescription>
-              {t(
-                "settings.audit.description",
-                "Entries older than this are deleted automatically, by the daily purge. Keep them as long as your security and legal obligations require, and no longer: they hold personal data (who did what, from which IP address).",
-              )}
-            </CardDescription>
-            <div className="mt-4 space-y-4">
-              <Field
-                label={t("settings.audit.keep", "Keep entries for")}
-                htmlFor="s-audit_log_retention_days"
-                hint={t(
-                  "settings.audit.keep_hint",
-                  "1 year by default. To keep a copy of what will be deleted, export it first from the Audit Log page.",
+          <>
+            <Card>
+              <CardTitle>{t("settings.audit.title", "Audit log retention")}</CardTitle>
+              <CardDescription>
+                {t(
+                  "settings.audit.description",
+                  "Older entries are deleted by the daily purge. Keep them as long as your obligations require, no longer: they hold personal data.",
                 )}
-                error={error?.field === "audit_log_retention_days" ? error.message : undefined}
-              >
-                <NativeSelect
-                  id="s-audit_log_retention_days"
-                  value={form.audit_log_retention_days}
-                  onChange={(e) => setForm((f) => ({ ...f, audit_log_retention_days: e.target.value }))}
-                  aria-invalid={error?.field === "audit_log_retention_days" || undefined}
-                  wrapperClassName="max-w-xs"
-                >
-                  {auditRetentionChoices(settings.audit_log_retention_days).map((d) => (
-                    <option key={d} value={String(d)}>
-                      {auditPeriod(d)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-              {auditShortened && (
-                <Banner tone="warning">
-                  {t(
-                    "settings.audit.shorter",
-                    "Once saved, entries older than the new retention ({period}) are deleted for good at the next daily purge, within a day.",
-                    { period: auditPeriod(auditDays) },
+              </CardDescription>
+              <div className="mt-4 space-y-4">
+                <Field
+                  label={t("settings.audit.keep", "Keep entries for")}
+                  htmlFor="s-audit_log_retention_days"
+                  hint={t(
+                    "settings.audit.keep_hint",
+                    "1 year by default. To keep a copy of what will be deleted, export it first from the Audit Log page.",
                   )}
-                </Banner>
-              )}
-            </div>
-          </Card>
+                  error={error?.field === "audit_log_retention_days" ? error.message : undefined}
+                >
+                  <NativeSelect
+                    id="s-audit_log_retention_days"
+                    value={form.audit_log_retention_days}
+                    onChange={(e) => setForm((f) => ({ ...f, audit_log_retention_days: e.target.value }))}
+                    aria-invalid={error?.field === "audit_log_retention_days" || undefined}
+                    wrapperClassName="max-w-xs"
+                  >
+                    {auditRetentionChoices(settings.audit_log_retention_days).map((d) => (
+                      <option key={d} value={String(d)}>
+                        {auditPeriod(d)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                {auditShortened && (
+                  <Banner tone="warning">
+                    {t(
+                      "settings.audit.shorter",
+                      "Once saved, entries older than the new retention ({period}) are deleted for good at the next daily purge, within a day.",
+                      { period: auditPeriod(auditDays) },
+                    )}
+                  </Banner>
+                )}
+              </div>
+            </Card>
+            <Card>
+              <CardTitle>{t("settings.webhooks.title", "Webhook messages")}</CardTitle>
+              <CardDescription>
+                {t(
+                  "settings.webhooks.description",
+                  "The entries of this realm in Discord, Slack and Teams (Audit Log > Webhooks).",
+                )}
+              </CardDescription>
+              <div className="mt-4 space-y-3">
+                <Field
+                  label={t("settings.webhooks.image", "Image")}
+                  htmlFor="s-webhook_image_url"
+                  optional
+                  hint={t(
+                    "settings.webhooks.image_hint",
+                    "A square https:// image. Avatar in Discord, image in Slack and Teams.",
+                  )}
+                  error={error?.field === "webhook_image_url" ? error.message : undefined}
+                >
+                  <Input
+                    id="s-webhook_image_url"
+                    type="url"
+                    value={webhookImage}
+                    onChange={(e) => setWebhookImage(e.target.value)}
+                    placeholder={t("common.example", "e.g. {value}", { value: "https://acme.example/logo.png" })}
+                    aria-invalid={error?.field === "webhook_image_url" || undefined}
+                  />
+                </Field>
+                {webhookImageOk && (
+                  // eslint-disable-next-line @next/next/no-img-element -- an arbitrary external address typed by the admin
+                  <img
+                    src={webhookImage.trim()}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="size-10 rounded-md border border-border"
+                  />
+                )}
+              </div>
+            </Card>
+          </>
         )}
       </fieldset>
       {/* The save bar floats at the bottom of the window while something is
@@ -803,7 +852,7 @@ function RequiredAtSignInCard({
       <CardDescription>
         {t(
           "settings.actions.description",
-          "What every user of this realm must have done before any application accepts them. Those already signed in are asked too, at the next refresh of their applications.",
+          "What every user must have done before an application accepts them. Users already signed in are asked at their next refresh.",
         )}
       </CardDescription>
       <div className="mt-4 space-y-4">
@@ -854,6 +903,7 @@ function AlertsCard({
 }>) {
   const { t } = useT();
   const { secret } = alerts;
+  const format = WEBHOOK_FORMATS[alerts.format];
   const set = (v: Partial<AlertsForm>) => setAlerts((a) => ({ ...a, ...v }));
   return (
     <Card className="lg:col-span-2">
@@ -861,7 +911,7 @@ function AlertsCard({
       <CardDescription>
         {t(
           "settings.alerts.description",
-          "Told when something is about to break: a SAML application's certificate ending, a signing key rotation failed or overdue, e-mails that do not leave, an administrator account locked, the purge failing, the key manager not answering. The same alert is sent once a day at most (once an hour for an outage). They are always written to the server log.",
+          "Told when something is about to break (expiring certificate, failed key rotation, e-mails not leaving, locked administrator, key manager down). At most once a day per alert; always in the server log.",
         )}
       </CardDescription>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -894,60 +944,68 @@ function AlertsCard({
         </Field>
         <div className="space-y-4">
           <Field
+            label={t("settings.alerts.format", "Webhook format")}
+            htmlFor="s-alert_webhook_format"
+            error={error?.field === "alert_webhook_format" ? error.message : undefined}
+          >
+            {/* The secret field shows for a signed format only: what was typed in it goes with it. */}
+            <WebhookFormatSelect
+              id="s-alert_webhook_format"
+              value={alerts.format}
+              onChange={(v) => set({ format: v, secret: null })}
+            />
+          </Field>
+          <Field
             label={t("settings.alerts.webhook", "Webhook URL")}
             htmlFor="s-alert_webhook_url"
             optional
-            hint={t(
-              "settings.alerts.webhook_hint",
-              "Each alert is posted to it as JSON. A private address needs BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true on the server.",
-            )}
+            hint={t("settings.alerts.webhook_hint", "Each alert is posted to it.")}
             error={error?.field === "alert_webhook_url" ? error.message : undefined}
           >
             <Input
               id="s-alert_webhook_url"
               type="url"
               value={alerts.url}
-              placeholder={t("common.example", "e.g. {value}", { value: "https://hooks.acme.example/sso" })}
+              placeholder={t("common.example", "e.g. {value}", { value: format.example })}
               onChange={(e) => set({ url: e.target.value })}
               aria-invalid={error?.field === "alert_webhook_url" || undefined}
             />
           </Field>
-          <Field
-            label={t("settings.alerts.secret", "Signing secret")}
-            htmlFor="s-alert_webhook_secret"
-            optional
-            hint={
-              secret === "" && settings.alert_webhook_secret_set
-                ? t("settings.alerts.secret_removed", "Saving removes the secret: the posts are no longer signed.")
-                : t(
-                    "settings.alerts.secret_hint",
-                    'Each post carries X-OMSSO-Signature: t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">. 16 to 256 characters. Copy it to the receiver before saving: it is never shown again.',
-                  )
-            }
-            error={error?.field === "alert_webhook_secret" ? error.message : undefined}
-          >
-            <div className="flex gap-2">
-              <Input
-                id="s-alert_webhook_secret"
-                className="font-mono"
-                autoComplete="off"
-                spellCheck={false}
-                value={secret ?? ""}
-                placeholder={
-                  settings.alert_webhook_secret_set && secret === null
-                    ? t("settings.alerts.secret_set", "A secret is set: type a new one to replace it")
-                    : undefined
-                }
-                onChange={(e) => set({ secret: e.target.value === "" ? null : e.target.value })}
-                aria-invalid={error?.field === "alert_webhook_secret" || undefined}
-              />
-              <Button type="button" variant="secondary" onClick={() => set({ secret: newWebhookSecret() })}>
-                {t("settings.alerts.generate", "Generate")}
-              </Button>
-              {secret && <CopyButton value={secret} />}
-            </div>
-          </Field>
-          {settings.alert_webhook_secret_set && (
+          {format.signed && (
+            <Field
+              label={t("settings.alerts.secret", "Signing secret")}
+              htmlFor="s-alert_webhook_secret"
+              optional
+              hint={
+                secret === "" && settings.alert_webhook_secret_set
+                  ? t("settings.alerts.secret_removed", "Saving removes the secret: the posts are no longer signed.")
+                  : t("settings.alerts.secret_hint", "16 to 256 characters, shown once: copy it to the receiver.")
+              }
+              error={error?.field === "alert_webhook_secret" ? error.message : undefined}
+            >
+              <div className="flex gap-2">
+                <Input
+                  id="s-alert_webhook_secret"
+                  className="font-mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={secret ?? ""}
+                  placeholder={
+                    settings.alert_webhook_secret_set && secret === null
+                      ? t("settings.alerts.secret_set", "A secret is set: type a new one to replace it")
+                      : undefined
+                  }
+                  onChange={(e) => set({ secret: e.target.value === "" ? null : e.target.value })}
+                  aria-invalid={error?.field === "alert_webhook_secret" || undefined}
+                />
+                <Button type="button" variant="secondary" onClick={() => set({ secret: newWebhookSecret() })}>
+                  {t("settings.alerts.generate", "Generate")}
+                </Button>
+                {secret && <CopyButton value={secret} />}
+              </div>
+            </Field>
+          )}
+          {format.signed && settings.alert_webhook_secret_set && (
             <Button type="button" variant="ghost" onClick={() => set({ secret: secret === "" ? null : "" })}>
               {secret === ""
                 ? t("settings.alerts.keep_secret", "Keep the secret")

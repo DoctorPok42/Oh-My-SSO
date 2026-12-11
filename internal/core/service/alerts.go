@@ -13,6 +13,7 @@ import (
 
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/core/webhookformat"
 	"sso.internal/sso/internal/i18n"
 )
 
@@ -86,7 +87,7 @@ type AlertClaims interface {
 // AlertDelivery sends an alert out (package notify).
 type AlertDelivery interface {
 	EmailAlert(ctx context.Context, to []string, m domain.AdminAlertMessage) error
-	PostAlert(ctx context.Context, url string, secret []byte, m domain.AdminAlertMessage) error
+	PostAlert(ctx context.Context, url string, format domain.WebhookFormat, secret []byte, m domain.AdminAlertMessage) error
 }
 
 // SecretSealer encrypts a small secret for storage (EnvelopeService).
@@ -142,9 +143,11 @@ type alertTargets struct {
 	masterID string
 	emails   []string
 	url      string
+	format   domain.WebhookFormat
 	sealed   string // the webhook secret as stored, to know when it changed
 	secret   []byte
 	lang     string
+	image    string
 	readAt   time.Time
 }
 
@@ -221,7 +224,7 @@ func (s *AlertService) raise(ctx context.Context, a AdminAlert) {
 	case t.sealed != "" && t.secret == nil:
 		s.d.Logger.ErrorContext(ctx, "alert: webhook not called, its secret cannot be decrypted", "type", a.Kind)
 	default:
-		if err := s.d.Delivery.PostAlert(ctx, t.url, t.secret, m); err != nil {
+		if err := s.d.Delivery.PostAlert(ctx, t.url, t.format, t.secret, m); err != nil {
 			s.d.Logger.ErrorContext(ctx, "alert: webhook failed", "type", a.Kind, "error", err)
 		}
 	}
@@ -243,7 +246,7 @@ func (s *AlertService) message(t alertTargets, a AdminAlert) domain.AdminAlertMe
 	loc := s.d.Languages.Get(t.lang)
 	return domain.AdminAlertMessage{
 		Kind: a.Kind, Realm: a.Realm, Title: loc.Text(alertTitles[a.Kind]), Text: loc.Text(a.Message),
-		Detail: a.Detail, OccurredAt: s.d.Now().UTC(), ConsoleURL: s.d.ConsoleURL, Lang: loc.Lang(),
+		Detail: a.Detail, OccurredAt: s.d.Now().UTC(), ConsoleURL: s.d.ConsoleURL, Lang: loc.Lang(), ImageURL: t.image,
 	}
 }
 
@@ -288,7 +291,12 @@ func (s *AlertService) readTargets(ctx context.Context, prev alertTargets) (aler
 	if err != nil {
 		return prev, err
 	}
-	t.emails, t.url, t.sealed, t.lang = st.AlertEmails, st.AlertWebhookURL, st.AlertWebhookSecretSealed, st.DefaultLocale
+	t.emails, t.url, t.format, t.lang, t.image = st.AlertEmails, st.AlertWebhookURL, st.AlertWebhookFormat, st.DefaultLocale, st.WebhookImageURL
+	// A chat checks no signature: a secret kept from before must not hold its
+	// alerts back when the key manager cannot open it.
+	if !webhookformat.IsChat(t.format) {
+		t.sealed = st.AlertWebhookSecretSealed
+	}
 	if t.sealed != "" {
 		if t.sealed == prev.sealed && prev.secret != nil {
 			t.secret = prev.secret

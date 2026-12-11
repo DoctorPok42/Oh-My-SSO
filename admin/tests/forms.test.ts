@@ -121,8 +121,10 @@ describe("settings form", () => {
     mail_from_address: "",
     mail_reply_to: "",
     mail_logo_url: "",
+    webhook_image_url: "",
     alert_emails: ["ops@example.test"],
     alert_webhook_url: "",
+    alert_webhook_format: "json",
     alert_webhook_secret_set: true,
     languages: [
       { tag: "en", name: "English" },
@@ -186,8 +188,8 @@ describe("settings form", () => {
 
   it("sends the alert settings only when they change", () => {
     const toggles = { notif: true, suspicious: false, remember: true, breach: false };
-    const diff = (alerts: AlertsForm) =>
-      settingsDiff(before, form, "10.0.0.0/8\n", toggles, undefined, undefined, alerts);
+    const diff = (alerts: Omit<AlertsForm, "format"> & Partial<AlertsForm>) =>
+      settingsDiff(before, form, "10.0.0.0/8\n", toggles, undefined, undefined, { format: "json", ...alerts });
     expect(diff({ emails: " ops@example.test\n\n", url: " ", secret: null })).toEqual({});
     expect(
       diff({ emails: "ops@example.test\noncall@example.test", url: "https://hooks.example.test", secret: null }),
@@ -200,7 +202,24 @@ describe("settings form", () => {
       alert_webhook_secret: "s3cret-s3cret-s3cret",
     });
     expect(diff({ emails: "ops@example.test", url: "", secret: "" })).toEqual({ alert_webhook_secret: "" });
+    expect(diff({ emails: "ops@example.test", url: "", format: "discord", secret: null })).toEqual({
+      alert_webhook_format: "discord",
+    });
     expect(newWebhookSecret()).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("sends the image of the webhooks only when it changes", () => {
+    const toggles = { notif: true, suspicious: false, remember: true, breach: false };
+    const diff = (image?: string) =>
+      settingsDiff(before, form, "10.0.0.0/8\n", toggles, undefined, undefined, undefined, image);
+    expect(diff()).toEqual({});
+    expect(diff("  ")).toEqual({});
+    expect(diff(" https://acme.example/logo.png ")).toEqual({ webhook_image_url: "https://acme.example/logo.png" });
+    // Emptying it is a change too: no image.
+    const saved = { ...before, webhook_image_url: "https://acme.example/logo.png" };
+    expect(settingsDiff(saved, form, "10.0.0.0/8\n", toggles, undefined, undefined, undefined, "")).toEqual({
+      webhook_image_url: "",
+    });
   });
 
   it("sends the realm's require_par only when it changes", () => {

@@ -438,6 +438,10 @@ export function TimeoutDrawer({
               <Field label={t("columns.reason", "Reason")} htmlFor="t-edit-reason" error={err("reason")}>
                 <Textarea
                   id="t-edit-reason"
+                  placeholder={t(
+                    "timeouts.field.reason_placeholder",
+                    "e.g. Suspicious sign-ins under investigation (ticket SEC-142)",
+                  )}
                   rows={3}
                   maxLength={500}
                   value={reason}

@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -257,6 +258,16 @@ func (u namedUsers) UsersByIDs(_ context.Context, ids []string) ([]*domain.User,
 	return out, nil
 }
 
+// namedRealms: every realm is called "acme", unless name says otherwise.
+type namedRealms struct {
+	repository.RealmRepository
+	name string
+}
+
+func (n *namedRealms) GetByID(_ context.Context, id string) (*domain.Realm, error) {
+	return &domain.Realm{ID: id, Name: cmp.Or(n.name, "acme")}, nil
+}
+
 // post is one request the fake endpoint received.
 type post struct {
 	url     string
@@ -310,15 +321,20 @@ type webhookFixture struct {
 	svc      *service.WebhookService
 	admin    *service.AdminService
 	endpoint *fakeEndpoint
+	settings *memSettings // the realm's language and image
+	realms   *namedRealms
 }
 
 func newWebhookFixture() *webhookFixture {
 	f := &webhookFixture{now: time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC), repo: newFakeWebhooks(),
-		entries: &entryLog{byID: map[string]*domain.AuditLog{}}, endpoint: &fakeEndpoint{status: 204}}
+		entries: &entryLog{byID: map[string]*domain.AuditLog{}}, endpoint: &fakeEndpoint{status: 204},
+		realms:   &namedRealms{},
+		settings: &memSettings{s: &domain.InstanceSettings{DefaultLocale: "fr", WebhookImageURL: "https://acme.example/logo.png"}}}
 	now := func() time.Time { return f.now }
 	f.svc = service.NewWebhookService(service.WebhookDeps{Webhooks: f.repo, Audit: f.entries,
 		Users:    namedUsers{"u-alice": "alice", "u-root": "root"},
-		Envelope: service.NewEnvelopeService(memstore.NewSigningKeys(nil), localdev.New("test"), "local_dev"), Now: now})
+		Envelope: service.NewEnvelopeService(memstore.NewSigningKeys(nil), localdev.New("test"), "local_dev"), Now: now,
+		Realms: f.realms, Settings: f.settings})
 	f.audit = service.BatchedAuditLog(service.WebhookAuditLog(f.entries, f.svc)) // as in app.Core
 	f.admin = service.NewAdminService(service.AdminDeps{Tx: repository.NoTransaction{}, Audit: f.audit, Webhooks: f.svc, Now: now})
 	return f
@@ -580,4 +596,140 @@ func TestAdminWebhooks_Validation(t *testing.T) {
 	for _, a := range []string{audit.WebhookCreated, audit.WebhookSecretRotated, audit.WebhookDeleted} {
 		require.True(t, slices.Contains(actions, a), a)
 	}
+}
+
+func TestWebhooks_Discord(t *testing.T) {
+	ctx := context.Background()
+	f := newWebhookFixture()
+	realm := &domain.Realm{ID: realmA}
+	const base, token = "https://discord.com/api/webhooks/123456/", "s3cr3t-T0ken"
+	h := f.create(t, realmA, service.WebhookInput{URL: ptr(base + token), Events: &[]string{audit.AuthLoginFailed}})
+	require.Equal(t, "json", h.Format, "the default")
+	require.Equal(t, base+"…", h.URL, "audit log readers do not see the token, whatever the format")
+
+	var ae *service.AdminError
+	_, err := f.admin.UpdateWebhook(ctx, root, realm, h.ID, service.WebhookInput{Format: ptr("fax")})
+	require.ErrorAs(t, err, &ae)
+	require.Equal(t, "format", ae.Field)
+	_, err = f.admin.UpdateWebhook(ctx, root, realm, h.ID, service.WebhookInput{URL: ptr("https://discord.com/api/webhooks/9/…")})
+	require.ErrorAs(t, err, &ae)
+	require.Equal(t, "url", ae.Field)
+
+	// A Discord message needs a Discord address, whichever of the two changes.
+	_, err = f.admin.CreateWebhook(ctx, root, realm, service.WebhookInput{URL: ptr("https://siem.example/hook"), Format: ptr("slack")})
+	require.ErrorAs(t, err, &ae)
+	require.Equal(t, "url", ae.Field)
+	plain := f.create(t, realmA, service.WebhookInput{URL: ptr("https://siem.example/hook")})
+	_, err = f.admin.UpdateWebhook(ctx, root, realm, plain.ID, service.WebhookInput{Format: ptr("discord")})
+	require.ErrorAs(t, err, &ae)
+	require.Equal(t, "url", ae.Field)
+
+	// The console sends the URL as it shows it: the token stays.
+	h, err = f.admin.UpdateWebhook(ctx, root, realm, h.ID, service.WebhookInput{URL: ptr(h.URL), Format: ptr("discord")})
+	require.NoError(t, err)
+	require.Equal(t, "discord", h.Format)
+
+	_, err = f.admin.UpdateWebhook(ctx, root, realm, h.ID, service.WebhookInput{URL: ptr("https://sso.example.com/r/applications/webhooks?edit=1")})
+	require.ErrorAs(t, err, &ae)
+	require.Equal(t, "url", ae.Field)
+
+	_, err = f.audit.Create(ctx, repository.CreateAuditLogParams{RealmID: realmA, Action: audit.AuthLoginFailed,
+		ActorType: domain.AuditActorAnonymous, TargetUserID: "u-alice", Status: domain.AuditLogFailure, Level: domain.AuditLogInfo,
+		Details: map[string]interface{}{"identifier": "alice", "reason": "invalid_credentials", "request_id": "sso-1/x-000001"}})
+	require.NoError(t, err)
+	_, err = f.svc.DeliverDue(ctx, f.endpoint)
+	require.NoError(t, err)
+	require.Equal(t, 1, f.endpoint.postsTo(base+token))
+	var body struct {
+		AvatarURL string `json:"avatar_url"`
+		Embeds    []struct {
+			Title  string
+			Color  int
+			Footer struct{ Text string }
+			Fields []struct{ Name, Value string }
+		}
+	}
+	var posted []byte
+	for _, p := range f.endpoint.posts {
+		if p.url == base+token {
+			posted = p.body
+		}
+	}
+	require.NoError(t, json.Unmarshal(posted, &body))
+	require.Len(t, body.Embeds, 1)
+	// In the language of the realm (fr), not in the one of the console.
+	require.Equal(t, "Échec de connexion", body.Embeds[0].Title)
+	require.Equal(t, audit.AuthLoginFailed, body.Embeds[0].Footer.Text)
+	require.Equal(t, "https://acme.example/logo.png", body.AvatarURL, "the picture of the author is the realm's image")
+	require.Equal(t, 0xf0b232, body.Embeds[0].Color, "a failure stands out")
+	got := map[string]string{}
+	for _, x := range body.Embeds[0].Fields {
+		got[x.Name] = x.Value
+	}
+	require.Equal(t, map[string]string{"Realm": "`acme`", "Auteur": "`anonyme`", "Cible": "`alice`", "Statut": "`Échec`",
+		"Détails": "**Motif** `mot de passe erroné`"}, got)
+}
+
+// The realm's language and image are read once a minute, not for every message.
+func TestWebhooks_RealmReadOncePerMinute(t *testing.T) {
+	ctx := context.Background()
+	f := newWebhookFixture()
+	f.create(t, realmA, service.WebhookInput{URL: ptr("https://discord.com/api/webhooks/1/tok"), Format: ptr("discord"), Events: &[]string{audit.AuthLoginFailed, audit.SettingsUpdated}})
+	title := func(action string) string {
+		t.Helper()
+		f.endpoint.posts = nil
+		_, err := f.audit.Create(ctx, repository.CreateAuditLogParams{RealmID: realmA, Action: action})
+		require.NoError(t, err)
+		_, err = f.svc.DeliverDue(ctx, f.endpoint)
+		require.NoError(t, err)
+		var body struct{ Embeds []struct{ Title string } }
+		require.NoError(t, json.Unmarshal(f.endpoint.posts[len(f.endpoint.posts)-1].body, &body))
+		return body.Embeds[0].Title
+	}
+	require.Equal(t, "Échec de connexion", title(audit.AuthLoginFailed))
+	f.settings.mu.Lock()
+	f.settings.s.DefaultLocale = "en"
+	f.settings.mu.Unlock()
+	require.Equal(t, "Échec de connexion", title(audit.AuthLoginFailed), "the language is the one read a moment ago")
+	// The entry that announces the change is written with the new language.
+	require.Equal(t, "Settings updated", title(audit.SettingsUpdated))
+	require.Equal(t, "Sign-in failed", title(audit.AuthLoginFailed), "and what follows too")
+	f.settings.mu.Lock()
+	f.settings.s.DefaultLocale = "fr"
+	f.settings.mu.Unlock()
+	f.now = f.now.Add(2 * time.Minute)
+	require.Equal(t, "Échec de connexion", title(audit.AuthLoginFailed), "read again after a minute")
+}
+
+// The entry that announces a rename is written with the new name, and so are the next ones.
+func TestWebhooks_RealmUpdatedReadsTheRealmAgain(t *testing.T) {
+	ctx := context.Background()
+	f := newWebhookFixture()
+	f.create(t, realmA, service.WebhookInput{URL: ptr("https://discord.com/api/webhooks/1/tok"), Format: ptr("discord"),
+		Events: &[]string{audit.AuthLoginFailed, audit.RealmUpdated}})
+	realmName := func(action string) string {
+		t.Helper()
+		f.endpoint.posts = nil
+		_, err := f.audit.Create(ctx, repository.CreateAuditLogParams{RealmID: realmA, Action: action})
+		require.NoError(t, err)
+		_, err = f.svc.DeliverDue(ctx, f.endpoint)
+		require.NoError(t, err)
+		var body struct {
+			Embeds []struct {
+				Fields []struct{ Name, Value string }
+			}
+		}
+		require.NoError(t, json.Unmarshal(f.endpoint.posts[len(f.endpoint.posts)-1].body, &body))
+		for _, x := range body.Embeds[0].Fields {
+			if x.Name == "Realm" {
+				return x.Value
+			}
+		}
+		return ""
+	}
+	require.Equal(t, "`acme`", realmName(audit.AuthLoginFailed))
+	f.realms.name = "acme-eu"
+	require.Equal(t, "`acme`", realmName(audit.AuthLoginFailed), "the name read a moment ago")
+	require.Equal(t, "`acme-eu`", realmName(audit.RealmUpdated), "the entry of the change has the new name")
+	require.Equal(t, "`acme-eu`", realmName(audit.AuthLoginFailed), "and what follows")
 }

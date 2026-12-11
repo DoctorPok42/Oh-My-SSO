@@ -83,6 +83,7 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		SetNillableMailFromAddress(p.MailFromAddress).
 		SetNillableMailReplyTo(p.MailReplyTo).
 		SetNillableMailLogoURL(p.MailLogoURL).
+		SetNillableWebhookImageURL(p.WebhookImageURL).
 		SetNillableBulkLimit(p.BulkLimit).
 		SetNillableExpiredDataRetentionDays(p.ExpiredDataRetentionDays).
 		SetNillableAuditLogRetentionDays(p.AuditLogRetentionDays).
@@ -97,6 +98,7 @@ func (r *entInstanceSettingsRepository) Update(ctx context.Context, id string, p
 		builder = builder.SetAlertEmails(*p.AlertEmails)
 	}
 	builder = builder.SetNillableAlertWebhookURL(p.AlertWebhookURL).
+		SetNillableAlertWebhookFormat(p.AlertWebhookFormat).
 		SetNillableAlertWebhookSecretSealed(p.AlertWebhookSecretSealed)
 
 	e, err := builder.Save(ctx)
@@ -182,11 +184,13 @@ func toDomainInstanceSettings(e *ent.InstanceSettings) *domain.InstanceSettings 
 		MailFromAddress:             e.MailFromAddress,
 		MailReplyTo:                 e.MailReplyTo,
 		MailLogoURL:                 e.MailLogoURL,
+		WebhookImageURL:             e.WebhookImageURL,
 		BulkLimit:                   e.BulkLimit,
 		ExpiredDataRetentionDays:    e.ExpiredDataRetentionDays,
 		AuditLogRetentionDays:       e.AuditLogRetentionDays,
 		AlertEmails:                 e.AlertEmails,
 		AlertWebhookURL:             e.AlertWebhookURL,
+		AlertWebhookFormat:          domain.WebhookFormat(e.AlertWebhookFormat),
 		AlertWebhookSecretSealed:    e.AlertWebhookSecretSealed,
 		UpdatedAt:                   e.UpdatedAt,
 		UpdatedBy:                   e.UpdatedBy,

@@ -194,6 +194,7 @@ export function ScopeDrawer({
         >
           <Textarea
             id="s-desc"
+            placeholder={t("common.example", "e.g. {value}", { value: "Read your profile" })}
             rows={2}
             value={draft.description}
             onChange={(e) => set("description", e.target.value)}

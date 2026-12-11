@@ -459,10 +459,18 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   error) with **Send again**. Delivery is at least once, in no guaranteed order; a bulk action is one delivery
   (`bulk.completed`). The body is built when it is posted: an account erased meanwhile is already anonymized in it.
   Changing a webhook takes `realm:write` and `audit_log:read`; the page, its log and **Send again** take
-  `audit_log:read`, and show the URL without its query string (`?…`: it may hold a key of the endpoint; type the
+  `audit_log:read`, and show the URL without its query string nor the token of a Discord, Slack or Teams webhook (`…`: type the
   whole URL again to change it). https and public addresses only, unless `WEBHOOK_PRIVATE_NETWORKS=true` (then http
   and private addresses too, e.g. a collector next to the IdP). Delivered and failed rows go with
-  `expired_data_retention_days`; deleting a webhook deletes its log.
+  `expired_data_retention_days`; deleting a webhook deletes its log. **Format**: `JSON` (above), or a message in a
+  chat's channel: `Discord` (a webhook of the channel), `Slack` (an Incoming Webhook of a Slack app; not a Workflow
+  Builder webhook) or `Microsoft Teams` (a Workflows webhook, "When a Teams webhook request is received", or a
+  former connector: an Adaptive Card). The message tells the realm, actor, target, status, IP address, then the
+  details worth reading, in the realm's default language; the JSON keeps the whole entry. A chat checks no
+  signature, and the address must be the one of the chat (a Discord or Slack format refuses another address). Everyone in the channel reads them, and a chat takes some 30 messages a minute: pick few actions. A realm may set an
+  https image (Settings > Audit): the author's avatar in Discord (instead of the webhook's own), an image of the card in
+  Slack and Teams (a Slack app's webhook cannot change its icon); the administrator alerts use the one of `master`. Slack may
+  refuse a message whose image it cannot load: check the address in a browser.
 - **Audit log integrity** (F-38): each entry is hashed when written, then chained to the previous entry of its
   realm a few seconds later (one server at a time). A deleted, changed or added entry breaks the chain; the retention
   purge and a GDPR erasure do not. Every chain is checked daily; an anomaly is logged and raises the `audit_tampered`
@@ -665,8 +673,8 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   `omsso_dependency_up{dependency}` (`postgresql`, `valkey`, `kms` with a real signature, `smtp` connection; checked
   at each scrape; absent when not configured), and the Go runtime and process metrics (`go_*`, `process_*`).
 - **Administrator alerts** (master realm, Settings > General): expiring SAML certificates, failed or overdue key
-  rotation, failing e-mails, a locked master account, a failed purge or an unreachable KMS are e-mailed and posted as
-  JSON to the webhook, each at most once a day (hourly for outages). With a secret, posts carry
+  rotation, failing e-mails, a locked master account, a failed purge or an unreachable KMS are e-mailed and posted to
+  the webhook, as JSON or as a Discord, Slack or Teams message, each at most once a day (hourly for outages). With a secret, JSON posts carry
   `X-OMSSO-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<unix>.<body>">`. Private webhook addresses need
   `BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS=true`.
 - **Sizing**: Argon2id uses 64 MiB of RAM per password hash; `PASSWORD_HASH_CONCURRENCY` (default 4) caps parallel

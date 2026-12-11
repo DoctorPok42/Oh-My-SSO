@@ -70,6 +70,7 @@ type sentAlert struct {
 	channel string // "email" or "webhook"
 	to      []string
 	url     string
+	format  domain.WebhookFormat
 	secret  string
 	msg     domain.AdminAlertMessage
 }
@@ -86,10 +87,10 @@ func (d *alertDelivery) EmailAlert(_ context.Context, to []string, m domain.Admi
 	return nil
 }
 
-func (d *alertDelivery) PostAlert(_ context.Context, url string, secret []byte, m domain.AdminAlertMessage) error {
+func (d *alertDelivery) PostAlert(_ context.Context, url string, format domain.WebhookFormat, secret []byte, m domain.AdminAlertMessage) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.sent = append(d.sent, sentAlert{channel: "webhook", url: url, secret: string(secret), msg: m})
+	d.sent = append(d.sent, sentAlert{channel: "webhook", url: url, format: format, secret: string(secret), msg: m})
 	return nil
 }
 
@@ -262,4 +263,17 @@ func TestCheckSAMLCertificates(t *testing.T) {
 	f.now = f.now.Add(4 * day)
 	f.svc.CheckSAMLCertificates(ctx)
 	require.Len(t, f.wait(t), 10)
+}
+
+// A chat checks no signature: the secret of a former JSON webhook, that the
+// key manager cannot open, does not hold the alert back.
+func TestAlertToDiscordNeedsNoSecret(t *testing.T) {
+	f := newAlertFixture(t, alertSecrets{fail: true})
+	f.settings.s.AlertWebhookFormat = domain.WebhookFormatDiscord
+	f.svc.Raise(context.Background(), service.AdminAlert{Kind: domain.AlertKMSUnreachable, Message: i18n.M("x", "down")})
+	sent := f.wait(t)
+	require.Len(t, sent, 2)
+	require.Equal(t, "webhook", sent[1].channel)
+	require.Equal(t, domain.WebhookFormatDiscord, sent[1].format)
+	require.Empty(t, sent[1].secret)
 }

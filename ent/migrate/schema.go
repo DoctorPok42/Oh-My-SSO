@@ -822,11 +822,13 @@ var (
 		{Name: "mail_from_address", Type: field.TypeString, Default: ""},
 		{Name: "mail_reply_to", Type: field.TypeString, Default: ""},
 		{Name: "mail_logo_url", Type: field.TypeString, Default: ""},
+		{Name: "webhook_image_url", Type: field.TypeString, Default: ""},
 		{Name: "bulk_limit", Type: field.TypeInt, Default: 100},
 		{Name: "expired_data_retention_days", Type: field.TypeInt, Default: 90},
 		{Name: "audit_log_retention_days", Type: field.TypeInt, Default: 365},
 		{Name: "alert_emails", Type: field.TypeJSON, Nullable: true},
 		{Name: "alert_webhook_url", Type: field.TypeString, Default: ""},
+		{Name: "alert_webhook_format", Type: field.TypeString, Default: "json"},
 		{Name: "alert_webhook_secret_sealed", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "updated_by", Type: field.TypeString, Nullable: true},
@@ -840,7 +842,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "instance_settings_realms_instance_settings",
-				Columns:    []*schema.Column{InstanceSettingsColumns[48]},
+				Columns:    []*schema.Column{InstanceSettingsColumns[50]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -1607,6 +1609,7 @@ var (
 	WebhooksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true},
 		{Name: "url", Type: field.TypeString},
+		{Name: "format", Type: field.TypeString, Default: "json"},
 		{Name: "events", Type: field.TypeJSON, Nullable: true},
 		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "sealed_secret", Type: field.TypeString, Size: 2147483647},
@@ -1622,7 +1625,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "webhooks_realms_webhooks",
-				Columns:    []*schema.Column{WebhooksColumns[7]},
+				Columns:    []*schema.Column{WebhooksColumns[8]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

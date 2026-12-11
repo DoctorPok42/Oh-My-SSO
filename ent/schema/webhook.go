@@ -26,6 +26,8 @@ func (Webhook) Fields() []ent.Field {
 			DefaultFunc(uuid.NewString),
 		field.String("realm_id").NotEmpty().Immutable(),
 		field.String("url").NotEmpty(),
+		// How the body is written (domain.WebhookFormat).
+		field.String("format").Default("json"),
 		// The audit actions it receives (audit catalogue); empty: all.
 		field.Strings("events").Optional(),
 		field.Bool("enabled").Default(true),
