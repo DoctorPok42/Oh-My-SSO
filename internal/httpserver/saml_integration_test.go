@@ -30,6 +30,7 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/beevik/etree"
 	samllib "github.com/crewjam/saml"
+	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	dsig "github.com/russellhaering/goxmldsig"
 	"github.com/stretchr/testify/require"
@@ -758,8 +759,20 @@ func TestSAMLIntegration(t *testing.T) {
 		b.login("alice")
 		yes := true
 		u, _ = signedSP.redirectRequest(func(r *samllib.AuthnRequest) { r.ForceAuthn = &yes })
-		_, body = b.get(u)
+		resp, body = b.get(u)
 		require.Contains(t, body, `data-mode="login"`, "ForceAuthn: the password again, despite the session")
+
+		// A session made since the request answers it, unless it comes from an
+		// identity provider that did not prove a new sign-in.
+		for _, unproven := range []bool{true, false} {
+			raw := uuid.NewString()
+			_, err := env.ent.Session.Create().SetRealmID(env.realm.ID).SetUserID(env.alice.ID).SetTokenHash(service.HashSessionToken(raw)).
+				SetExpiresAt(time.Now().Add(time.Hour)).SetAuthMethod(domain.AuthMethodFederated).SetUnproven(unproven).Save(context.Background())
+			require.NoError(t, err)
+			b.c.Jar.SetCookies(resp.Request.URL, []*http.Cookie{{Name: httpserver.SessionCookieName, Value: raw, Path: "/r/" + env.realm.Name}})
+			_, body = b.get(resp.Request.URL.String())
+			require.Equal(t, unproven, strings.Contains(body, `data-mode="login"`), "unproven: %v", unproven)
+		}
 	})
 
 	t.Run("SAML key rotation in two steps", func(t *testing.T) {

@@ -626,6 +626,36 @@ func namedRole(id, name string) domain.AccessSource {
 	return r
 }
 
+// A sign-in at an identity provider did not go through BeginLogin: the
+// session waits for the second factor the account had then.
+func TestMFA_FederatedSignInStillAsksForTheSecondFactor(t *testing.T) {
+	ctx := context.Background()
+	f := newMFAFixture(t)
+	alice, err := f.users.GetByID(ctx, aliceID)
+	require.NoError(t, err)
+	federated := func(mutate func(*domain.Session)) error {
+		s := *f.passwordSession(t, aliceID)
+		s.AuthMethod = domain.AuthMethodFederated
+		if mutate != nil {
+			mutate(&s)
+		}
+		return f.mfa.CheckClientAccess(ctx, &s, alice, nil, false)
+	}
+	require.NoError(t, federated(nil), "no factor, nothing to ask")
+
+	before := f.passwordSession(t, aliceID)
+	before.AuthMethod = domain.AuthMethodFederated
+	f.advance(time.Minute)
+	f.enrollTOTP(t, aliceID)
+	f.advance(time.Minute)
+	require.ErrorIs(t, federated(nil), core.ErrMFARequired)
+	require.NoError(t, f.mfa.CheckClientAccess(ctx, before, alice, nil, false), "the factor came after this sign-in")
+	require.NoError(t, federated(func(s *domain.Session) { s.MFAVerified, s.MFAMethodType = true, "totp" }))
+	require.NoError(t, federated(func(s *domain.Session) { s.TrustedDevice = true }))
+	require.NoError(t, federated(func(s *domain.Session) { s.Offline = true }), "its browser session was checked")
+	require.NoError(t, federated(func(s *domain.Session) { s.AuthMethod = domain.AuthMethodPassword }), "asked by BeginLogin")
+}
+
 func TestMFA_StepUp(t *testing.T) {
 	ctx := context.Background()
 
@@ -639,6 +669,15 @@ func TestMFA_StepUp(t *testing.T) {
 		require.ErrorAs(t, f.mfa.CheckStepUp(ctx, sess, service.StepUpAccountSecurity), &su)
 		require.Equal(t, service.StepUpNeedRecentLogin, su.Reason)
 		require.Equal(t, 10*time.Minute, su.MaxAge)
+	})
+
+	t.Run("an unproven sign-in is never a recent one", func(t *testing.T) {
+		f := newMFAFixture(t)
+		sess := f.passwordSession(t, bobID)
+		sess.Unproven = true
+		var su *service.StepUpRequiredError
+		require.ErrorAs(t, f.mfa.CheckStepUp(ctx, sess, service.StepUpAccountSecurity), &su)
+		require.Equal(t, service.StepUpNeedRecentLogin, su.Reason)
 	})
 
 	t.Run("account security, user with a factor: needs a recent second factor", func(t *testing.T) {

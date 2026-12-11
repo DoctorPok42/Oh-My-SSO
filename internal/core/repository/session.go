@@ -39,6 +39,7 @@ type CreateSessionParams struct {
 	AuthMethod        string
 	RememberMe        bool
 	TrustedDevice     bool
+	Unproven          bool
 	TokenHash         string
 	Offline           bool
 	ClientRefID       string

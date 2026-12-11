@@ -19,6 +19,8 @@ import (
 	oidcadapter "sso.internal/sso/internal/adapters/oidc"
 	samladapter "sso.internal/sso/internal/adapters/saml"
 	"sso.internal/sso/internal/core/domain"
+	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/core/service"
 	"sso.internal/sso/internal/ratelimit"
 )
 
@@ -452,4 +454,41 @@ func TestSAML_TooManyRequestsPage(t *testing.T) {
 	require.Equal(t, "60", rec.Header().Get("Retry-After"))
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
 	require.Contains(t, rec.Body.String(), "Trop de demandes")
+}
+
+// noSettings: the realm has the defaults.
+type noSettings struct {
+	repository.InstanceSettingsRepository
+}
+
+func (noSettings) GetByRealmID(context.Context, string) (*domain.InstanceSettings, error) {
+	return nil, repository.ErrNotFound
+}
+
+type noProviders struct {
+	repository.IdentityProviderRepository
+}
+
+func (noProviders) GetByAlias(context.Context, string, string) (*domain.IdentityProvider, error) {
+	return nil, repository.ErrNotFound
+}
+
+func TestProtocolLimits_FederationStart(t *testing.T) {
+	limits := generous
+	limits.FederationPerIP = RateRule{Max: 2, Window: time.Minute}
+	fed := service.NewFederationService(service.FederationDeps{Providers: noProviders{}})
+	sessions := service.NewSessionService(nil, noSettings{}, nil, nil) // the language of the pages
+	s := New(nil, sessions, nil, &fakeRealmByName{realm: &domain.Realm{ID: "realm-1", Name: "acme", Status: domain.RealmActive}}, nil,
+		newMemLimiter(), WithProtocolLimits(limits), WithFederation(fed))
+	start := func(ip string) int {
+		req := httptest.NewRequest(http.MethodGet, "/r/acme/federation/x/start?return=/r/acme/account", nil)
+		req.RemoteAddr = ip + ":1234"
+		w := httptest.NewRecorder()
+		s.Router().ServeHTTP(w, req)
+		return w.Code
+	}
+	require.Equal(t, http.StatusNotFound, start("192.0.2.1"))
+	require.Equal(t, http.StatusNotFound, start("192.0.2.1"))
+	require.Equal(t, http.StatusTooManyRequests, start("192.0.2.1"))
+	require.Equal(t, http.StatusNotFound, start("192.0.2.2"), "another address")
 }

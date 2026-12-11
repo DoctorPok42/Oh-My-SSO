@@ -666,6 +666,11 @@ var (
 				Unique:  true,
 				Columns: []*schema.Column{FederatedIdentitiesColumns[4], FederatedIdentitiesColumns[1]},
 			},
+			{
+				Name:    "federatedidentity_user_id_identity_provider_id",
+				Unique:  true,
+				Columns: []*schema.Column{FederatedIdentitiesColumns[5], FederatedIdentitiesColumns[4]},
+			},
 		},
 	}
 	// GroupsColumns holds the columns for the "groups" table.
@@ -738,6 +743,7 @@ var (
 	IdentityProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true},
 		{Name: "managed_by", Type: field.TypeString, Default: "ui"},
+		{Name: "alias", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "protocol", Type: field.TypeString},
 		{Name: "status", Type: field.TypeString, Default: "active"},
@@ -745,7 +751,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "issuer_url", Type: field.TypeString, Nullable: true},
 		{Name: "client_id", Type: field.TypeString, Nullable: true},
-		{Name: "client_secret_hash", Type: field.TypeString, Nullable: true},
+		{Name: "sealed_client_secret", Type: field.TypeString, Nullable: true},
 		{Name: "authorization_endpoint", Type: field.TypeString, Nullable: true},
 		{Name: "token_endpoint", Type: field.TypeString, Nullable: true},
 		{Name: "userinfo_endpoint", Type: field.TypeString, Nullable: true},
@@ -757,6 +763,11 @@ var (
 		{Name: "attribute_mapping", Type: field.TypeJSON, Nullable: true},
 		{Name: "auto_provisioning", Type: field.TypeBool, Default: false},
 		{Name: "default_roles", Type: field.TypeJSON, Nullable: true},
+		{Name: "default_groups", Type: field.TypeJSON, Nullable: true},
+		{Name: "trust_email", Type: field.TypeBool, Default: false},
+		{Name: "link_by_email", Type: field.TypeBool, Default: false},
+		{Name: "allowed_domains", Type: field.TypeJSON, Nullable: true},
+		{Name: "redirect_by_default", Type: field.TypeBool, Default: false},
 		{Name: "realm_id", Type: field.TypeString},
 	}
 	// IdentityProvidersTable holds the schema information for the "identity_providers" table.
@@ -767,7 +778,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "identity_providers_realms_identity_providers",
-				Columns:    []*schema.Column{IdentityProvidersColumns[21]},
+				Columns:    []*schema.Column{IdentityProvidersColumns[27]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -776,7 +787,12 @@ var (
 			{
 				Name:    "identityprovider_realm_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{IdentityProvidersColumns[21], IdentityProvidersColumns[2]},
+				Columns: []*schema.Column{IdentityProvidersColumns[27], IdentityProvidersColumns[3]},
+			},
+			{
+				Name:    "identityprovider_realm_id_alias",
+				Unique:  true,
+				Columns: []*schema.Column{IdentityProvidersColumns[27], IdentityProvidersColumns[2]},
 			},
 		},
 	}
@@ -1269,6 +1285,7 @@ var (
 		{Name: "auth_method", Type: field.TypeString, Default: "pwd"},
 		{Name: "remember_me", Type: field.TypeBool, Default: false},
 		{Name: "trusted_device", Type: field.TypeBool, Default: false},
+		{Name: "unproven", Type: field.TypeBool, Default: false},
 		{Name: "offline", Type: field.TypeBool, Default: false},
 		{Name: "client_ref_id", Type: field.TypeString, Nullable: true},
 		{Name: "status", Type: field.TypeString, Default: "active"},
@@ -1285,13 +1302,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sessions_realms_sessions",
-				Columns:    []*schema.Column{SessionsColumns[18]},
+				Columns:    []*schema.Column{SessionsColumns[19]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "sessions_users_sessions",
-				Columns:    []*schema.Column{SessionsColumns[19]},
+				Columns:    []*schema.Column{SessionsColumns[20]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1300,12 +1317,12 @@ var (
 			{
 				Name:    "session_user_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{SessionsColumns[19], SessionsColumns[15]},
+				Columns: []*schema.Column{SessionsColumns[20], SessionsColumns[16]},
 			},
 			{
 				Name:    "session_realm_id_ip_address",
 				Unique:  false,
-				Columns: []*schema.Column{SessionsColumns[18], SessionsColumns[4]},
+				Columns: []*schema.Column{SessionsColumns[19], SessionsColumns[4]},
 			},
 		},
 	}

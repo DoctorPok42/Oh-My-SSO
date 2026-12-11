@@ -106,6 +106,14 @@ func (s *Server) changeWebhook() chi.Middlewares {
 	return chi.Middlewares{s.require("audit_log", "read"), s.require("realm", "write"), s.stepUp, s.recordRightsChange}
 }
 
+// changeIdentityProvider: the rights of a change to an identity provider. It
+// creates accounts, gives them roles and signs in to existing ones, so it
+// takes user:write on top of realm:write: without it, an admin of the realm's
+// settings could give themselves any role. Then the step-up, as any change.
+func (s *Server) changeIdentityProvider() chi.Middlewares {
+	return chi.Middlewares{s.require("user", "write"), s.require("realm", "write"), s.stepUp, s.recordRightsChange}
+}
+
 // effectivePermissionNames: what /me shows, from the token when it may be
 // trusted, from the RBAC service otherwise.
 func (s *Server) effectivePermissionNames(ctx context.Context, a *adminContext) (map[string]bool, error) {

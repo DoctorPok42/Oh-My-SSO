@@ -81,6 +81,11 @@ export const NAV: readonly NavSection[] = [
     ],
   },
   {
+    id: "identity-providers",
+    label: PAGES.identityProviders.title,
+    pages: [{ slug: "identity-providers", label: PAGES.identityProviders.title, resource: "realm" }],
+  },
+  {
     id: "signing-keys",
     label: PAGES.signingKeys.title,
     pages: [{ slug: "signing-keys", label: PAGES.signingKeys.title, resource: "signing_key" }],

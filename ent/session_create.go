@@ -196,6 +196,20 @@ func (_c *SessionCreate) SetNillableTrustedDevice(v *bool) *SessionCreate {
 	return _c
 }
 
+// SetUnproven sets the "unproven" field.
+func (_c *SessionCreate) SetUnproven(v bool) *SessionCreate {
+	_c.mutation.SetUnproven(v)
+	return _c
+}
+
+// SetNillableUnproven sets the "unproven" field if the given value is not nil.
+func (_c *SessionCreate) SetNillableUnproven(v *bool) *SessionCreate {
+	if v != nil {
+		_c.SetUnproven(*v)
+	}
+	return _c
+}
+
 // SetOffline sets the "offline" field.
 func (_c *SessionCreate) SetOffline(v bool) *SessionCreate {
 	_c.mutation.SetOffline(v)
@@ -362,6 +376,10 @@ func (_c *SessionCreate) defaults() {
 		v := session.DefaultTrustedDevice
 		_c.mutation.SetTrustedDevice(v)
 	}
+	if _, ok := _c.mutation.Unproven(); !ok {
+		v := session.DefaultUnproven
+		_c.mutation.SetUnproven(v)
+	}
 	if _, ok := _c.mutation.Offline(); !ok {
 		v := session.DefaultOffline
 		_c.mutation.SetOffline(v)
@@ -414,6 +432,9 @@ func (_c *SessionCreate) check() error {
 	}
 	if _, ok := _c.mutation.TrustedDevice(); !ok {
 		return &ValidationError{Name: "trusted_device", err: errors.New(`ent: missing required field "Session.trusted_device"`)}
+	}
+	if _, ok := _c.mutation.Unproven(); !ok {
+		return &ValidationError{Name: "unproven", err: errors.New(`ent: missing required field "Session.unproven"`)}
 	}
 	if _, ok := _c.mutation.Offline(); !ok {
 		return &ValidationError{Name: "offline", err: errors.New(`ent: missing required field "Session.offline"`)}
@@ -522,6 +543,10 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TrustedDevice(); ok {
 		_spec.SetField(session.FieldTrustedDevice, field.TypeBool, value)
 		_node.TrustedDevice = value
+	}
+	if value, ok := _c.mutation.Unproven(); ok {
+		_spec.SetField(session.FieldUnproven, field.TypeBool, value)
+		_node.Unproven = value
 	}
 	if value, ok := _c.mutation.Offline(); ok {
 		_spec.SetField(session.FieldOffline, field.TypeBool, value)

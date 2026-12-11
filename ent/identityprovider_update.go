@@ -119,23 +119,23 @@ func (_u *IdentityProviderUpdate) ClearClientID() *IdentityProviderUpdate {
 	return _u
 }
 
-// SetClientSecretHash sets the "client_secret_hash" field.
-func (_u *IdentityProviderUpdate) SetClientSecretHash(v string) *IdentityProviderUpdate {
-	_u.mutation.SetClientSecretHash(v)
+// SetSealedClientSecret sets the "sealed_client_secret" field.
+func (_u *IdentityProviderUpdate) SetSealedClientSecret(v string) *IdentityProviderUpdate {
+	_u.mutation.SetSealedClientSecret(v)
 	return _u
 }
 
-// SetNillableClientSecretHash sets the "client_secret_hash" field if the given value is not nil.
-func (_u *IdentityProviderUpdate) SetNillableClientSecretHash(v *string) *IdentityProviderUpdate {
+// SetNillableSealedClientSecret sets the "sealed_client_secret" field if the given value is not nil.
+func (_u *IdentityProviderUpdate) SetNillableSealedClientSecret(v *string) *IdentityProviderUpdate {
 	if v != nil {
-		_u.SetClientSecretHash(*v)
+		_u.SetSealedClientSecret(*v)
 	}
 	return _u
 }
 
-// ClearClientSecretHash clears the value of the "client_secret_hash" field.
-func (_u *IdentityProviderUpdate) ClearClientSecretHash() *IdentityProviderUpdate {
-	_u.mutation.ClearClientSecretHash()
+// ClearSealedClientSecret clears the value of the "sealed_client_secret" field.
+func (_u *IdentityProviderUpdate) ClearSealedClientSecret() *IdentityProviderUpdate {
+	_u.mutation.ClearSealedClientSecret()
 	return _u
 }
 
@@ -341,6 +341,84 @@ func (_u *IdentityProviderUpdate) ClearDefaultRoles() *IdentityProviderUpdate {
 	return _u
 }
 
+// SetDefaultGroups sets the "default_groups" field.
+func (_u *IdentityProviderUpdate) SetDefaultGroups(v []string) *IdentityProviderUpdate {
+	_u.mutation.SetDefaultGroups(v)
+	return _u
+}
+
+// AppendDefaultGroups appends value to the "default_groups" field.
+func (_u *IdentityProviderUpdate) AppendDefaultGroups(v []string) *IdentityProviderUpdate {
+	_u.mutation.AppendDefaultGroups(v)
+	return _u
+}
+
+// ClearDefaultGroups clears the value of the "default_groups" field.
+func (_u *IdentityProviderUpdate) ClearDefaultGroups() *IdentityProviderUpdate {
+	_u.mutation.ClearDefaultGroups()
+	return _u
+}
+
+// SetTrustEmail sets the "trust_email" field.
+func (_u *IdentityProviderUpdate) SetTrustEmail(v bool) *IdentityProviderUpdate {
+	_u.mutation.SetTrustEmail(v)
+	return _u
+}
+
+// SetNillableTrustEmail sets the "trust_email" field if the given value is not nil.
+func (_u *IdentityProviderUpdate) SetNillableTrustEmail(v *bool) *IdentityProviderUpdate {
+	if v != nil {
+		_u.SetTrustEmail(*v)
+	}
+	return _u
+}
+
+// SetLinkByEmail sets the "link_by_email" field.
+func (_u *IdentityProviderUpdate) SetLinkByEmail(v bool) *IdentityProviderUpdate {
+	_u.mutation.SetLinkByEmail(v)
+	return _u
+}
+
+// SetNillableLinkByEmail sets the "link_by_email" field if the given value is not nil.
+func (_u *IdentityProviderUpdate) SetNillableLinkByEmail(v *bool) *IdentityProviderUpdate {
+	if v != nil {
+		_u.SetLinkByEmail(*v)
+	}
+	return _u
+}
+
+// SetAllowedDomains sets the "allowed_domains" field.
+func (_u *IdentityProviderUpdate) SetAllowedDomains(v []string) *IdentityProviderUpdate {
+	_u.mutation.SetAllowedDomains(v)
+	return _u
+}
+
+// AppendAllowedDomains appends value to the "allowed_domains" field.
+func (_u *IdentityProviderUpdate) AppendAllowedDomains(v []string) *IdentityProviderUpdate {
+	_u.mutation.AppendAllowedDomains(v)
+	return _u
+}
+
+// ClearAllowedDomains clears the value of the "allowed_domains" field.
+func (_u *IdentityProviderUpdate) ClearAllowedDomains() *IdentityProviderUpdate {
+	_u.mutation.ClearAllowedDomains()
+	return _u
+}
+
+// SetRedirectByDefault sets the "redirect_by_default" field.
+func (_u *IdentityProviderUpdate) SetRedirectByDefault(v bool) *IdentityProviderUpdate {
+	_u.mutation.SetRedirectByDefault(v)
+	return _u
+}
+
+// SetNillableRedirectByDefault sets the "redirect_by_default" field if the given value is not nil.
+func (_u *IdentityProviderUpdate) SetNillableRedirectByDefault(v *bool) *IdentityProviderUpdate {
+	if v != nil {
+		_u.SetRedirectByDefault(*v)
+	}
+	return _u
+}
+
 // AddFederatedIdentityIDs adds the "federated_identities" edge to the FederatedIdentity entity by IDs.
 func (_u *IdentityProviderUpdate) AddFederatedIdentityIDs(ids ...string) *IdentityProviderUpdate {
 	_u.mutation.AddFederatedIdentityIDs(ids...)
@@ -467,11 +545,11 @@ func (_u *IdentityProviderUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.ClientIDCleared() {
 		_spec.ClearField(identityprovider.FieldClientID, field.TypeString)
 	}
-	if value, ok := _u.mutation.ClientSecretHash(); ok {
-		_spec.SetField(identityprovider.FieldClientSecretHash, field.TypeString, value)
+	if value, ok := _u.mutation.SealedClientSecret(); ok {
+		_spec.SetField(identityprovider.FieldSealedClientSecret, field.TypeString, value)
 	}
-	if _u.mutation.ClientSecretHashCleared() {
-		_spec.ClearField(identityprovider.FieldClientSecretHash, field.TypeString)
+	if _u.mutation.SealedClientSecretCleared() {
+		_spec.ClearField(identityprovider.FieldSealedClientSecret, field.TypeString)
 	}
 	if value, ok := _u.mutation.AuthorizationEndpoint(); ok {
 		_spec.SetField(identityprovider.FieldAuthorizationEndpoint, field.TypeString, value)
@@ -545,6 +623,37 @@ func (_u *IdentityProviderUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if _u.mutation.DefaultRolesCleared() {
 		_spec.ClearField(identityprovider.FieldDefaultRoles, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.DefaultGroups(); ok {
+		_spec.SetField(identityprovider.FieldDefaultGroups, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDefaultGroups(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldDefaultGroups, value)
+		})
+	}
+	if _u.mutation.DefaultGroupsCleared() {
+		_spec.ClearField(identityprovider.FieldDefaultGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.TrustEmail(); ok {
+		_spec.SetField(identityprovider.FieldTrustEmail, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.LinkByEmail(); ok {
+		_spec.SetField(identityprovider.FieldLinkByEmail, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowedDomains(); ok {
+		_spec.SetField(identityprovider.FieldAllowedDomains, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedDomains(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldAllowedDomains, value)
+		})
+	}
+	if _u.mutation.AllowedDomainsCleared() {
+		_spec.ClearField(identityprovider.FieldAllowedDomains, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.RedirectByDefault(); ok {
+		_spec.SetField(identityprovider.FieldRedirectByDefault, field.TypeBool, value)
 	}
 	if _u.mutation.FederatedIdentitiesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -699,23 +808,23 @@ func (_u *IdentityProviderUpdateOne) ClearClientID() *IdentityProviderUpdateOne 
 	return _u
 }
 
-// SetClientSecretHash sets the "client_secret_hash" field.
-func (_u *IdentityProviderUpdateOne) SetClientSecretHash(v string) *IdentityProviderUpdateOne {
-	_u.mutation.SetClientSecretHash(v)
+// SetSealedClientSecret sets the "sealed_client_secret" field.
+func (_u *IdentityProviderUpdateOne) SetSealedClientSecret(v string) *IdentityProviderUpdateOne {
+	_u.mutation.SetSealedClientSecret(v)
 	return _u
 }
 
-// SetNillableClientSecretHash sets the "client_secret_hash" field if the given value is not nil.
-func (_u *IdentityProviderUpdateOne) SetNillableClientSecretHash(v *string) *IdentityProviderUpdateOne {
+// SetNillableSealedClientSecret sets the "sealed_client_secret" field if the given value is not nil.
+func (_u *IdentityProviderUpdateOne) SetNillableSealedClientSecret(v *string) *IdentityProviderUpdateOne {
 	if v != nil {
-		_u.SetClientSecretHash(*v)
+		_u.SetSealedClientSecret(*v)
 	}
 	return _u
 }
 
-// ClearClientSecretHash clears the value of the "client_secret_hash" field.
-func (_u *IdentityProviderUpdateOne) ClearClientSecretHash() *IdentityProviderUpdateOne {
-	_u.mutation.ClearClientSecretHash()
+// ClearSealedClientSecret clears the value of the "sealed_client_secret" field.
+func (_u *IdentityProviderUpdateOne) ClearSealedClientSecret() *IdentityProviderUpdateOne {
+	_u.mutation.ClearSealedClientSecret()
 	return _u
 }
 
@@ -921,6 +1030,84 @@ func (_u *IdentityProviderUpdateOne) ClearDefaultRoles() *IdentityProviderUpdate
 	return _u
 }
 
+// SetDefaultGroups sets the "default_groups" field.
+func (_u *IdentityProviderUpdateOne) SetDefaultGroups(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.SetDefaultGroups(v)
+	return _u
+}
+
+// AppendDefaultGroups appends value to the "default_groups" field.
+func (_u *IdentityProviderUpdateOne) AppendDefaultGroups(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.AppendDefaultGroups(v)
+	return _u
+}
+
+// ClearDefaultGroups clears the value of the "default_groups" field.
+func (_u *IdentityProviderUpdateOne) ClearDefaultGroups() *IdentityProviderUpdateOne {
+	_u.mutation.ClearDefaultGroups()
+	return _u
+}
+
+// SetTrustEmail sets the "trust_email" field.
+func (_u *IdentityProviderUpdateOne) SetTrustEmail(v bool) *IdentityProviderUpdateOne {
+	_u.mutation.SetTrustEmail(v)
+	return _u
+}
+
+// SetNillableTrustEmail sets the "trust_email" field if the given value is not nil.
+func (_u *IdentityProviderUpdateOne) SetNillableTrustEmail(v *bool) *IdentityProviderUpdateOne {
+	if v != nil {
+		_u.SetTrustEmail(*v)
+	}
+	return _u
+}
+
+// SetLinkByEmail sets the "link_by_email" field.
+func (_u *IdentityProviderUpdateOne) SetLinkByEmail(v bool) *IdentityProviderUpdateOne {
+	_u.mutation.SetLinkByEmail(v)
+	return _u
+}
+
+// SetNillableLinkByEmail sets the "link_by_email" field if the given value is not nil.
+func (_u *IdentityProviderUpdateOne) SetNillableLinkByEmail(v *bool) *IdentityProviderUpdateOne {
+	if v != nil {
+		_u.SetLinkByEmail(*v)
+	}
+	return _u
+}
+
+// SetAllowedDomains sets the "allowed_domains" field.
+func (_u *IdentityProviderUpdateOne) SetAllowedDomains(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.SetAllowedDomains(v)
+	return _u
+}
+
+// AppendAllowedDomains appends value to the "allowed_domains" field.
+func (_u *IdentityProviderUpdateOne) AppendAllowedDomains(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.AppendAllowedDomains(v)
+	return _u
+}
+
+// ClearAllowedDomains clears the value of the "allowed_domains" field.
+func (_u *IdentityProviderUpdateOne) ClearAllowedDomains() *IdentityProviderUpdateOne {
+	_u.mutation.ClearAllowedDomains()
+	return _u
+}
+
+// SetRedirectByDefault sets the "redirect_by_default" field.
+func (_u *IdentityProviderUpdateOne) SetRedirectByDefault(v bool) *IdentityProviderUpdateOne {
+	_u.mutation.SetRedirectByDefault(v)
+	return _u
+}
+
+// SetNillableRedirectByDefault sets the "redirect_by_default" field if the given value is not nil.
+func (_u *IdentityProviderUpdateOne) SetNillableRedirectByDefault(v *bool) *IdentityProviderUpdateOne {
+	if v != nil {
+		_u.SetRedirectByDefault(*v)
+	}
+	return _u
+}
+
 // AddFederatedIdentityIDs adds the "federated_identities" edge to the FederatedIdentity entity by IDs.
 func (_u *IdentityProviderUpdateOne) AddFederatedIdentityIDs(ids ...string) *IdentityProviderUpdateOne {
 	_u.mutation.AddFederatedIdentityIDs(ids...)
@@ -1077,11 +1264,11 @@ func (_u *IdentityProviderUpdateOne) sqlSave(ctx context.Context) (_node *Identi
 	if _u.mutation.ClientIDCleared() {
 		_spec.ClearField(identityprovider.FieldClientID, field.TypeString)
 	}
-	if value, ok := _u.mutation.ClientSecretHash(); ok {
-		_spec.SetField(identityprovider.FieldClientSecretHash, field.TypeString, value)
+	if value, ok := _u.mutation.SealedClientSecret(); ok {
+		_spec.SetField(identityprovider.FieldSealedClientSecret, field.TypeString, value)
 	}
-	if _u.mutation.ClientSecretHashCleared() {
-		_spec.ClearField(identityprovider.FieldClientSecretHash, field.TypeString)
+	if _u.mutation.SealedClientSecretCleared() {
+		_spec.ClearField(identityprovider.FieldSealedClientSecret, field.TypeString)
 	}
 	if value, ok := _u.mutation.AuthorizationEndpoint(); ok {
 		_spec.SetField(identityprovider.FieldAuthorizationEndpoint, field.TypeString, value)
@@ -1155,6 +1342,37 @@ func (_u *IdentityProviderUpdateOne) sqlSave(ctx context.Context) (_node *Identi
 	}
 	if _u.mutation.DefaultRolesCleared() {
 		_spec.ClearField(identityprovider.FieldDefaultRoles, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.DefaultGroups(); ok {
+		_spec.SetField(identityprovider.FieldDefaultGroups, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDefaultGroups(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldDefaultGroups, value)
+		})
+	}
+	if _u.mutation.DefaultGroupsCleared() {
+		_spec.ClearField(identityprovider.FieldDefaultGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.TrustEmail(); ok {
+		_spec.SetField(identityprovider.FieldTrustEmail, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.LinkByEmail(); ok {
+		_spec.SetField(identityprovider.FieldLinkByEmail, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowedDomains(); ok {
+		_spec.SetField(identityprovider.FieldAllowedDomains, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedDomains(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldAllowedDomains, value)
+		})
+	}
+	if _u.mutation.AllowedDomainsCleared() {
+		_spec.ClearField(identityprovider.FieldAllowedDomains, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.RedirectByDefault(); ok {
+		_spec.SetField(identityprovider.FieldRedirectByDefault, field.TypeBool, value)
 	}
 	if _u.mutation.FederatedIdentitiesCleared() {
 		edge := &sqlgraph.EdgeSpec{

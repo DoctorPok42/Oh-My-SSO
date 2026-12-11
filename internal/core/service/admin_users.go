@@ -46,9 +46,12 @@ type UserSummary struct {
 	EmailVerifiedAt *time.Time        `json:"email_verified_at"`
 	Name            string            `json:"name"`
 	Status          domain.UserStatus `json:"status"`
-	HasPassword     bool              `json:"has_password"` // false: invitation not accepted yet
-	MFAEnrolled     bool              `json:"mfa_enrolled"`
-	Locked          bool              `json:"locked"`
+	// HasPassword: false while the invitation is not accepted, unless the
+	// account is Linked: its user signs in at an identity provider.
+	HasPassword bool `json:"has_password"`
+	Linked      bool `json:"linked"`
+	MFAEnrolled bool `json:"mfa_enrolled"`
+	Locked      bool `json:"locked"`
 	// MustChangePassword: a forced password reset is waiting.
 	MustChangePassword bool `json:"must_change_password"`
 	// RequiredActions: what an administrator requires of the account
@@ -74,6 +77,7 @@ type UserDetail struct {
 	BackupCodesLeft int                    `json:"backup_codes_left"`
 	Effective       EffectiveAccess        `json:"effective"`
 	TrustedDevices  []TrustedDeviceView    `json:"trusted_devices"`
+	LinkedAccounts  []LinkedAccountView    `json:"linked_accounts"`
 	// Emails: the account's latest e-mails and what became of them (B-12).
 	Emails []OutboxEmailView `json:"emails"`
 }
@@ -182,13 +186,19 @@ func (s *AdminService) summaries(ctx context.Context, users []*domain.User) ([]U
 	if err != nil {
 		return nil, err
 	}
+	linked := map[string]bool{}
+	if s.d.Federation != nil {
+		if linked, err = s.d.Federation.d.Providers.LinkedUsers(ctx, ids); err != nil {
+			return nil, err
+		}
+	}
 	now := s.d.Now()
 	out := make([]UserSummary, 0, len(users))
 	for _, u := range users {
 		sum := UserSummary{
 			ID: u.ID, Username: u.Username, Email: u.Email, Name: displayName(u), Status: u.Status,
 			EmailVerified: u.EmailVerifiedAt != nil, EmailVerifiedAt: u.EmailVerifiedAt,
-			HasPassword: u.PasswordHash != "", MFAEnrolled: mfa[u.ID], Locked: u.Lockout.LockedAt(now),
+			HasPassword: u.PasswordHash != "", Linked: linked[u.ID], MFAEnrolled: mfa[u.ID], Locked: u.Lockout.LockedAt(now),
 			CreatedAt: u.CreatedAt, MustChangePassword: u.MustChangePassword, RequiredActions: requiredActionsOf(u), FailedLogins: u.Lockout.FailedCount,
 			DeletionScheduledAt: u.DeletionScheduledAt,
 			// Names loaded with the memberships: no query per group or role.
@@ -238,6 +248,9 @@ func (s *AdminService) GetUser(ctx context.Context, realm *domain.Realm, userID 
 		return nil, err
 	}
 	if d.TrustedDevices, err = s.trustedDevices(ctx, u.ID); err != nil {
+		return nil, err
+	}
+	if d.LinkedAccounts, err = s.linkedAccounts(ctx, u.ID); err != nil {
 		return nil, err
 	}
 	if d.Emails, err = s.userEmails(ctx, u.ID); err != nil {

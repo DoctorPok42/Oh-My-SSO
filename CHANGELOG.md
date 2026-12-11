@@ -5,6 +5,16 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 
 ## [Unreleased]
 
+### Manual steps
+- The database gains the settings of the identity providers (`identity_providers`) and `unproven` on `sessions`: the
+  `migrate` image applies them.
+- To let a provider on a private address or over http (a Keycloak next to the IdP), set `FEDERATION_PRIVATE_NETWORKS=true`.
+
+### Added
+- Sign-in through an external OIDC provider (Microsoft Entra ID, Google, any OpenID Connect provider), set per realm in
+  the console: linking to the account with the same verified address, creation at first sign-in, and a default provider
+  that skips the password form. GitHub and SAML providers come next.
+
 ## [1.2.0-rc.2] - 2026-12-10
 
 Required actions at sign-in, on top of 1.2.0-rc.1.

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"sso.internal/sso/internal/core/domain"
@@ -32,7 +33,10 @@ const (
 // security cookies take the __Host- prefix (internal/ssocookie). Without it,
 // they keep their names and paths (development over http, tests).
 func WithPublicURL(publicURL string) Option {
-	return func(s *Server) { s.secureCookies = ssocookie.Secure(publicURL) }
+	return func(s *Server) {
+		s.secureCookies = ssocookie.Secure(publicURL)
+		s.publicURL = strings.TrimRight(publicURL, "/")
+	}
 }
 
 // setCookie writes c (base name, path over http) for the realm.

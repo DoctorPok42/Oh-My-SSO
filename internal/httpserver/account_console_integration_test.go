@@ -41,6 +41,9 @@ type accountTestEnv struct {
 	// verify: address verification and change; mails: what it e-mails.
 	verify *service.EmailVerificationService
 	mails  *recordingNotifier
+	// fedClient stands for the external identity providers, set up in providers.
+	fedClient *stubFederation
+	providers repository.IdentityProviderRepository
 }
 
 func setupAccountTestEnv(t *testing.T) *accountTestEnv {
@@ -102,8 +105,10 @@ func setupAccountTestEnv(t *testing.T) *accountTestEnv {
 		SessionRows: entstore.NewSessionRepository(client), Tokens: tokens, Consents: consents, Clients: clients,
 		Audit: audit, Now: clock.Now,
 	})
+	providers := entstore.NewIdentityProviderRepository(client)
 	account := service.NewAccountService(service.AccountDeps{
-		Users: users, Admin: entstore.NewAdminRepository(client), Settings: settings, Clients: clients,
+		Providers: providers,
+		Users:     users, Admin: entstore.NewAdminRepository(client), Settings: settings, Clients: clients,
 		ClientScopes: entstore.NewClientScopeRepository(client), Tokens: tokens, LoginAttempts: attempts,
 		Audit: audit, Sessions: sessions, Consents: consent, TrustedDevices: trusted,
 		MFAMethods: entstore.NewMfaMethodRepository(client), DataExports: entstore.NewDataExportRepository(client),
@@ -117,8 +122,14 @@ func setupAccountTestEnv(t *testing.T) *accountTestEnv {
 		Notifier: mails, Audit: audit, Settings: settings, Now: clock.Now,
 	})
 
+	fedClient := &stubFederation{}
+	fed := service.NewFederationService(service.FederationDeps{Providers: providers, Users: users,
+		Admin: entstore.NewAdminRepository(client), Roles: entstore.NewRoleRepository(client), Groups: entstore.NewGroupRepository(client),
+		LoginAttempts: attempts, Tx: repository.NoTransaction{}, Client: fedClient, Store: valkeycache.NewOIDCStore(valkeyClient), Audit: audit, Now: clock.Now})
+
 	srv := httpserver.New(service.NewAuthService(users, attempts), sessions, rbac, realms, clients, limiter,
-		httpserver.WithMFA(mfa), httpserver.WithAccountConsole(account), httpserver.WithEmailVerification(verify))
+		httpserver.WithMFA(mfa), httpserver.WithAccountConsole(account), httpserver.WithEmailVerification(verify),
+		httpserver.WithFederation(fed))
 	// TLS: the cookies are Secure, and a cookie jar only sends them over https.
 	ts := httptest.NewTLSServer(srv.Router())
 	t.Cleanup(ts.Close)
@@ -130,6 +141,8 @@ func setupAccountTestEnv(t *testing.T) *accountTestEnv {
 		erasure:    erasure,
 		verify:     verify,
 		mails:      mails,
+		fedClient:  fedClient,
+		providers:  providers,
 	}
 }
 

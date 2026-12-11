@@ -36,6 +36,13 @@ export const PAGES = {
     title: m("pages.audit.title", "Audit Log"),
     description: m("pages.audit.description", "Every sensitive action in this realm, in order"),
   },
+  identityProviders: {
+    title: m("pages.identity_providers.title", "Identity providers"),
+    description: m(
+      "pages.identity_providers.description",
+      "Let users sign in with an external account (Microsoft Entra ID, Google, any OpenID Connect provider)",
+    ),
+  },
   webhooks: {
     title: m("pages.webhooks.title", "Webhooks"),
     description: m(
@@ -133,6 +140,7 @@ export const COLUMNS = {
     "",
   ],
   apiResources: [col.name, m("columns.identifier", "Identifier (aud)"), col.clientScopes, ""],
+  identityProviders: [col.name, m("columns.issuer", "Issuer"), m("columns.sign_in", "Sign-in"), col.status, ""],
   webhooks: [m("columns.url", "URL"), m("columns.events", "Events"), col.status, ""],
   sessions: [
     m("columns.user", "User"),

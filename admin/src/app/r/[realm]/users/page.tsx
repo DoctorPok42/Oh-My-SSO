@@ -380,7 +380,7 @@ async function UsersTable({
 }
 
 function UserStatus({ user }: { user: UserSummary }) {
-  if (!user.has_password && user.status === "active") return <StatusBadge status="invited" />;
+  if (!user.has_password && !user.linked && user.status === "active") return <StatusBadge status="invited" />;
   return (
     <span className="flex flex-wrap gap-1">
       <StatusBadge status={user.status} />

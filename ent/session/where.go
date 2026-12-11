@@ -136,6 +136,11 @@ func TrustedDevice(v bool) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldTrustedDevice, v))
 }
 
+// Unproven applies equality check predicate on the "unproven" field. It's identical to UnprovenEQ.
+func Unproven(v bool) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldUnproven, v))
+}
+
 // Offline applies equality check predicate on the "offline" field. It's identical to OfflineEQ.
 func Offline(v bool) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldOffline, v))
@@ -855,6 +860,16 @@ func TrustedDeviceEQ(v bool) predicate.Session {
 // TrustedDeviceNEQ applies the NEQ predicate on the "trusted_device" field.
 func TrustedDeviceNEQ(v bool) predicate.Session {
 	return predicate.Session(sql.FieldNEQ(FieldTrustedDevice, v))
+}
+
+// UnprovenEQ applies the EQ predicate on the "unproven" field.
+func UnprovenEQ(v bool) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldUnproven, v))
+}
+
+// UnprovenNEQ applies the NEQ predicate on the "unproven" field.
+func UnprovenNEQ(v bool) predicate.Session {
+	return predicate.Session(sql.FieldNEQ(FieldUnproven, v))
 }
 
 // OfflineEQ applies the EQ predicate on the "offline" field.
