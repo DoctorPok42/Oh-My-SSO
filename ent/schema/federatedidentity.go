@@ -49,5 +49,8 @@ func (FederatedIdentity) Edges() []ent.Edge {
 func (FederatedIdentity) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("identity_provider_id", "external_subject").Unique(),
+		// One person per account and provider: an address given to somebody
+		// else must not link them to the account of its former holder.
+		index.Fields("user_id", "identity_provider_id").Unique(),
 	}
 }

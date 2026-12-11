@@ -56,8 +56,9 @@ type AccountDeps struct {
 	Tokens        repository.TokenRepository
 	LoginAttempts repository.LoginAttemptRepository
 	Audit         repository.AuditLogRepository
-	MFAMethods    repository.MfaMethodRepository  // optional: second factors in the copy of the data
-	DataExports   repository.DataExportRepository // optional: without it, no copy of the data
+	MFAMethods    repository.MfaMethodRepository        // optional: second factors in the copy of the data
+	DataExports   repository.DataExportRepository       // optional: without it, no copy of the data
+	Providers     repository.IdentityProviderRepository // optional: linked accounts in the copy of the data
 
 	Sessions       *SessionService
 	Consents       *ConsentService

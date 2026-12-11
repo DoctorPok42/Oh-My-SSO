@@ -43,6 +43,8 @@ const (
 	FieldRememberMe = "remember_me"
 	// FieldTrustedDevice holds the string denoting the trusted_device field in the database.
 	FieldTrustedDevice = "trusted_device"
+	// FieldUnproven holds the string denoting the unproven field in the database.
+	FieldUnproven = "unproven"
 	// FieldOffline holds the string denoting the offline field in the database.
 	FieldOffline = "offline"
 	// FieldClientRefID holds the string denoting the client_ref_id field in the database.
@@ -101,6 +103,7 @@ var Columns = []string{
 	FieldAuthMethod,
 	FieldRememberMe,
 	FieldTrustedDevice,
+	FieldUnproven,
 	FieldOffline,
 	FieldClientRefID,
 	FieldStatus,
@@ -135,6 +138,8 @@ var (
 	DefaultRememberMe bool
 	// DefaultTrustedDevice holds the default value on creation for the "trusted_device" field.
 	DefaultTrustedDevice bool
+	// DefaultUnproven holds the default value on creation for the "unproven" field.
+	DefaultUnproven bool
 	// DefaultOffline holds the default value on creation for the "offline" field.
 	DefaultOffline bool
 	// DefaultStatus holds the default value on creation for the "status" field.
@@ -223,6 +228,11 @@ func ByRememberMe(opts ...sql.OrderTermOption) OrderOption {
 // ByTrustedDevice orders the results by the trusted_device field.
 func ByTrustedDevice(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTrustedDevice, opts...).ToFunc()
+}
+
+// ByUnproven orders the results by the unproven field.
+func ByUnproven(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUnproven, opts...).ToFunc()
 }
 
 // ByOffline orders the results by the offline field.

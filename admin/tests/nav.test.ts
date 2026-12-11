@@ -30,6 +30,7 @@ describe("console menus", () => {
       "access",
       "audit",
       "users",
+      "identity-providers",
       "signing-keys",
       "mfa",
       "settings",

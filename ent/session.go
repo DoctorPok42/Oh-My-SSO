@@ -48,6 +48,8 @@ type Session struct {
 	RememberMe bool `json:"remember_me,omitempty"`
 	// TrustedDevice holds the value of the "trusted_device" field.
 	TrustedDevice bool `json:"trusted_device,omitempty"`
+	// Unproven holds the value of the "unproven" field.
+	Unproven bool `json:"unproven,omitempty"`
 	// Offline holds the value of the "offline" field.
 	Offline bool `json:"offline,omitempty"`
 	// ClientRefID holds the value of the "client_ref_id" field.
@@ -113,7 +115,7 @@ func (*Session) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case session.FieldMfaVerified, session.FieldRememberMe, session.FieldTrustedDevice, session.FieldOffline:
+		case session.FieldMfaVerified, session.FieldRememberMe, session.FieldTrustedDevice, session.FieldUnproven, session.FieldOffline:
 			values[i] = new(sql.NullBool)
 		case session.FieldID, session.FieldRealmID, session.FieldUserID, session.FieldIPAddress, session.FieldUserAgent, session.FieldDeviceFingerprint, session.FieldMfaMethodType, session.FieldAuthMethod, session.FieldClientRefID, session.FieldStatus, session.FieldRevokedReason, session.FieldTokenHash:
 			values[i] = new(sql.NullString)
@@ -223,6 +225,12 @@ func (_m *Session) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field trusted_device", values[i])
 			} else if value.Valid {
 				_m.TrustedDevice = value.Bool
+			}
+		case session.FieldUnproven:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field unproven", values[i])
+			} else if value.Valid {
+				_m.Unproven = value.Bool
 			}
 		case session.FieldOffline:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -346,6 +354,9 @@ func (_m *Session) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("trusted_device=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TrustedDevice))
+	builder.WriteString(", ")
+	builder.WriteString("unproven=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Unproven))
 	builder.WriteString(", ")
 	builder.WriteString("offline=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Offline))

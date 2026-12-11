@@ -215,6 +215,13 @@ func New(cfg Config, d Deps) *Server {
 			r.With(read("audit_log")).Get("/webhooks/{id}/deliveries", s.handleListWebhookDeliveries)
 			r.With(write("audit_log", "read")...).Post("/webhooks/{id}/deliveries/{deliveryID}/resend", s.handleResendWebhookDelivery)
 
+			// External identity providers: they decide who signs in, with which roles (changeIdentityProvider).
+			r.With(read("realm")).Get("/identity-providers", s.handleListIdentityProviders)
+			r.With(s.changeIdentityProvider()...).Post("/identity-providers", s.handleCreateIdentityProvider)
+			r.With(read("realm")).Get("/identity-providers/{id}", s.handleGetIdentityProvider)
+			r.With(s.changeIdentityProvider()...).Patch("/identity-providers/{id}", s.handleUpdateIdentityProvider)
+			r.With(s.changeIdentityProvider()...).Delete("/identity-providers/{id}", s.handleDeleteIdentityProvider)
+
 			r.With(read("user")).Get("/users", s.handleListUsers)
 			r.With(write("user", "write")...).Post("/users", s.handleInviteUser)
 			r.With(write("user", "write")...).Post("/users/bulk", s.bulk(s.d.Admin.BulkUsers))
@@ -239,6 +246,7 @@ func New(cfg Config, d Deps) *Server {
 			r.With(write("user", "write")...).Post("/users/{id}/emails/{emailID}/resend", s.handleResendEmail)
 			r.With(write("session", "revoke")...).Delete("/users/{id}/sessions", s.handleRevokeUserSessions)
 			r.With(write("session", "revoke")...).Delete("/users/{id}/trusted-devices", s.handleRevokeTrustedDevices)
+			r.With(write("user", "write")...).Delete("/users/{id}/linked-accounts/{linkID}", s.handleUnlinkAccount)
 			r.With(write("session", "revoke")...).Delete("/users/{id}/trusted-devices/{deviceID}", s.handleRevokeTrustedDevice)
 
 			r.With(read("access")).Get("/roles", s.handleListRoles)

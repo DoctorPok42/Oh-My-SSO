@@ -82,9 +82,12 @@ func (a *acctAdmin) Memberships(_ context.Context, ids []string) (map[string]rep
 var acctRealmObj = &domain.Realm{ID: acctRealm, Name: "acme", DisplayName: "Acme"}
 
 func TestAccount_DataExport(t *testing.T) {
-	f := newAcctFixture(t)
+	prov := newFakeProviders(&domain.IdentityProvider{ID: "idp-1", Name: "Company account"})
+	f := newAcctFixture(t, func(_ *acctFixture, d *service.AccountDeps) { d.Providers = prov })
 	ctx := context.Background()
 	user := f.users.get(f.user.ID)
+	require.NoError(t, prov.CreateLink(ctx, &domain.FederatedIdentity{UserID: user.ID, IdentityProviderID: "idp-1", ExternalSubject: "ext-dana"}))
+	require.NoError(t, prov.CreateLink(ctx, &domain.FederatedIdentity{UserID: f.other.ID, IdentityProviderID: "idp-1", ExternalSubject: "ext-eve"}))
 	sess := f.session(t, f.user)
 	f.token(sess.ID, "c-wiki")
 	f.consents.rows["consent-1"] = &domain.Consent{ID: "consent-1", UserID: f.user.ID, ClientRefID: "c-payroll",
@@ -129,6 +132,7 @@ func TestAccount_DataExport(t *testing.T) {
 	require.NotContains(t, raw, "frank@example.test", "nor what dana did as an administrator about nobody")
 	require.NotContains(t, raw, "203.0.113.9", "not the address of an administrator")
 	require.NotContains(t, raw, "root-operator", "not the name of an administrator")
+	require.NotContains(t, raw, "ext-eve")
 	require.Contains(t, raw, "lost phone", "what was done stays")
 
 	var doc struct {
@@ -138,14 +142,15 @@ func TestAccount_DataExport(t *testing.T) {
 			Username string `json:"username"`
 			Email    string `json:"email"`
 		} `json:"account"`
-		Groups        []string                  `json:"groups"`
-		Roles         []string                  `json:"roles"`
-		SecondFactors []map[string]any          `json:"second_factors"`
-		Sessions      []map[string]any          `json:"sessions"`
-		Applications  []struct{ Name string }   `json:"applications"`
-		SignIns       []map[string]any          `json:"sign_ins"`
-		Activity      []struct{ Action string } `json:"activity"`
-		Truncated     []string                  `json:"truncated"`
+		Groups        []string                             `json:"groups"`
+		Roles         []string                             `json:"roles"`
+		SecondFactors []map[string]any                     `json:"second_factors"`
+		Sessions      []map[string]any                     `json:"sessions"`
+		Linked        []struct{ Provider, Subject string } `json:"linked_accounts"`
+		Applications  []struct{ Name string }              `json:"applications"`
+		SignIns       []map[string]any                     `json:"sign_ins"`
+		Activity      []struct{ Action string }            `json:"activity"`
+		Truncated     []string                             `json:"truncated"`
 	}
 	require.NoError(t, json.Unmarshal(dl.Data, &doc))
 	require.Equal(t, service.DataExportFormat, doc.Format)
@@ -157,6 +162,7 @@ func TestAccount_DataExport(t *testing.T) {
 	require.Len(t, doc.SecondFactors, 1)
 	require.Equal(t, "Phone", doc.SecondFactors[0]["name"])
 	require.Len(t, doc.Sessions, 1)
+	require.Equal(t, []struct{ Provider, Subject string }{{"Company account", "ext-dana"}}, doc.Linked)
 	require.Len(t, doc.Applications, 2) // Payroll (approved), Wiki (signed in)
 	require.Len(t, doc.SignIns, 1)
 	require.Equal(t, []struct{ Action string }{{"user.profile_updated"}, {"mfa.reset"}}, doc.Activity)

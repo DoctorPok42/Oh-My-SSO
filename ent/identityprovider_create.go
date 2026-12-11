@@ -43,6 +43,12 @@ func (_c *IdentityProviderCreate) SetNillableManagedBy(v *schema.IdentityProvide
 	return _c
 }
 
+// SetAlias sets the "alias" field.
+func (_c *IdentityProviderCreate) SetAlias(v string) *IdentityProviderCreate {
+	_c.mutation.SetAlias(v)
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *IdentityProviderCreate) SetName(v string) *IdentityProviderCreate {
 	_c.mutation.SetName(v)
@@ -125,16 +131,16 @@ func (_c *IdentityProviderCreate) SetNillableClientID(v *string) *IdentityProvid
 	return _c
 }
 
-// SetClientSecretHash sets the "client_secret_hash" field.
-func (_c *IdentityProviderCreate) SetClientSecretHash(v string) *IdentityProviderCreate {
-	_c.mutation.SetClientSecretHash(v)
+// SetSealedClientSecret sets the "sealed_client_secret" field.
+func (_c *IdentityProviderCreate) SetSealedClientSecret(v string) *IdentityProviderCreate {
+	_c.mutation.SetSealedClientSecret(v)
 	return _c
 }
 
-// SetNillableClientSecretHash sets the "client_secret_hash" field if the given value is not nil.
-func (_c *IdentityProviderCreate) SetNillableClientSecretHash(v *string) *IdentityProviderCreate {
+// SetNillableSealedClientSecret sets the "sealed_client_secret" field if the given value is not nil.
+func (_c *IdentityProviderCreate) SetNillableSealedClientSecret(v *string) *IdentityProviderCreate {
 	if v != nil {
-		_c.SetClientSecretHash(*v)
+		_c.SetSealedClientSecret(*v)
 	}
 	return _c
 }
@@ -269,6 +275,60 @@ func (_c *IdentityProviderCreate) SetDefaultRoles(v []string) *IdentityProviderC
 	return _c
 }
 
+// SetDefaultGroups sets the "default_groups" field.
+func (_c *IdentityProviderCreate) SetDefaultGroups(v []string) *IdentityProviderCreate {
+	_c.mutation.SetDefaultGroups(v)
+	return _c
+}
+
+// SetTrustEmail sets the "trust_email" field.
+func (_c *IdentityProviderCreate) SetTrustEmail(v bool) *IdentityProviderCreate {
+	_c.mutation.SetTrustEmail(v)
+	return _c
+}
+
+// SetNillableTrustEmail sets the "trust_email" field if the given value is not nil.
+func (_c *IdentityProviderCreate) SetNillableTrustEmail(v *bool) *IdentityProviderCreate {
+	if v != nil {
+		_c.SetTrustEmail(*v)
+	}
+	return _c
+}
+
+// SetLinkByEmail sets the "link_by_email" field.
+func (_c *IdentityProviderCreate) SetLinkByEmail(v bool) *IdentityProviderCreate {
+	_c.mutation.SetLinkByEmail(v)
+	return _c
+}
+
+// SetNillableLinkByEmail sets the "link_by_email" field if the given value is not nil.
+func (_c *IdentityProviderCreate) SetNillableLinkByEmail(v *bool) *IdentityProviderCreate {
+	if v != nil {
+		_c.SetLinkByEmail(*v)
+	}
+	return _c
+}
+
+// SetAllowedDomains sets the "allowed_domains" field.
+func (_c *IdentityProviderCreate) SetAllowedDomains(v []string) *IdentityProviderCreate {
+	_c.mutation.SetAllowedDomains(v)
+	return _c
+}
+
+// SetRedirectByDefault sets the "redirect_by_default" field.
+func (_c *IdentityProviderCreate) SetRedirectByDefault(v bool) *IdentityProviderCreate {
+	_c.mutation.SetRedirectByDefault(v)
+	return _c
+}
+
+// SetNillableRedirectByDefault sets the "redirect_by_default" field if the given value is not nil.
+func (_c *IdentityProviderCreate) SetNillableRedirectByDefault(v *bool) *IdentityProviderCreate {
+	if v != nil {
+		_c.SetRedirectByDefault(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *IdentityProviderCreate) SetID(v string) *IdentityProviderCreate {
 	_c.mutation.SetID(v)
@@ -358,6 +418,18 @@ func (_c *IdentityProviderCreate) defaults() {
 		v := identityprovider.DefaultAutoProvisioning
 		_c.mutation.SetAutoProvisioning(v)
 	}
+	if _, ok := _c.mutation.TrustEmail(); !ok {
+		v := identityprovider.DefaultTrustEmail
+		_c.mutation.SetTrustEmail(v)
+	}
+	if _, ok := _c.mutation.LinkByEmail(); !ok {
+		v := identityprovider.DefaultLinkByEmail
+		_c.mutation.SetLinkByEmail(v)
+	}
+	if _, ok := _c.mutation.RedirectByDefault(); !ok {
+		v := identityprovider.DefaultRedirectByDefault
+		_c.mutation.SetRedirectByDefault(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := identityprovider.DefaultID()
 		_c.mutation.SetID(v)
@@ -376,6 +448,14 @@ func (_c *IdentityProviderCreate) check() error {
 	}
 	if _, ok := _c.mutation.ManagedBy(); !ok {
 		return &ValidationError{Name: "managed_by", err: errors.New(`ent: missing required field "IdentityProvider.managed_by"`)}
+	}
+	if _, ok := _c.mutation.Alias(); !ok {
+		return &ValidationError{Name: "alias", err: errors.New(`ent: missing required field "IdentityProvider.alias"`)}
+	}
+	if v, ok := _c.mutation.Alias(); ok {
+		if err := identityprovider.AliasValidator(v); err != nil {
+			return &ValidationError{Name: "alias", err: fmt.Errorf(`ent: validator failed for field "IdentityProvider.alias": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "IdentityProvider.name"`)}
@@ -399,6 +479,15 @@ func (_c *IdentityProviderCreate) check() error {
 	}
 	if _, ok := _c.mutation.AutoProvisioning(); !ok {
 		return &ValidationError{Name: "auto_provisioning", err: errors.New(`ent: missing required field "IdentityProvider.auto_provisioning"`)}
+	}
+	if _, ok := _c.mutation.TrustEmail(); !ok {
+		return &ValidationError{Name: "trust_email", err: errors.New(`ent: missing required field "IdentityProvider.trust_email"`)}
+	}
+	if _, ok := _c.mutation.LinkByEmail(); !ok {
+		return &ValidationError{Name: "link_by_email", err: errors.New(`ent: missing required field "IdentityProvider.link_by_email"`)}
+	}
+	if _, ok := _c.mutation.RedirectByDefault(); !ok {
+		return &ValidationError{Name: "redirect_by_default", err: errors.New(`ent: missing required field "IdentityProvider.redirect_by_default"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := identityprovider.IDValidator(v); err != nil {
@@ -447,6 +536,10 @@ func (_c *IdentityProviderCreate) createSpec() (*IdentityProvider, *sqlgraph.Cre
 		_spec.SetField(identityprovider.FieldManagedBy, field.TypeString, value)
 		_node.ManagedBy = value
 	}
+	if value, ok := _c.mutation.Alias(); ok {
+		_spec.SetField(identityprovider.FieldAlias, field.TypeString, value)
+		_node.Alias = value
+	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(identityprovider.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -475,9 +568,9 @@ func (_c *IdentityProviderCreate) createSpec() (*IdentityProvider, *sqlgraph.Cre
 		_spec.SetField(identityprovider.FieldClientID, field.TypeString, value)
 		_node.ClientID = value
 	}
-	if value, ok := _c.mutation.ClientSecretHash(); ok {
-		_spec.SetField(identityprovider.FieldClientSecretHash, field.TypeString, value)
-		_node.ClientSecretHash = value
+	if value, ok := _c.mutation.SealedClientSecret(); ok {
+		_spec.SetField(identityprovider.FieldSealedClientSecret, field.TypeString, value)
+		_node.SealedClientSecret = value
 	}
 	if value, ok := _c.mutation.AuthorizationEndpoint(); ok {
 		_spec.SetField(identityprovider.FieldAuthorizationEndpoint, field.TypeString, value)
@@ -522,6 +615,26 @@ func (_c *IdentityProviderCreate) createSpec() (*IdentityProvider, *sqlgraph.Cre
 	if value, ok := _c.mutation.DefaultRoles(); ok {
 		_spec.SetField(identityprovider.FieldDefaultRoles, field.TypeJSON, value)
 		_node.DefaultRoles = value
+	}
+	if value, ok := _c.mutation.DefaultGroups(); ok {
+		_spec.SetField(identityprovider.FieldDefaultGroups, field.TypeJSON, value)
+		_node.DefaultGroups = value
+	}
+	if value, ok := _c.mutation.TrustEmail(); ok {
+		_spec.SetField(identityprovider.FieldTrustEmail, field.TypeBool, value)
+		_node.TrustEmail = value
+	}
+	if value, ok := _c.mutation.LinkByEmail(); ok {
+		_spec.SetField(identityprovider.FieldLinkByEmail, field.TypeBool, value)
+		_node.LinkByEmail = value
+	}
+	if value, ok := _c.mutation.AllowedDomains(); ok {
+		_spec.SetField(identityprovider.FieldAllowedDomains, field.TypeJSON, value)
+		_node.AllowedDomains = value
+	}
+	if value, ok := _c.mutation.RedirectByDefault(); ok {
+		_spec.SetField(identityprovider.FieldRedirectByDefault, field.TypeBool, value)
+		_node.RedirectByDefault = value
 	}
 	if nodes := _c.mutation.RealmIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

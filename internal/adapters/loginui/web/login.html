@@ -75,6 +75,15 @@
     <button type="submit" class="btn btn-md btn-block" id="password-submit">{{t "login.submit" "Sign in"}}</button>
   </form>
 
+  {{- if .Providers}}
+  <section class="stack" id="providers" {{if not (or (eq .Mode "login") (eq .Mode "pick"))}}hidden{{end}}>
+    <p class="divider">{{t "login.idp.or" "or"}}</p>
+    {{- range .Providers}}
+    <a class="btn btn-secondary btn-md btn-block" data-idp="{{.Alias}}" {{if .Default}}data-default="on"{{end}} href="{{$.Base}}/federation/{{.Alias}}/start?{{if $.Reauth}}reauth=1&amp;{{end}}{{if $.SelectAccount}}select=1&amp;{{end}}">{{t "login.idp.button" "Sign in with {name}" "name" .Name}}</a>
+    {{- end}}
+  </section>
+  {{- end}}
+
   <section class="stack" id="passkey-step" hidden>
     <p id="passkey-hint">{{t "login.passkey.hint" "Use your passkey or security key."}}</p>
     <p class="prompt-status" id="passkey-status" role="status" hidden></p>
@@ -208,8 +217,8 @@
   </form>
   {{- end}}
 
-  {{if or .Action .CancelURL}}<footer class="auth-links">
-    {{- if .Action}}<button type="button" class="btn btn-link" id="switch-account">{{t "login.account.other" "Use another account"}}</button>{{end}}
+  {{$leave := or .Action (eq .Mode "stepup")}}{{if or $leave .CancelURL}}<footer class="auth-links">
+    {{- if $leave}}<button type="button" class="btn btn-link" id="switch-account">{{t "login.account.other" "Use another account"}}</button>{{end}}
     {{- if .CancelURL}}<a href="{{.CancelURL}}">{{if .CancelText}}{{.CancelText}}{{else if .Action}}{{t "common.cancel" "Cancel"}}{{else}}{{t "login.cancel" "Cancel and go back to the application"}}{{end}}</a>{{end -}}
   </footer>{{end}}
   </div>

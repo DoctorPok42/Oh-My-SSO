@@ -463,6 +463,25 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   whole URL again to change it). https and public addresses only, unless `WEBHOOK_PRIVATE_NETWORKS=true` (then http
   and private addresses too, e.g. a collector next to the IdP). Delivered and failed rows go with
   `expired_data_retention_days`; deleting a webhook deletes its log.
+- **External identity providers** (OIDC, console *Identity providers*, per realm):
+  - Register the **Redirect URI** shown in the drawer (`<PUBLIC_URL>/r/<realm>/federation/<alias>/callback`), then
+    set the issuer, client id and secret (stored encrypted). Entra ID: `https://login.microsoftonline.com/<tenant id>/v2.0`
+    (one tenant; `common` is not supported). Google: `https://accounts.google.com`.
+  - Account found in this order: already linked; else the account with the same e-mail address (**Link**); else a new
+    one (**Create**); else refused. Linking and creating need a verified address (`email_verified`, or **Trust its
+    e-mail addresses**, only for a provider that checks addresses: a single Entra tenant, Google Workspace).
+  - An account is linked to one person per provider. The issuer cannot change. When a provider makes a person's
+    account again, unlink it in the user drawer; for a new Entra client id, tick **Unlink every user**.
+  - Entra ID: add the optional claim `auth_time` to the ID token (needed to sign in again), and map `email` to
+    `preferred_username` if the address is not in the token. `/userinfo` is asked when the token has no address.
+  - Without `auth_time`, a new account can only add its first factor during the step-up window after its creation:
+    prefer a provider that sends it.
+  - Second factor and required actions apply after the provider, as after a password. Disabling an account at the
+    provider does not end its sessions here.
+  - **Send users straight to this provider** (one per realm) skips the form, except after signing out. If the
+    provider is down: `<PUBLIC_URL>/r/<realm>/account?local=1`, then the password.
+  - Changing a provider needs `realm:write` and `user:write`. https only, unless `FEDERATION_PRIVATE_NETWORKS=true`.
+    Starts per address: `RATE_LIMIT_FEDERATION_PER_IP` (300/1m).
 - **Audit log integrity** (F-38): each entry is hashed when written, then chained to the previous entry of its
   realm a few seconds later (one server at a time). A deleted, changed or added entry breaks the chain; the retention
   purge and a GDPR erasure do not. Every chain is checked daily; an anomaly is logged and raises the `audit_tampered`

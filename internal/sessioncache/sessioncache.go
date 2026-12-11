@@ -22,6 +22,9 @@ type Entry struct {
 	// RememberMe picks the idle timeout. An entry written before this field
 	// existed reads as false: the short timeout, never a longer one.
 	RememberMe bool `json:"rm,omitempty"`
+	Unproven   bool `json:"up,omitempty"`
+	// TrustedDevice: the second factor was skipped.
+	TrustedDevice bool `json:"td,omitempty"`
 }
 
 type Result struct {
@@ -50,6 +53,8 @@ func EntryFromSession(s *domain.Session) Entry {
 		MFAVerifiedAt:  s.MFAVerifiedAt,
 		AuthMethod:     s.AuthMethod,
 		RememberMe:     s.RememberMe,
+		Unproven:       s.Unproven,
+		TrustedDevice:  s.TrustedDevice,
 	}
 }
 
@@ -68,5 +73,7 @@ func (e Entry) ToSession(tokenHash string) *domain.Session {
 		MFAVerifiedAt:  e.MFAVerifiedAt,
 		AuthMethod:     e.AuthMethod,
 		RememberMe:     e.RememberMe,
+		Unproven:       e.Unproven,
+		TrustedDevice:  e.TrustedDevice,
 	}
 }

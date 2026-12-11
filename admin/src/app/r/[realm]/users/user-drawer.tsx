@@ -43,6 +43,7 @@ import {
   resetUserMfa,
   revokeTrustedDevice,
   revokeTrustedDevices,
+  unlinkAccount,
   revokeUserSessions,
   sendEmailVerification,
   setUserGroups,
@@ -278,7 +279,11 @@ export function UserDrawer({
               )
             : user && (
                 <span className="flex flex-wrap items-center gap-2">
-                  {!user.has_password ? <StatusBadge status="invited" /> : <StatusBadge status={user.status} />}
+                  {!user.has_password && !user.linked ? (
+                    <StatusBadge status="invited" />
+                  ) : (
+                    <StatusBadge status={user.status} />
+                  )}
                   {user.locked && <StatusBadge status="locked" />}
                   {user.deletion_scheduled_at && <StatusBadge status="deletion_scheduled" />}
                   <span>
@@ -724,6 +729,49 @@ function UserDetails({
         )}
       </section>
 
+      {user.linked_accounts.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-[13px] font-semibold text-text-secondary">
+            {t("users.linked_accounts", "Linked accounts")}
+          </h3>
+          <ul className="space-y-2">
+            {user.linked_accounts.map((l) => (
+              <li key={l.id} className="flex items-start gap-3 rounded-lg border border-border p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium">{l.provider_name}</p>
+                  <p className="truncate font-mono text-[12px] text-text-muted" title={l.subject}>
+                    {l.subject}
+                  </p>
+                  <p className="text-[12px] text-text-muted">
+                    {t("users.linked_dates", "Linked {since} · last used {used}", {
+                      since: formatDate(l.linked_at, locale),
+                      used: formatRelative(l.last_login_at, undefined, tr),
+                    })}
+                  </p>
+                </div>
+                <ConfirmAction
+                  variant="secondary"
+                  size="xs"
+                  disabled={locked}
+                  trigger={t("users.unlink", "Unlink")}
+                  title={t("users.unlink_title", "Unlink {user} from {provider}?", {
+                    user: user.username,
+                    provider: l.provider_name,
+                  })}
+                  description={t(
+                    "users.unlink_text",
+                    "For an account the provider made again, or that is somebody else's now. The next sign-in there is linked again by e-mail address if the provider's settings allow it, refused otherwise. Open sessions stay.",
+                  )}
+                  confirmLabel={t("users.unlink", "Unlink")}
+                  success={t("users.unlinked", "Account unlinked")}
+                  action={() => unlinkAccount(realm, user.id, l.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <EmailSection realm={realm} user={user} locked={locked} emailEnabled={emailEnabled} />
 
       <section className="space-y-2">
@@ -789,7 +837,7 @@ function UserDetails({
               action={() => unlockUser(realm, user.id)}
             />
           )}
-          {!user.has_password && (
+          {!user.has_password && !user.linked && (
             <ConfirmAction
               variant="secondary"
               size="sm"

@@ -231,17 +231,17 @@ func (a *Adapter) currentSession(r *http.Request, realm Realm) *domain.Session {
 // auth_time is the session creation. (prompt=select_account only asks to
 // choose an account: see mustPickAccount.)
 //
-// A session created after the request started is always fine: the user has
-// just typed their password for it. Without that rule, max_age=0 (which the
+// A session created after the request started is always fine, unless it is
+// Unproven: the user has just typed their password for it. Without that rule, max_age=0 (which the
 // library also sets for prompt=login) would ask for the password forever.
 func (a *Adapter) reauthRequired(ar *authRequest, sess *domain.Session) bool {
-	if !sess.CreatedAt.Before(ar.CreatedAt) {
+	if sess.ProvedSince(ar.CreatedAt) {
 		return false
 	}
 	if ar.hasPrompt(oidc.PromptLogin) {
 		return true
 	}
-	return ar.MaxAge != nil && a.now().Sub(sess.CreatedAt) > time.Duration(*ar.MaxAge)*time.Second
+	return ar.MaxAge != nil && !sess.ProvedSince(a.now().Add(-time.Duration(*ar.MaxAge)*time.Second))
 }
 
 // mustPickAccount: prompt=select_account shows "Pick an account" even with
@@ -453,6 +453,9 @@ func (a *Adapter) loginPage(r *http.Request, ar *authRequest, pc *core.ProtocolC
 		page.ForgotPasswordURL = base + "/auth/forgot-password"
 	}
 	page.RememberMe, page.RememberMeDays = loginui.RememberMeOffer(a.core.SessionOptions(r.Context(), realm.ID))
+	page.SetProviders(r.Context(), a.cfg.Providers, realm.ID)
+	page.Reauth = ar.hasPrompt(oidc.PromptLogin) || ar.MaxAge != nil
+	page.SelectAccount = ar.hasPrompt(oidc.PromptSelectAccount)
 	return page
 }
 

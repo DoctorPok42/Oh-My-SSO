@@ -36,6 +36,7 @@ export DATABASE_URL=$DB_URL APP_ENV=development \
   ADMIN_API_ADDR=127.0.0.1:8190 ADMIN_API_ALLOWED_CIDRS=127.0.0.1/32 ADMIN_PANEL_URL=http://localhost:3100 \
   IDP_INTERNAL_URL=http://localhost:8180 \
   WEBAUTHN_RP_ID=localhost WEBAUTHN_RP_ORIGINS=http://localhost:8180 \
+  FEDERATION_PRIVATE_NETWORKS=true \
   SMTP_HOST= # no SMTP: e-mails are printed in the logs
 
 echo "==> build idp, idp-admin"
@@ -51,6 +52,11 @@ for realm in signin signin-keys; do
   "$STATE/idp" mfa policy set-client --realm $realm --client demo --policy required \
     --methods "$([[ $realm == signin ]] && echo any || echo webauthn)" >/dev/null
 done
+
+echo "==> realms of federation.spec.ts: users of federated sign in at upstream"
+"$STATE/idp" dev seed --realm upstream --password e2e-Correct-Horse-Battery-Staple \
+  --redirect-uri http://localhost:8180/r/federated/federation/upstream/callback >"$STATE/upstream.txt"
+"$STATE/idp" dev seed --realm federated --password e2e-Other-Horse-Battery-Staple >/dev/null
 
 echo "==> start idp (:8180) and idp-admin (:8190)"
 "$STATE/idp" >"$STATE/idp.log" 2>&1 &

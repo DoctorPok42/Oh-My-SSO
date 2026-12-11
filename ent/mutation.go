@@ -20785,6 +20785,7 @@ type IdentityProviderMutation struct {
 	typ                         string
 	id                          *string
 	managed_by                  *schema.IdentityProviderManagedBy
+	alias                       *string
 	name                        *string
 	protocol                    *schema.IdentityProviderProtocol
 	status                      *schema.IdentityProviderStatus
@@ -20792,7 +20793,7 @@ type IdentityProviderMutation struct {
 	updated_at                  *time.Time
 	issuer_url                  *string
 	client_id                   *string
-	client_secret_hash          *string
+	sealed_client_secret        *string
 	authorization_endpoint      *string
 	token_endpoint              *string
 	userinfo_endpoint           *string
@@ -20806,6 +20807,13 @@ type IdentityProviderMutation struct {
 	auto_provisioning           *bool
 	default_roles               *[]string
 	appenddefault_roles         []string
+	default_groups              *[]string
+	appenddefault_groups        []string
+	trust_email                 *bool
+	link_by_email               *bool
+	allowed_domains             *[]string
+	appendallowed_domains       []string
+	redirect_by_default         *bool
 	clearedFields               map[string]struct{}
 	realm                       *string
 	clearedrealm                bool
@@ -20991,6 +20999,42 @@ func (m *IdentityProviderMutation) OldManagedBy(ctx context.Context) (v schema.I
 // ResetManagedBy resets all changes to the "managed_by" field.
 func (m *IdentityProviderMutation) ResetManagedBy() {
 	m.managed_by = nil
+}
+
+// SetAlias sets the "alias" field.
+func (m *IdentityProviderMutation) SetAlias(s string) {
+	m.alias = &s
+}
+
+// Alias returns the value of the "alias" field in the mutation.
+func (m *IdentityProviderMutation) Alias() (r string, exists bool) {
+	v := m.alias
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAlias returns the old "alias" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldAlias(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAlias is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAlias requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAlias: %w", err)
+	}
+	return oldValue.Alias, nil
+}
+
+// ResetAlias resets all changes to the "alias" field.
+func (m *IdentityProviderMutation) ResetAlias() {
+	m.alias = nil
 }
 
 // SetName sets the "name" field.
@@ -21271,53 +21315,53 @@ func (m *IdentityProviderMutation) ResetClientID() {
 	delete(m.clearedFields, identityprovider.FieldClientID)
 }
 
-// SetClientSecretHash sets the "client_secret_hash" field.
-func (m *IdentityProviderMutation) SetClientSecretHash(s string) {
-	m.client_secret_hash = &s
+// SetSealedClientSecret sets the "sealed_client_secret" field.
+func (m *IdentityProviderMutation) SetSealedClientSecret(s string) {
+	m.sealed_client_secret = &s
 }
 
-// ClientSecretHash returns the value of the "client_secret_hash" field in the mutation.
-func (m *IdentityProviderMutation) ClientSecretHash() (r string, exists bool) {
-	v := m.client_secret_hash
+// SealedClientSecret returns the value of the "sealed_client_secret" field in the mutation.
+func (m *IdentityProviderMutation) SealedClientSecret() (r string, exists bool) {
+	v := m.sealed_client_secret
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldClientSecretHash returns the old "client_secret_hash" field's value of the IdentityProvider entity.
+// OldSealedClientSecret returns the old "sealed_client_secret" field's value of the IdentityProvider entity.
 // If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *IdentityProviderMutation) OldClientSecretHash(ctx context.Context) (v string, err error) {
+func (m *IdentityProviderMutation) OldSealedClientSecret(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldClientSecretHash is only allowed on UpdateOne operations")
+		return v, errors.New("OldSealedClientSecret is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldClientSecretHash requires an ID field in the mutation")
+		return v, errors.New("OldSealedClientSecret requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldClientSecretHash: %w", err)
+		return v, fmt.Errorf("querying old value for OldSealedClientSecret: %w", err)
 	}
-	return oldValue.ClientSecretHash, nil
+	return oldValue.SealedClientSecret, nil
 }
 
-// ClearClientSecretHash clears the value of the "client_secret_hash" field.
-func (m *IdentityProviderMutation) ClearClientSecretHash() {
-	m.client_secret_hash = nil
-	m.clearedFields[identityprovider.FieldClientSecretHash] = struct{}{}
+// ClearSealedClientSecret clears the value of the "sealed_client_secret" field.
+func (m *IdentityProviderMutation) ClearSealedClientSecret() {
+	m.sealed_client_secret = nil
+	m.clearedFields[identityprovider.FieldSealedClientSecret] = struct{}{}
 }
 
-// ClientSecretHashCleared returns if the "client_secret_hash" field was cleared in this mutation.
-func (m *IdentityProviderMutation) ClientSecretHashCleared() bool {
-	_, ok := m.clearedFields[identityprovider.FieldClientSecretHash]
+// SealedClientSecretCleared returns if the "sealed_client_secret" field was cleared in this mutation.
+func (m *IdentityProviderMutation) SealedClientSecretCleared() bool {
+	_, ok := m.clearedFields[identityprovider.FieldSealedClientSecret]
 	return ok
 }
 
-// ResetClientSecretHash resets all changes to the "client_secret_hash" field.
-func (m *IdentityProviderMutation) ResetClientSecretHash() {
-	m.client_secret_hash = nil
-	delete(m.clearedFields, identityprovider.FieldClientSecretHash)
+// ResetSealedClientSecret resets all changes to the "sealed_client_secret" field.
+func (m *IdentityProviderMutation) ResetSealedClientSecret() {
+	m.sealed_client_secret = nil
+	delete(m.clearedFields, identityprovider.FieldSealedClientSecret)
 }
 
 // SetAuthorizationEndpoint sets the "authorization_endpoint" field.
@@ -21878,6 +21922,244 @@ func (m *IdentityProviderMutation) ResetDefaultRoles() {
 	delete(m.clearedFields, identityprovider.FieldDefaultRoles)
 }
 
+// SetDefaultGroups sets the "default_groups" field.
+func (m *IdentityProviderMutation) SetDefaultGroups(s []string) {
+	m.default_groups = &s
+	m.appenddefault_groups = nil
+}
+
+// DefaultGroups returns the value of the "default_groups" field in the mutation.
+func (m *IdentityProviderMutation) DefaultGroups() (r []string, exists bool) {
+	v := m.default_groups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefaultGroups returns the old "default_groups" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldDefaultGroups(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefaultGroups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefaultGroups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefaultGroups: %w", err)
+	}
+	return oldValue.DefaultGroups, nil
+}
+
+// AppendDefaultGroups adds s to the "default_groups" field.
+func (m *IdentityProviderMutation) AppendDefaultGroups(s []string) {
+	m.appenddefault_groups = append(m.appenddefault_groups, s...)
+}
+
+// AppendedDefaultGroups returns the list of values that were appended to the "default_groups" field in this mutation.
+func (m *IdentityProviderMutation) AppendedDefaultGroups() ([]string, bool) {
+	if len(m.appenddefault_groups) == 0 {
+		return nil, false
+	}
+	return m.appenddefault_groups, true
+}
+
+// ClearDefaultGroups clears the value of the "default_groups" field.
+func (m *IdentityProviderMutation) ClearDefaultGroups() {
+	m.default_groups = nil
+	m.appenddefault_groups = nil
+	m.clearedFields[identityprovider.FieldDefaultGroups] = struct{}{}
+}
+
+// DefaultGroupsCleared returns if the "default_groups" field was cleared in this mutation.
+func (m *IdentityProviderMutation) DefaultGroupsCleared() bool {
+	_, ok := m.clearedFields[identityprovider.FieldDefaultGroups]
+	return ok
+}
+
+// ResetDefaultGroups resets all changes to the "default_groups" field.
+func (m *IdentityProviderMutation) ResetDefaultGroups() {
+	m.default_groups = nil
+	m.appenddefault_groups = nil
+	delete(m.clearedFields, identityprovider.FieldDefaultGroups)
+}
+
+// SetTrustEmail sets the "trust_email" field.
+func (m *IdentityProviderMutation) SetTrustEmail(b bool) {
+	m.trust_email = &b
+}
+
+// TrustEmail returns the value of the "trust_email" field in the mutation.
+func (m *IdentityProviderMutation) TrustEmail() (r bool, exists bool) {
+	v := m.trust_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTrustEmail returns the old "trust_email" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldTrustEmail(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTrustEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTrustEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTrustEmail: %w", err)
+	}
+	return oldValue.TrustEmail, nil
+}
+
+// ResetTrustEmail resets all changes to the "trust_email" field.
+func (m *IdentityProviderMutation) ResetTrustEmail() {
+	m.trust_email = nil
+}
+
+// SetLinkByEmail sets the "link_by_email" field.
+func (m *IdentityProviderMutation) SetLinkByEmail(b bool) {
+	m.link_by_email = &b
+}
+
+// LinkByEmail returns the value of the "link_by_email" field in the mutation.
+func (m *IdentityProviderMutation) LinkByEmail() (r bool, exists bool) {
+	v := m.link_by_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkByEmail returns the old "link_by_email" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldLinkByEmail(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkByEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkByEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkByEmail: %w", err)
+	}
+	return oldValue.LinkByEmail, nil
+}
+
+// ResetLinkByEmail resets all changes to the "link_by_email" field.
+func (m *IdentityProviderMutation) ResetLinkByEmail() {
+	m.link_by_email = nil
+}
+
+// SetAllowedDomains sets the "allowed_domains" field.
+func (m *IdentityProviderMutation) SetAllowedDomains(s []string) {
+	m.allowed_domains = &s
+	m.appendallowed_domains = nil
+}
+
+// AllowedDomains returns the value of the "allowed_domains" field in the mutation.
+func (m *IdentityProviderMutation) AllowedDomains() (r []string, exists bool) {
+	v := m.allowed_domains
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowedDomains returns the old "allowed_domains" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldAllowedDomains(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowedDomains is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowedDomains requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowedDomains: %w", err)
+	}
+	return oldValue.AllowedDomains, nil
+}
+
+// AppendAllowedDomains adds s to the "allowed_domains" field.
+func (m *IdentityProviderMutation) AppendAllowedDomains(s []string) {
+	m.appendallowed_domains = append(m.appendallowed_domains, s...)
+}
+
+// AppendedAllowedDomains returns the list of values that were appended to the "allowed_domains" field in this mutation.
+func (m *IdentityProviderMutation) AppendedAllowedDomains() ([]string, bool) {
+	if len(m.appendallowed_domains) == 0 {
+		return nil, false
+	}
+	return m.appendallowed_domains, true
+}
+
+// ClearAllowedDomains clears the value of the "allowed_domains" field.
+func (m *IdentityProviderMutation) ClearAllowedDomains() {
+	m.allowed_domains = nil
+	m.appendallowed_domains = nil
+	m.clearedFields[identityprovider.FieldAllowedDomains] = struct{}{}
+}
+
+// AllowedDomainsCleared returns if the "allowed_domains" field was cleared in this mutation.
+func (m *IdentityProviderMutation) AllowedDomainsCleared() bool {
+	_, ok := m.clearedFields[identityprovider.FieldAllowedDomains]
+	return ok
+}
+
+// ResetAllowedDomains resets all changes to the "allowed_domains" field.
+func (m *IdentityProviderMutation) ResetAllowedDomains() {
+	m.allowed_domains = nil
+	m.appendallowed_domains = nil
+	delete(m.clearedFields, identityprovider.FieldAllowedDomains)
+}
+
+// SetRedirectByDefault sets the "redirect_by_default" field.
+func (m *IdentityProviderMutation) SetRedirectByDefault(b bool) {
+	m.redirect_by_default = &b
+}
+
+// RedirectByDefault returns the value of the "redirect_by_default" field in the mutation.
+func (m *IdentityProviderMutation) RedirectByDefault() (r bool, exists bool) {
+	v := m.redirect_by_default
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRedirectByDefault returns the old "redirect_by_default" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldRedirectByDefault(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRedirectByDefault is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRedirectByDefault requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRedirectByDefault: %w", err)
+	}
+	return oldValue.RedirectByDefault, nil
+}
+
+// ResetRedirectByDefault resets all changes to the "redirect_by_default" field.
+func (m *IdentityProviderMutation) ResetRedirectByDefault() {
+	m.redirect_by_default = nil
+}
+
 // ClearRealm clears the "realm" edge to the Realm entity.
 func (m *IdentityProviderMutation) ClearRealm() {
 	m.clearedrealm = true
@@ -21993,12 +22275,15 @@ func (m *IdentityProviderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *IdentityProviderMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 27)
 	if m.realm != nil {
 		fields = append(fields, identityprovider.FieldRealmID)
 	}
 	if m.managed_by != nil {
 		fields = append(fields, identityprovider.FieldManagedBy)
+	}
+	if m.alias != nil {
+		fields = append(fields, identityprovider.FieldAlias)
 	}
 	if m.name != nil {
 		fields = append(fields, identityprovider.FieldName)
@@ -22021,8 +22306,8 @@ func (m *IdentityProviderMutation) Fields() []string {
 	if m.client_id != nil {
 		fields = append(fields, identityprovider.FieldClientID)
 	}
-	if m.client_secret_hash != nil {
-		fields = append(fields, identityprovider.FieldClientSecretHash)
+	if m.sealed_client_secret != nil {
+		fields = append(fields, identityprovider.FieldSealedClientSecret)
 	}
 	if m.authorization_endpoint != nil {
 		fields = append(fields, identityprovider.FieldAuthorizationEndpoint)
@@ -22057,6 +22342,21 @@ func (m *IdentityProviderMutation) Fields() []string {
 	if m.default_roles != nil {
 		fields = append(fields, identityprovider.FieldDefaultRoles)
 	}
+	if m.default_groups != nil {
+		fields = append(fields, identityprovider.FieldDefaultGroups)
+	}
+	if m.trust_email != nil {
+		fields = append(fields, identityprovider.FieldTrustEmail)
+	}
+	if m.link_by_email != nil {
+		fields = append(fields, identityprovider.FieldLinkByEmail)
+	}
+	if m.allowed_domains != nil {
+		fields = append(fields, identityprovider.FieldAllowedDomains)
+	}
+	if m.redirect_by_default != nil {
+		fields = append(fields, identityprovider.FieldRedirectByDefault)
+	}
 	return fields
 }
 
@@ -22069,6 +22369,8 @@ func (m *IdentityProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.RealmID()
 	case identityprovider.FieldManagedBy:
 		return m.ManagedBy()
+	case identityprovider.FieldAlias:
+		return m.Alias()
 	case identityprovider.FieldName:
 		return m.Name()
 	case identityprovider.FieldProtocol:
@@ -22083,8 +22385,8 @@ func (m *IdentityProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.IssuerURL()
 	case identityprovider.FieldClientID:
 		return m.ClientID()
-	case identityprovider.FieldClientSecretHash:
-		return m.ClientSecretHash()
+	case identityprovider.FieldSealedClientSecret:
+		return m.SealedClientSecret()
 	case identityprovider.FieldAuthorizationEndpoint:
 		return m.AuthorizationEndpoint()
 	case identityprovider.FieldTokenEndpoint:
@@ -22107,6 +22409,16 @@ func (m *IdentityProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.AutoProvisioning()
 	case identityprovider.FieldDefaultRoles:
 		return m.DefaultRoles()
+	case identityprovider.FieldDefaultGroups:
+		return m.DefaultGroups()
+	case identityprovider.FieldTrustEmail:
+		return m.TrustEmail()
+	case identityprovider.FieldLinkByEmail:
+		return m.LinkByEmail()
+	case identityprovider.FieldAllowedDomains:
+		return m.AllowedDomains()
+	case identityprovider.FieldRedirectByDefault:
+		return m.RedirectByDefault()
 	}
 	return nil, false
 }
@@ -22120,6 +22432,8 @@ func (m *IdentityProviderMutation) OldField(ctx context.Context, name string) (e
 		return m.OldRealmID(ctx)
 	case identityprovider.FieldManagedBy:
 		return m.OldManagedBy(ctx)
+	case identityprovider.FieldAlias:
+		return m.OldAlias(ctx)
 	case identityprovider.FieldName:
 		return m.OldName(ctx)
 	case identityprovider.FieldProtocol:
@@ -22134,8 +22448,8 @@ func (m *IdentityProviderMutation) OldField(ctx context.Context, name string) (e
 		return m.OldIssuerURL(ctx)
 	case identityprovider.FieldClientID:
 		return m.OldClientID(ctx)
-	case identityprovider.FieldClientSecretHash:
-		return m.OldClientSecretHash(ctx)
+	case identityprovider.FieldSealedClientSecret:
+		return m.OldSealedClientSecret(ctx)
 	case identityprovider.FieldAuthorizationEndpoint:
 		return m.OldAuthorizationEndpoint(ctx)
 	case identityprovider.FieldTokenEndpoint:
@@ -22158,6 +22472,16 @@ func (m *IdentityProviderMutation) OldField(ctx context.Context, name string) (e
 		return m.OldAutoProvisioning(ctx)
 	case identityprovider.FieldDefaultRoles:
 		return m.OldDefaultRoles(ctx)
+	case identityprovider.FieldDefaultGroups:
+		return m.OldDefaultGroups(ctx)
+	case identityprovider.FieldTrustEmail:
+		return m.OldTrustEmail(ctx)
+	case identityprovider.FieldLinkByEmail:
+		return m.OldLinkByEmail(ctx)
+	case identityprovider.FieldAllowedDomains:
+		return m.OldAllowedDomains(ctx)
+	case identityprovider.FieldRedirectByDefault:
+		return m.OldRedirectByDefault(ctx)
 	}
 	return nil, fmt.Errorf("unknown IdentityProvider field %s", name)
 }
@@ -22180,6 +22504,13 @@ func (m *IdentityProviderMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetManagedBy(v)
+		return nil
+	case identityprovider.FieldAlias:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAlias(v)
 		return nil
 	case identityprovider.FieldName:
 		v, ok := value.(string)
@@ -22230,12 +22561,12 @@ func (m *IdentityProviderMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetClientID(v)
 		return nil
-	case identityprovider.FieldClientSecretHash:
+	case identityprovider.FieldSealedClientSecret:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetClientSecretHash(v)
+		m.SetSealedClientSecret(v)
 		return nil
 	case identityprovider.FieldAuthorizationEndpoint:
 		v, ok := value.(string)
@@ -22314,6 +22645,41 @@ func (m *IdentityProviderMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetDefaultRoles(v)
 		return nil
+	case identityprovider.FieldDefaultGroups:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefaultGroups(v)
+		return nil
+	case identityprovider.FieldTrustEmail:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTrustEmail(v)
+		return nil
+	case identityprovider.FieldLinkByEmail:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkByEmail(v)
+		return nil
+	case identityprovider.FieldAllowedDomains:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowedDomains(v)
+		return nil
+	case identityprovider.FieldRedirectByDefault:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRedirectByDefault(v)
+		return nil
 	}
 	return fmt.Errorf("unknown IdentityProvider field %s", name)
 }
@@ -22350,8 +22716,8 @@ func (m *IdentityProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(identityprovider.FieldClientID) {
 		fields = append(fields, identityprovider.FieldClientID)
 	}
-	if m.FieldCleared(identityprovider.FieldClientSecretHash) {
-		fields = append(fields, identityprovider.FieldClientSecretHash)
+	if m.FieldCleared(identityprovider.FieldSealedClientSecret) {
+		fields = append(fields, identityprovider.FieldSealedClientSecret)
 	}
 	if m.FieldCleared(identityprovider.FieldAuthorizationEndpoint) {
 		fields = append(fields, identityprovider.FieldAuthorizationEndpoint)
@@ -22383,6 +22749,12 @@ func (m *IdentityProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(identityprovider.FieldDefaultRoles) {
 		fields = append(fields, identityprovider.FieldDefaultRoles)
 	}
+	if m.FieldCleared(identityprovider.FieldDefaultGroups) {
+		fields = append(fields, identityprovider.FieldDefaultGroups)
+	}
+	if m.FieldCleared(identityprovider.FieldAllowedDomains) {
+		fields = append(fields, identityprovider.FieldAllowedDomains)
+	}
 	return fields
 }
 
@@ -22403,8 +22775,8 @@ func (m *IdentityProviderMutation) ClearField(name string) error {
 	case identityprovider.FieldClientID:
 		m.ClearClientID()
 		return nil
-	case identityprovider.FieldClientSecretHash:
-		m.ClearClientSecretHash()
+	case identityprovider.FieldSealedClientSecret:
+		m.ClearSealedClientSecret()
 		return nil
 	case identityprovider.FieldAuthorizationEndpoint:
 		m.ClearAuthorizationEndpoint()
@@ -22436,6 +22808,12 @@ func (m *IdentityProviderMutation) ClearField(name string) error {
 	case identityprovider.FieldDefaultRoles:
 		m.ClearDefaultRoles()
 		return nil
+	case identityprovider.FieldDefaultGroups:
+		m.ClearDefaultGroups()
+		return nil
+	case identityprovider.FieldAllowedDomains:
+		m.ClearAllowedDomains()
+		return nil
 	}
 	return fmt.Errorf("unknown IdentityProvider nullable field %s", name)
 }
@@ -22449,6 +22827,9 @@ func (m *IdentityProviderMutation) ResetField(name string) error {
 		return nil
 	case identityprovider.FieldManagedBy:
 		m.ResetManagedBy()
+		return nil
+	case identityprovider.FieldAlias:
+		m.ResetAlias()
 		return nil
 	case identityprovider.FieldName:
 		m.ResetName()
@@ -22471,8 +22852,8 @@ func (m *IdentityProviderMutation) ResetField(name string) error {
 	case identityprovider.FieldClientID:
 		m.ResetClientID()
 		return nil
-	case identityprovider.FieldClientSecretHash:
-		m.ResetClientSecretHash()
+	case identityprovider.FieldSealedClientSecret:
+		m.ResetSealedClientSecret()
 		return nil
 	case identityprovider.FieldAuthorizationEndpoint:
 		m.ResetAuthorizationEndpoint()
@@ -22506,6 +22887,21 @@ func (m *IdentityProviderMutation) ResetField(name string) error {
 		return nil
 	case identityprovider.FieldDefaultRoles:
 		m.ResetDefaultRoles()
+		return nil
+	case identityprovider.FieldDefaultGroups:
+		m.ResetDefaultGroups()
+		return nil
+	case identityprovider.FieldTrustEmail:
+		m.ResetTrustEmail()
+		return nil
+	case identityprovider.FieldLinkByEmail:
+		m.ResetLinkByEmail()
+		return nil
+	case identityprovider.FieldAllowedDomains:
+		m.ResetAllowedDomains()
+		return nil
+	case identityprovider.FieldRedirectByDefault:
+		m.ResetRedirectByDefault()
 		return nil
 	}
 	return fmt.Errorf("unknown IdentityProvider field %s", name)
@@ -38927,6 +39323,7 @@ type SessionMutation struct {
 	auth_method        *string
 	remember_me        *bool
 	trusted_device     *bool
+	unproven           *bool
 	offline            *bool
 	client_ref_id      *string
 	status             *schema.SessionStatus
@@ -39618,6 +40015,42 @@ func (m *SessionMutation) ResetTrustedDevice() {
 	m.trusted_device = nil
 }
 
+// SetUnproven sets the "unproven" field.
+func (m *SessionMutation) SetUnproven(b bool) {
+	m.unproven = &b
+}
+
+// Unproven returns the value of the "unproven" field in the mutation.
+func (m *SessionMutation) Unproven() (r bool, exists bool) {
+	v := m.unproven
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnproven returns the old "unproven" field's value of the Session entity.
+// If the Session object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SessionMutation) OldUnproven(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnproven is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnproven requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnproven: %w", err)
+	}
+	return oldValue.Unproven, nil
+}
+
+// ResetUnproven resets all changes to the "unproven" field.
+func (m *SessionMutation) ResetUnproven() {
+	m.unproven = nil
+}
+
 // SetOffline sets the "offline" field.
 func (m *SessionMutation) SetOffline(b bool) {
 	m.offline = &b
@@ -39979,7 +40412,7 @@ func (m *SessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SessionMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.realm != nil {
 		fields = append(fields, session.FieldRealmID)
 	}
@@ -40021,6 +40454,9 @@ func (m *SessionMutation) Fields() []string {
 	}
 	if m.trusted_device != nil {
 		fields = append(fields, session.FieldTrustedDevice)
+	}
+	if m.unproven != nil {
+		fields = append(fields, session.FieldUnproven)
 	}
 	if m.offline != nil {
 		fields = append(fields, session.FieldOffline)
@@ -40073,6 +40509,8 @@ func (m *SessionMutation) Field(name string) (ent.Value, bool) {
 		return m.RememberMe()
 	case session.FieldTrustedDevice:
 		return m.TrustedDevice()
+	case session.FieldUnproven:
+		return m.Unproven()
 	case session.FieldOffline:
 		return m.Offline()
 	case session.FieldClientRefID:
@@ -40120,6 +40558,8 @@ func (m *SessionMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldRememberMe(ctx)
 	case session.FieldTrustedDevice:
 		return m.OldTrustedDevice(ctx)
+	case session.FieldUnproven:
+		return m.OldUnproven(ctx)
 	case session.FieldOffline:
 		return m.OldOffline(ctx)
 	case session.FieldClientRefID:
@@ -40236,6 +40676,13 @@ func (m *SessionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTrustedDevice(v)
+		return nil
+	case session.FieldUnproven:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnproven(v)
 		return nil
 	case session.FieldOffline:
 		v, ok := value.(bool)
@@ -40407,6 +40854,9 @@ func (m *SessionMutation) ResetField(name string) error {
 		return nil
 	case session.FieldTrustedDevice:
 		m.ResetTrustedDevice()
+		return nil
+	case session.FieldUnproven:
+		m.ResetUnproven()
 		return nil
 	case session.FieldOffline:
 		m.ResetOffline()

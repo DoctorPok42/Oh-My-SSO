@@ -175,6 +175,18 @@ const (
 	// e-mail of the outbox again.
 	NotificationRequeued = "notification.requeued"
 
+	// External identity providers.
+	IdentityProviderCreated = "identity_provider.created"
+	IdentityProviderUpdated = "identity_provider.updated"
+	IdentityProviderDeleted = "identity_provider.deleted"
+	// FederationLinked: a user's first sign-in at a provider was linked to
+	// their existing account (same verified address).
+	FederationLinked = "federation.linked"
+	// FederationUnlinked: an administrator removed the link of a user.
+	FederationUnlinked = "federation.unlinked"
+	// UserProvisioned: a first sign-in at a provider created the account (JIT).
+	UserProvisioned = "user.provisioned"
+
 	// Webhooks of the audit log.
 	WebhookCreated       = "webhook.created"
 	WebhookUpdated       = "webhook.updated"
@@ -311,6 +323,12 @@ var Catalog = []ActionInfo{
 	{NotificationSent, "E-mails", "E-mail sent"},
 	{NotificationRequeued, "E-mails", "E-mail sent again"},
 
+	{IdentityProviderCreated, "Identity providers", "Identity provider created"},
+	{IdentityProviderUpdated, "Identity providers", "Identity provider updated"},
+	{IdentityProviderDeleted, "Identity providers", "Identity provider deleted"},
+	{FederationLinked, "Identity providers", "Account linked to an identity provider"},
+	{FederationUnlinked, "Identity providers", "Account unlinked from an identity provider"},
+	{UserProvisioned, "Identity providers", "Account created at first sign-in"},
 	{WebhookCreated, "Webhooks", "Webhook created"},
 	{WebhookUpdated, "Webhooks", "Webhook updated"},
 	{WebhookDeleted, "Webhooks", "Webhook deleted"},

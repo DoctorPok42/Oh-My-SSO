@@ -33,10 +33,11 @@ const (
 	Device      = "sso_device"       // the browser, for a year (httpserver)
 	OIDCBrowser = "sso_oidc_browser" // binds an OIDC sign-in to its browser (adapters/oidc)
 	SAMLBrowser = "sso_saml_browser" // binds a SAML sign-in to its browser (adapters/saml)
+	Federation  = "sso_federation"   // binds a sign-in at an external identity provider to its browser (httpserver)
 )
 
 // bases: the cookies Normalize reads under their base name.
-var bases = []string{Session, MFA, Passkey, Device, OIDCBrowser, SAMLBrowser}
+var bases = []string{Session, MFA, Passkey, Device, OIDCBrowser, SAMLBrowser, Federation}
 
 const hostPrefix = "__Host-"
 

@@ -19,6 +19,7 @@ import (
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
 	"sso.internal/sso/internal/core/service"
+	"sso.internal/sso/internal/federation"
 	"sso.internal/sso/internal/keymanager"
 	"sso.internal/sso/internal/logging"
 	"sso.internal/sso/internal/notify"
@@ -105,6 +106,8 @@ type Core struct {
 	// Webhooks posts the audit entries to the realms' webhooks;
 	// StartWebhooks runs it.
 	Webhooks *service.WebhookService
+	// Federation: sign-in at external identity providers.
+	Federation *service.FederationService
 
 	stopEnforcer   func() // StartTimeoutEnforcer
 	stopBackLogout func() // StartBackChannelLogout
@@ -289,6 +292,15 @@ func BuildCore() *Core {
 		Audit:    c.Audit,
 	})
 
+	// Sign-in at external identity providers; their flows live in Valkey
+	// like the OIDC ones.
+	c.Federation = service.NewFederationService(service.FederationDeps{
+		Providers: entstore.NewIdentityProviderRepository(client), Users: c.Users, Admin: c.Admin, Tx: c.Tx,
+		Roles: c.Roles, Groups: c.Groups, Timeouts: c.Timeouts, LoginAttempts: entstore.NewLoginAttemptRepository(client),
+		Envelope: envelope, Client: federation.New(FederationPrivateNetworks()), Store: claims, Audit: c.Audit,
+		AllowHTTP: FederationPrivateNetworks(),
+	})
+
 	// Failed sign-ins go to the audit log too (auth.login_failed, auth.mfa_failed).
 	loginAttempts := service.AuditedLoginAttempts(entstore.NewLoginAttemptRepository(client), c.Audit, nil)
 
@@ -372,6 +384,7 @@ func BuildCore() *Core {
 	})
 
 	c.Account = service.NewAccountService(service.AccountDeps{
+		Providers:      entstore.NewIdentityProviderRepository(client),
 		Users:          c.Users,
 		Admin:          c.Admin,
 		Settings:       c.Settings,
@@ -626,6 +639,7 @@ func (c *Core) AdminService(rights service.RightsRecorder) *service.AdminService
 		BulkJobs:          entstore.NewBulkJobRepository(c.Ent),
 		Outbox:            entstore.NewEmailOutboxRepository(c.Ent),
 		Webhooks:          c.Webhooks,
+		Federation:        c.Federation,
 		EmailVerification: c.EmailVerification,
 		ConsoleURL:        os.Getenv("ADMIN_PANEL_URL"),
 		Rights:            rights,

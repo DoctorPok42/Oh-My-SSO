@@ -28,9 +28,11 @@ terms of service (lot 27).
 
 ### Lot 16 — External identity providers
 The most requested integration: sign in with the company account.
-- [ ] Microsoft Entra ID, Google, GitHub and generic OIDC or SAML providers: sign-in through them, linking to an
-  existing account and automatic creation on first sign-in (JIT provisioning), to fill a realm without a CSV import.
-  (L)
+- [x] Generic OIDC providers, with Microsoft Entra ID (one tenant) and Google: sign-in through them, linking to an
+  existing account by verified e-mail address, automatic creation on first sign-in (JIT), a default provider that
+  skips the password form. (L)
+- [ ] GitHub (OAuth 2, no ID token) and Entra ID multi-tenant (`common`, issuer per tenant). (M)
+- [ ] SAML identity providers. (L)
 
 ### Lot 17 — Captcha and self-registration
 The captcha comes first: it already protects sign-in and password reset, and registration does not open without it.

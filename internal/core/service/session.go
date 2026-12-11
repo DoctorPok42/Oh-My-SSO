@@ -171,6 +171,8 @@ type CreateSessionInput struct {
 	RememberMe bool
 	// TrustedDevice: the second factor was skipped on a trusted device.
 	TrustedDevice bool
+	// Unproven: see domain.Session.
+	Unproven bool
 }
 
 // DeviceFingerprint turns the random id of the sso_device cookie into what
@@ -218,6 +220,7 @@ func (s *SessionService) Create(ctx context.Context, in CreateSessionInput) (raw
 		AuthMethod:        authMethod,
 		DeviceFingerprint: in.DeviceFingerprint,
 		TrustedDevice:     in.TrustedDevice && !in.MFAVerified,
+		Unproven:          in.Unproven,
 	})
 	if err != nil {
 		return "", nil, fmt.Errorf("create session: %w", err)
@@ -253,6 +256,7 @@ func (s *SessionService) CreateOffline(ctx context.Context, parent *domain.Sessi
 		MFAMethodType: parent.MFAMethodType,
 		MFAVerifiedAt: parent.MFAVerifiedAt,
 		AuthMethod:    parent.AuthMethod,
+		Unproven:      parent.Unproven,
 		// No device fingerprint: ending a browser (or this session) must not
 		// end the other one through "same device".
 		Offline:     true,

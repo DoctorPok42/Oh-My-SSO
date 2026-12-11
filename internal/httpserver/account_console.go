@@ -218,6 +218,17 @@ func (s *Server) accountSession(next http.Handler) http.Handler {
 				s.accountAction(w, r, realm, action)
 				return
 			}
+			// Signed in through an identity provider: the second factor of
+			// the account comes now.
+			skipped, err := s.mfa.SecondFactorSkipped(ctx, sess)
+			if err != nil {
+				s.accountFailure(w, r, err)
+				return
+			}
+			if skipped {
+				s.accountSecondFactor(w, r, realm)
+				return
+			}
 		}
 
 		a := &acct{realm: realm, sess: sess, user: user, csrf: accountCSRF(raw)}
@@ -252,6 +263,19 @@ func (s *Server) accountSignIn(w http.ResponseWriter, r *http.Request, realm *do
 	page := s.loginPage(realm, "login")
 	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
 	page.RememberMe, page.RememberMeDays = s.rememberMeOffer(r.Context(), realm.ID)
+	page.SetProviders(r.Context(), FederationProviders(s.federation), realm.ID)
+	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
+}
+
+// accountSecondFactor asks for the second factor in place of the console;
+// once given, the page reloads. Anything but a GET goes back to the console.
+func (s *Server) accountSecondFactor(w http.ResponseWriter, r *http.Request, realm *domain.Realm) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		s.accountRedirect(w, r, accountBase(realm.Name))
+		return
+	}
+	page := s.loginPage(realm, "stepup")
+	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
 	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
 }
 
@@ -330,6 +354,11 @@ func (s *Server) accountStepUpFor(w http.ResponseWriter, r *http.Request, a *acc
 			page = s.loginPage(a.realm, "login")
 			page.LoginHint = a.user.Username
 			page.Notice = loc.T("account.stepup.notice_password", "For your security, enter your password again to continue.")
+			if a.sess.AuthMethod == domain.AuthMethodFederated { // they may have no password
+				page.Notice = loc.T("account.stepup.notice_signin", "For your security, sign in again to continue.")
+				page.SetProviders(r.Context(), FederationProviders(s.federation), a.realm.ID)
+				page.Reauth = true
+			}
 		}
 		page.Subtitle = loc.Text(subtitle)
 		page.CancelURL, page.CancelText = back, loc.T("account.stepup.back", "Back to your account")

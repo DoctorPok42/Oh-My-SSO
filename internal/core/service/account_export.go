@@ -181,6 +181,7 @@ type dataExportDoc struct {
 	Groups         []string         `json:"groups"`
 	Roles          []string         `json:"roles"`
 	SecondFactors  []exportFactor   `json:"second_factors"`
+	LinkedAccounts []exportLink     `json:"linked_accounts"`
 	Sessions       []AccountSession `json:"sessions"`
 	Applications   []AccountApp     `json:"applications"`
 	TrustedDevices []exportDevice   `json:"trusted_devices"`
@@ -208,6 +209,14 @@ type exportAccount struct {
 	PasswordChangedAt  time.Time               `json:"password_changed_at,omitzero"`
 	MustChangePassword bool                    `json:"must_change_password"`
 	RequiredActions    []domain.RequiredAction `json:"required_actions,omitempty"`
+}
+
+// exportLink: an account at an external identity provider.
+type exportLink struct {
+	Provider    string     `json:"provider"`
+	Subject     string     `json:"subject"` // the user's id there
+	LinkedAt    time.Time  `json:"linked_at"`
+	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
 }
 
 type exportFactor struct {
@@ -265,6 +274,10 @@ func (s *AccountService) buildDataExport(ctx context.Context, realm *domain.Real
 		}
 	}
 
+	if doc.LinkedAccounts, err = s.linkedAccounts(ctx, user.ID); err != nil {
+		return nil, err
+	}
+
 	if doc.Sessions, err = s.Sessions(ctx, user, ""); err != nil {
 		return nil, fmt.Errorf("sessions: %w", err)
 	}
@@ -298,6 +311,39 @@ func (s *AccountService) buildDataExport(ctx context.Context, realm *domain.Real
 		doc.Truncated = append(doc.Truncated, "activity")
 	}
 	return doc, nil
+}
+
+// linkedAccounts: the user's accounts at the identity providers. Never nil.
+func (s *AccountService) linkedAccounts(ctx context.Context, userID string) ([]exportLink, error) {
+	out := []exportLink{}
+	if s.d.Providers == nil {
+		return out, nil
+	}
+	links, err := s.d.Providers.ListLinksByUser(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("linked accounts: %w", err)
+	}
+	for _, l := range links {
+		p, err := s.d.Providers.Get(ctx, l.IdentityProviderID)
+		if err != nil {
+			return nil, fmt.Errorf("linked accounts: provider: %w", err)
+		}
+		out = append(out, exportLink{Provider: p.Name, Subject: l.ExternalSubject, LinkedAt: l.LinkedAt, LastLoginAt: l.LastLoginAt})
+	}
+	return out, nil
+}
+
+// LinkedProviders names the identity providers the user signs in with.
+func (s *AccountService) LinkedProviders(ctx context.Context, userID string) ([]string, error) {
+	links, err := s.linkedAccounts(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(links))
+	for _, l := range links {
+		names = append(names, l.Provider)
+	}
+	return names, nil
 }
 
 // allPages reads pages of dataExportPage rows until the last one, or

@@ -10,7 +10,7 @@
   <div class="card-header">
     <div>
       <h2 class="card-title" id="pw-title">{{t "account.security.password.title" "Password"}}</h2>
-      <p class="card-description">{{if .HasPassword}}{{t "account.security.password.has" "Changing it signs you out everywhere else."}}{{else}}{{t "account.security.password.none" "Your account has no password yet: use the link of your invitation e-mail, or \"Forgot password\" on the sign-in page."}}{{end}}</p>
+      <p class="card-description">{{if .HasPassword}}{{t "account.security.password.has" "Changing it signs you out everywhere else."}}{{else if .Providers}}{{t "account.security.password.provider" "Your account has no password: you sign in with {provider}." "provider" .Providers}}{{else}}{{t "account.security.password.none" "Your account has no password yet: use the link of your invitation e-mail, or \"Forgot password\" on the sign-in page."}}{{end}}</p>
     </div>
     {{- if .HasPassword}}<a class="btn btn-secondary" href="{{.Base}}/security/password">{{t "account.security.password.change" "Change password"}}</a>{{end}}
   </div>

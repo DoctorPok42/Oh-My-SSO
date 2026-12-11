@@ -42,6 +42,9 @@ const (
 	AuthMethodHardwareKey = "hwk" // proof of possession of a hardware-protected key
 	AuthMethodSoftwareKey = "swk" // proof of possession of a software-protected key
 	AuthMethodMFA         = "mfa" // more than one factor was used
+	// AuthMethodFederated is ours, not RFC 8176's: the user signed in at an
+	// external identity provider, which says nothing of how it checked them.
+	AuthMethodFederated = "fed"
 )
 
 type Session struct {
@@ -67,9 +70,20 @@ type Session struct {
 	// TrustedDevice: the second factor was skipped because the device is
 	// trusted ("Don't ask again on this device"). Never MFA-verified.
 	TrustedDevice bool
+	// Unproven: signed in through an identity provider that did not prove the
+	// user had just signed in there: it may have answered from its own session.
+	// See ProvedSince.
+	Unproven bool
 	// Offline: a session of the offline_access scope, not a browser session
 	// (no cookie). It belongs to one client, ClientRefID, and holds its
 	// refresh tokens; it has its own durations (SessionDurations).
 	Offline     bool
 	ClientRefID string
+}
+
+// ProvedSince tells whether the user proved who they are, by signing in, at t
+// or later: what "sign in again" (prompt=login, max_age, ForceAuthn, the
+// step-up of an account without second factor) asks for.
+func (s *Session) ProvedSince(t time.Time) bool {
+	return !s.Unproven && !s.CreatedAt.Before(t)
 }

@@ -76,6 +76,30 @@ export type AuditEntry = {
 /** One action the audit log can hold (GET /realms/{realm}/audit-logs/actions). */
 export type AuditAction = { name: string; category: string; label: string };
 
+/** An external identity provider of a realm (users sign in through it). */
+export type IdentityProvider = {
+  id: string;
+  alias: string;
+  name: string;
+  enabled: boolean;
+  issuer_url: string;
+  client_id: string;
+  has_secret: boolean;
+  /** What to register at the provider. */
+  redirect_uri: string;
+  scopes: string[];
+  /** attribute (username, email, given_name, family_name) -> claim name */
+  claim_mapping: Record<string, string>;
+  auto_provisioning: boolean;
+  default_roles: string[];
+  default_groups: string[];
+  trust_email: boolean;
+  link_by_email: boolean;
+  allowed_domains: string[];
+  redirect_by_default: boolean;
+  created_at: string;
+};
+
 /** A webhook of the audit log. */
 export type Webhook = {
   id: string;
@@ -332,6 +356,8 @@ export type UserSummary = {
   name: string;
   status: UserStatus;
   has_password: boolean;
+  /** Signs in at an identity provider: no password is no pending invitation. */
+  linked: boolean;
   mfa_enrolled: boolean;
   locked: boolean;
   /** A forced password reset is waiting. */
@@ -361,6 +387,16 @@ export type TrustedDevice = {
   created_at: string;
   expires_at: string;
   last_used_at: string | null;
+};
+
+/** The account of a user at an external identity provider. */
+export type LinkedAccount = {
+  id: string;
+  provider_name: string;
+  /** The user's id there. */
+  subject: string;
+  linked_at: string;
+  last_login_at: string | null;
 };
 export type EffectiveGrant = { id: string; name: string; sources: string[] };
 
@@ -394,6 +430,7 @@ export type UserDetail = UserSummary & {
   backup_codes_left: number;
   effective: { permissions: EffectiveGrant[]; client_scopes: EffectiveGrant[] };
   trusted_devices: TrustedDevice[];
+  linked_accounts: LinkedAccount[];
   /** The latest e-mails of the account, newest first. */
   emails: OutboxEmail[];
 };

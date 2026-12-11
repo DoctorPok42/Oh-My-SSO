@@ -70,3 +70,31 @@ func TestSignInNetwork_Login(t *testing.T) {
 	require.Equal(t, "internal_error", msg)
 	require.Equal(t, 3, nets.calls)
 }
+
+// The identity providers are behind the same list; a browser gets a page.
+func TestSignInNetwork_Federation(t *testing.T) {
+	realms := &jwksRealms{byName: map[string]*domain.Realm{
+		"acme": {ID: "realm-acme", Name: "acme", Status: domain.RealmActive},
+	}}
+	nets := &listNetworks{allow: []string{"10.0.0.0/8"}}
+	// No provider repository: reaching a handler would panic (500).
+	srv := httpserver.New(nil, service.NewSessionService(nil, jwksNoSettings{}, nil, nil), nil, realms, nil, nil, httpserver.WithSignInNetworks(nets),
+		httpserver.WithFederation(service.NewFederationService(service.FederationDeps{})))
+	get := func(path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/r/acme/federation/entra/"+path, nil)
+		req.RemoteAddr = "203.0.113.9:4242"
+		rec := httptest.NewRecorder()
+		srv.Router().ServeHTTP(rec, req)
+		return rec
+	}
+	for _, path := range []string{"start?return=/r/acme/account", "callback?code=c&state=s"} {
+		rec := get(path)
+		require.Equal(t, http.StatusForbidden, rec.Code, path)
+		require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
+		require.Contains(t, rec.Body.String(), "Connect from an authorized network")
+	}
+	nets.err = errors.New("database down")
+	rec := get("start")
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+	require.Contains(t, rec.Body.String(), "Sign-in failed", "refused, not let in")
+}

@@ -17,6 +17,25 @@
     ? t(`${key}.one`, one, { count: n }) : t(`${key}.other`, other, { count: n }));
 
   const base = app.dataset.base;
+
+  // "Sign in with ...": the provider sends the browser back to this very
+  // page. One of them can be the default: no form, straight to it, unless
+  // the address says local=1 (the way back to the password if the provider is down).
+  const here = location.pathname + location.search;
+  // local=1 is also where signing out leads: whoever signs in next may be
+  // somebody else, the provider must not take its open session without asking.
+  const local = new URLSearchParams(location.search).get("local") === "1";
+  document.querySelectorAll("a[data-idp]").forEach((a) => {
+    a.href = `${a.getAttribute("href")}${local ? "select=1&" : ""}return=${encodeURIComponent(here)}`;
+  });
+  const idpDefault = document.querySelector("a[data-idp][data-default]");
+  // A signed-in tile (continueUrl) is a choice the application asked for: no redirect.
+  const firstPage = app.dataset.mode === "login" || (app.dataset.mode === "pick" && !app.dataset.continueUrl);
+  if (idpDefault && firstPage && !local) {
+    app.hidden = true;
+    location.replace(idpDefault.href);
+    return;
+  }
   const clientParam = app.dataset.clientParam === "entity_id" ? "entity_id" : "client_id";
   const clientId = app.dataset.clientId;
   const passkeysOn = app.dataset.passkeys === "on";
@@ -65,7 +84,7 @@
     factor_not_accepted: t("login.js.error.factor_not_accepted", "Added to your account, but your device created a kind of key that is not accepted here. Try another device or key."),
     enrollment_expired: t("login.js.error.enrollment_expired", "This setup has expired. Start again."),
     unsupported: t("login.js.error.unsupported", "This browser cannot use passkeys."),
-    recent_login_required: t("login.js.error.recent_login_required", "For your security, enter your password again first."),
+    recent_login_required: t("login.js.error.recent_login_required", "For your security, sign in again first."),
     network_not_allowed: t("login.js.error.network_not_allowed", "Your organization does not allow signing in from this network. Connect from an authorized network (office, VPN), or contact your administrator."),
   };
 
@@ -103,6 +122,13 @@
 
   // The server decides what comes next.
   const done = () => location.reload();
+  // Signed out on purpose: stay here, do not go to the default provider, which
+  // would sign the same user in again.
+  const signedOut = () => {
+    const u = new URL(location.href);
+    u.searchParams.set("local", "1");
+    location.replace(u);
+  };
 
   function busy(form, on) {
     for (const b of form.querySelectorAll("button")) b.disabled = on;
@@ -157,7 +183,7 @@
   // The session is open, and the account console, where one signs out, is not.
   $("switch-account")?.addEventListener("click", async (ev) => {
     ev.currentTarget.disabled = true;
-    try { await post("/auth/logout"); } finally { done(); }
+    try { await post("/auth/logout"); } finally { signedOut(); }
   });
 
 
@@ -217,6 +243,7 @@
     $("code-form").hidden = true;
     $("other-ways").hidden = true;
     if ($("enroll")) $("enroll").hidden = true;
+    if ($("providers")) $("providers").hidden = true;
   }
 
   function updateLinks(choosing) {
@@ -239,6 +266,7 @@
   function show(method, launch) {
     clearError();
     hideAll();
+    if ($("providers")) $("providers").hidden = step !== "first";
     current = method;
     $("title").textContent = step === "first" ? t("login.js.title.sign_in", "Sign in") : t("login.js.title.stepup", "Confirm it's you");
 
@@ -494,6 +522,7 @@
     if (remember) remember.hidden = true;
     tile = null;
     accounts.hidden = false;
+    if ($("providers")) $("providers").hidden = false;
     $("title").textContent = t("login.js.title.pick", "Pick an account");
     $("step-links").hidden = true;
   }
@@ -525,7 +554,7 @@
         btn.disabled = false;
         return showError(data.error);
       }
-      if (btn.dataset.signedIn === "on") return done(); // signed out too
+      if (btn.dataset.signedIn === "on") return signedOut();
       btn.closest("li").remove();
       if (!document.querySelector(".account")) startFirstStep(null, "", false);
     });

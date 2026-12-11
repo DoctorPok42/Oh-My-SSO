@@ -22,6 +22,7 @@ import (
 const (
 	routeOIDCClient = "oidc.client"
 	routeSAML       = "saml"
+	routeFederation = "federation"
 
 	// maxOIDCClientBody: a token, introspection or revocation request is a
 	// form of a few kilobytes (a code and its verifier, a token).
@@ -58,6 +59,9 @@ type ProtocolLimits struct {
 	// one address: each one parses XML, most check a signature. A sign-in
 	// takes three of them.
 	SAMLPerIP RateRule
+	// FederationPerIP: sign-ins started at an external identity provider from
+	// one address.
+	FederationPerIP RateRule
 	// LoginFailuresPerIP: failed sign-ins (password or passkey) from one
 	// address. A sign-in that succeeds gives its hit back, so the users behind
 	// one address (an office, a VPN) do not use up each other's budget.
@@ -76,6 +80,7 @@ var DefaultProtocolLimits = ProtocolLimits{
 	OIDCPerIP:           RateRule{Max: 600, Window: time.Minute},
 	ClientFailuresPerIP: RateRule{Max: 10, Window: 15 * time.Minute},
 	SAMLPerIP:           RateRule{Max: 300, Window: time.Minute},
+	FederationPerIP:     RateRule{Max: 300, Window: time.Minute},
 	LoginFailuresPerIP:  RateRule{Max: 20, Window: 15 * time.Minute},
 	// A service keeps its token until it expires (5 minutes by default).
 	ClientCredentialsPerClient: RateRule{Max: 60, Window: time.Minute},
