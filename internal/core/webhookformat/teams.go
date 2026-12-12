@@ -59,7 +59,7 @@ func teams(m Message) any {
 	}
 	body = append(body, map[string]any{"type": "TextBlock", "text": footer, "isSubtle": true, "size": "Small", "wrap": true})
 	card := map[string]any{
-		"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4",
+		"$schema": "https://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4",
 		"msteams": map[string]any{"width": "Full"}, "body": body,
 	}
 	return map[string]any{"type": "message", "attachments": []map[string]any{{

@@ -240,36 +240,47 @@ func detailText(loc *i18n.Localizer, k string, v any) (text string, empty bool) 
 		if v == "" {
 			return none, true
 		}
-		if at, err := time.Parse(time.RFC3339, v); err == nil {
-			return loc.DateTime(at), false
-		}
-		if k == "reason" && !slices.Contains(reasonCodes, strings.ReplaceAll(v, " ", "_")) {
-			return v, false
-		}
-		if slices.Contains(codedDetails, k) {
-			return codeText(loc, v), false
-		}
-		return v, false
+		return stringText(loc, k, v), false
 	case []any:
 		if len(v) == 0 {
 			return none, true
 		}
-		if strings.HasSuffix(k, "_ids") { // their names are not in the entry
-			return strconv.Itoa(len(v)), false
-		}
-		var parts []string
-		for _, item := range v[:min(len(v), maxListed)] {
-			t, _ := detailText(loc, k, item)
-			parts = append(parts, t)
-		}
-		if n := len(v) - maxListed; n > 0 {
-			parts = append(parts, "+"+strconv.Itoa(n))
-		}
-		return strings.Join(parts, ", "), false
+		return listText(loc, k, v), false
 	case map[string]any:
 		return itemText(loc, v), len(v) == 0
 	}
 	return fmt.Sprint(v), false
+}
+
+// stringText: a date in the reader's format, a known code in their language,
+// any other text as it is.
+func stringText(loc *i18n.Localizer, k, v string) string {
+	if at, err := time.Parse(time.RFC3339, v); err == nil {
+		return loc.DateTime(at)
+	}
+	if k == "reason" && !slices.Contains(reasonCodes, strings.ReplaceAll(v, " ", "_")) {
+		return v
+	}
+	if slices.Contains(codedDetails, k) {
+		return codeText(loc, v)
+	}
+	return v
+}
+
+// listText: the first maxListed items, then "+n"; ids by their count only.
+func listText(loc *i18n.Localizer, k string, v []any) string {
+	if strings.HasSuffix(k, "_ids") { // their names are not in the entry
+		return strconv.Itoa(len(v))
+	}
+	var parts []string
+	for _, item := range v[:min(len(v), maxListed)] {
+		t, _ := detailText(loc, k, item)
+		parts = append(parts, t)
+	}
+	if n := len(v) - maxListed; n > 0 {
+		parts = append(parts, "+"+strconv.Itoa(n))
+	}
+	return strings.Join(parts, ", ")
 }
 
 // itemText: an item of a bulk action or of an import by its name, with what

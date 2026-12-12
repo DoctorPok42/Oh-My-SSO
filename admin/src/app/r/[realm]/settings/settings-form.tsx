@@ -80,7 +80,7 @@ export function SettingsForm({
     format: settings.alert_webhook_format,
     secret: null,
   });
-  const [webhookImage, setWebhookImage] = useState(settings.webhook_image_url ?? "");
+  const [webhookImage, setWebhookImage] = useState(settings.webhook_image_url);
   const [error, setError] = useState<FormError>(null);
   const [to, setTo] = useState("");
   const { locked, banner } = useEditLock({ canWrite: writable, managedByConfig: settings.managed_by === "config" });
@@ -91,10 +91,7 @@ export function SettingsForm({
     form,
     allowlist,
     { notif, suspicious, remember, breach, deletion, emailChange, par, verifiedEmail, profileFields },
-    locale,
-    mail,
-    alerts, // unchanged outside master: nothing sent
-    webhookImage,
+    { locale, mail, alerts /* unchanged outside master: nothing sent */, webhookImage },
   );
   const dirty = Object.keys(patch).length > 0;
   // The save bar slides up when there is something to save and slides back down

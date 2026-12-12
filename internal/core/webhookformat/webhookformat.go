@@ -90,14 +90,14 @@ func Body(f domain.WebhookFormat, payload any, m Message) ([]byte, error) {
 	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
 }
 
-// lines writes each detail on its line, as many as fit in max (UTF-16
+// lines writes each detail on its line, as many as fit in limit (UTF-16
 // units), then "…".
-func lines(details []Field, max int, line func(Field) string) string {
+func lines(details []Field, limit int, line func(Field) string) string {
 	var out []string
 	size := 0
 	for _, d := range details {
 		l := line(d)
-		if size += len(utf16.Encode([]rune(l))) + 1; size > max {
+		if size += len(utf16.Encode([]rune(l))) + 1; size > limit {
 			out = append(out, "…")
 			break
 		}

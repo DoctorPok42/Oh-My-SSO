@@ -202,11 +202,18 @@ export function settingsDiff(
   form: Record<NumberKey, string>,
   allowlist: string,
   toggles: SettingsToggles,
-  locale?: string,
-  mail?: MailForm,
-  alerts?: AlertsForm,
-  /** The image of the chat messages of the webhooks ("": none). */
-  webhookImage?: string,
+  {
+    locale,
+    mail,
+    alerts,
+    webhookImage,
+  }: {
+    locale?: string;
+    mail?: MailForm;
+    alerts?: AlertsForm;
+    /** The image of the chat messages of the webhooks ("": none). */
+    webhookImage?: string;
+  } = {},
 ): SettingsPatch {
   const patch: SettingsPatch = {};
   for (const k of NUMBERS) {
@@ -238,7 +245,7 @@ export function settingsDiff(
       if (v !== (before[k] ?? "")) patch[k] = v;
     }
   }
-  if (webhookImage !== undefined && webhookImage.trim() !== (before.webhook_image_url ?? ""))
+  if (webhookImage !== undefined && webhookImage.trim() !== before.webhook_image_url)
     patch.webhook_image_url = webhookImage.trim();
   if (alerts) {
     const emails = lines(alerts.emails);
