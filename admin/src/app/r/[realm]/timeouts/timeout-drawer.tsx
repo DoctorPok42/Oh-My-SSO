@@ -178,7 +178,11 @@ export function TimeoutDrawer({
   const set = <K extends keyof TimeoutDraft>(k: K, v: TimeoutDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const dirty =
     mode === "create"
-      ? !sameContent(draft, emptyTimeoutDraft(prefill))
+      ? // A date typed then hidden again ("Now", a length) stays in the draft but is not sent.
+        !sameContent(
+          { ...draft, startAt: draft.startLater ? draft.startAt : "", endAt: draft.end === "date" ? draft.endAt : "" },
+          emptyTimeoutDraft(prefill),
+        )
       : !!timeout && timeoutPatch(timeout, reason, end, endAt) !== null;
 
   async function create() {
