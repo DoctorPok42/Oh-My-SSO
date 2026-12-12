@@ -41,6 +41,18 @@ import { sendTestEmail, updateSettings } from "./actions";
 /** Duration of the save bar's enter and exit animations (the class names below say duration-200). */
 const BAR_MS = 200;
 
+/** True while the save bar is shown, and for BAR_MS after, so its exit animation plays. */
+function useBarMounted(show: boolean) {
+  const [mounted, setMounted] = useState(show);
+  if (show && !mounted) setMounted(true);
+  useEffect(() => {
+    if (show || !mounted) return;
+    const timer = setTimeout(() => setMounted(false), BAR_MS);
+    return () => clearTimeout(timer);
+  }, [show, mounted]);
+  return mounted;
+}
+
 export function SettingsForm({
   realm,
   settings,
@@ -97,13 +109,7 @@ export function SettingsForm({
   // The save bar slides up when there is something to save and slides back down
   // when there is not: it stays mounted while its exit animation plays.
   const showBar = dirty || pending;
-  const [barMounted, setBarMounted] = useState(showBar);
-  if (showBar && !barMounted) setBarMounted(true);
-  useEffect(() => {
-    if (showBar || !barMounted) return;
-    const timer = setTimeout(() => setBarMounted(false), BAR_MS);
-    return () => clearTimeout(timer);
-  }, [showBar, barMounted]);
+  const barMounted = useBarMounted(showBar);
   const languages = settings.languages?.length ? settings.languages : [{ tag: "en", name: "English" }];
   // Next to its field when it shows here, otherwise at the top of the page.
   const errorOnField = !!error?.field && fieldSection(error.field) === section;
