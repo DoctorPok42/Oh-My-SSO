@@ -50,13 +50,15 @@ type InstanceSettings struct {
 	MailFromAddress             string
 	MailReplyTo                 string
 	MailLogoURL                 string
+	WebhookImageURL             string // an image for the chat messages of the realm's webhooks; "": none
 	BulkLimit                   int
 	ExpiredDataRetentionDays    int
 	AuditLogRetentionDays       int // 0: the audit log is kept forever
 	// Administrator alerts, master realm only (see AdminAlert).
 	AlertEmails              []string
 	AlertWebhookURL          string
-	AlertWebhookSecretSealed string // sealed by EnvelopeService; "": unsigned
+	AlertWebhookFormat       WebhookFormat
+	AlertWebhookSecretSealed string // sealed by EnvelopeService; "": unsigned. JSON only
 	UpdatedAt                time.Time
 	UpdatedBy                string
 }

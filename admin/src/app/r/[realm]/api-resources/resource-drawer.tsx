@@ -136,7 +136,7 @@ export function ApiResourceDrawer({
       title={mode === "create" ? t("api_resources.new", "New API resource") : (resource?.name ?? "")}
       description={t(
         "api_resources.description",
-        'A client names this API in the "resource" parameter (RFC 8707): its access token then carries the identifier in "aud" and only the API\'s scopes.',
+        'Named by a client in the "resource" parameter (RFC 8707): its token then has this identifier in "aud" and only the API\'s scopes.',
       )}
       footer={
         <>
@@ -182,11 +182,17 @@ export function ApiResourceDrawer({
           hint={mode === "create" ? t("api_resources.field.name_hint", "Empty: the identifier.") : undefined}
           error={err("name")}
         >
-          <Input id="r-name" value={draft.name} onChange={(e) => set("name", e.target.value)} />
+          <Input
+            id="r-name"
+            placeholder={t("common.example", "e.g. {value}", { value: "Orders API" })}
+            value={draft.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </Field>
         <Field label={t("scopes.field.description", "Description")} htmlFor="r-desc" optional>
           <Textarea
             id="r-desc"
+            placeholder={t("common.example", "e.g. {value}", { value: "Create and read the shop's orders" })}
             rows={2}
             value={draft.description}
             onChange={(e) => set("description", e.target.value)}
@@ -196,7 +202,7 @@ export function ApiResourceDrawer({
           label={t("api_resources.field.scopes", "Scopes of this API")}
           hint={t(
             "api_resources.field.scopes_hint",
-            "A client may ask for this API only if it may have one of these scopes; its tokens for the API keep only them (and openid, profile, email).",
+            "A client needs one of these scopes to ask for this API; its tokens keep only them.",
           )}
           error={err("scope_ids")}
         >

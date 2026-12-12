@@ -314,6 +314,7 @@ export function UserDrawer({
           <Field label={t("columns.email", "Email")} htmlFor="u-email" error={err("email")}>
             <Input
               id="u-email"
+              placeholder={t("common.example", "e.g. {value}", { value: "alice@example.com" })}
               autoFocus={mode === "create"}
               type="email"
               autoComplete="off"
@@ -368,6 +369,7 @@ export function UserDrawer({
             >
               <Input
                 id="u-username"
+                placeholder={t("common.example", "e.g. {value}", { value: "alice" })}
                 className="font-mono"
                 value={draft.username}
                 onChange={(e) => set("username", e.target.value)}
@@ -416,6 +418,7 @@ export function UserDrawer({
                   />
                   <Input
                     aria-label={t("users.field.value", "Value")}
+                    placeholder={t("common.example", "e.g. {value}", { value: "Finance" })}
                     className="h-9"
                     value={row.value}
                     onChange={(e) =>
@@ -496,7 +499,7 @@ export function UserDrawer({
               label={t("users.field.required_actions", "Required at sign-in")}
               hint={t(
                 "users.field.required_actions_hint",
-                "No application accepts this user until each one is done. New password: asked once, the user is signed out everywhere and gets a link by e-mail. The others stay required.",
+                "No application accepts this user until each is done. New password: signs the user out everywhere and sends a link by e-mail.",
               )}
               error={err("actions")}
             >

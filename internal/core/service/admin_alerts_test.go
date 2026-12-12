@@ -47,6 +47,8 @@ func TestNormalizeAlerts(t *testing.T) {
 		"too many addresses":     {master, SettingsPatch{AlertEmails: &many}, true},
 		"e-mail not configured":  {master, SettingsPatch{AlertEmails: &emails}, false},
 		"URL not http":           {master, SettingsPatch{AlertWebhookURL: strp("ftp://hooks.example.test")}, true},
+		"unknown format":         {master, SettingsPatch{AlertWebhookFormat: strp("fax")}, true},
+		"format outside master":  {acme, SettingsPatch{AlertWebhookFormat: strp("discord")}, true},
 		"URL with a password":    {master, SettingsPatch{AlertWebhookURL: strp("https://u:p@hooks.example.test")}, true},
 		"secret too short":       {master, SettingsPatch{AlertWebhookSecret: strp("short")}, true},
 		"secret with line break": {master, SettingsPatch{AlertWebhookSecret: strp(strings.Repeat("k", 20) + "\n")}, true},

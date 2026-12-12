@@ -12,12 +12,13 @@ import (
 // every action.
 type webhookJSON struct {
 	URL     *string   `json:"url"`
+	Format  *string   `json:"format"`
 	Events  *[]string `json:"events"`
 	Enabled *bool     `json:"enabled"`
 }
 
 func (j webhookJSON) input() service.WebhookInput {
-	return service.WebhookInput{URL: j.URL, Events: j.Events, Enabled: j.Enabled}
+	return service.WebhookInput{URL: j.URL, Format: j.Format, Events: j.Events, Enabled: j.Enabled}
 }
 
 func (s *Server) handleListWebhooks(w http.ResponseWriter, r *http.Request) {

@@ -89,7 +89,12 @@ export function NewPermissionButton({ realm }: { realm: string }) {
               </Field>
             </div>
             <Field label={t("scopes.field.description", "Description")} htmlFor="p-desc" optional>
-              <Input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} />
+              <Input
+                id="p-desc"
+                placeholder={t("common.example", "e.g. {value}", { value: "Approve an invoice" })}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
             </Field>
             {error && !error.field && <p className="text-[12px] text-danger">{error.message}</p>}
             <div className="flex justify-end gap-2 pt-2">

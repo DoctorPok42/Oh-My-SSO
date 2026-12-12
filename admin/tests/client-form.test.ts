@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acsRow, clientBody, draftFromClient, emptyDraft, followMetadata } from "@/lib/client-form";
+import { acsRow, clientBody, draftFromClient, emptyDraft, followMetadata, hasAdvancedOidc } from "@/lib/client-form";
 import type { Client } from "@/lib/types";
 
 describe("client form <-> Admin API body", () => {
@@ -225,5 +225,39 @@ describe("metadata refreshed while the drawer is open", () => {
   it("keeps what the admin typed when the metadata changed nothing", () => {
     const typed = { ...draftFromClient(sp("https://sp/old")), acsUrl: "https://sp/typed" };
     expect(followMetadata(typed, sp("https://sp/old"), sp("https://sp/old"))).toBe(typed);
+  });
+});
+
+describe("hasAdvancedOidc", () => {
+  it("is false for a new client and for the defaults", () => {
+    expect(hasAdvancedOidc(emptyDraft())).toBe(false);
+    expect(hasAdvancedOidc({ ...emptyDraft(), redirectUris: "https://a.example/cb", clientId: "x" })).toBe(false);
+  });
+
+  it("is true as soon as a rarely used setting is set", () => {
+    const d = emptyDraft();
+    for (const change of [
+      { webOrigins: "https://a.example" },
+      { backchannelUri: "https://a.example/bc" },
+      { authMethod: "private_key_jwt" },
+      { requirePkce: false },
+      { requirePar: true },
+      { requireDpop: true },
+      { accessTtlMinutes: "10" },
+      { reuseIntervalSeconds: "5" },
+    ]) {
+      expect(hasAdvancedOidc({ ...d, ...change })).toBe(true);
+    }
+  });
+
+  it("does not apply to SAML", () => {
+    expect(hasAdvancedOidc({ ...emptyDraft("saml2"), webOrigins: "https://a.example" })).toBe(false);
+  });
+});
+
+describe("consent screen", () => {
+  it("is shown by default for a new client", () => {
+    expect(emptyDraft().requireConsent).toBe(true);
+    expect(clientBody(emptyDraft(), "create").require_consent).toBe(true);
   });
 });

@@ -95,6 +95,45 @@ test("the settings show the infrastructure's status", async ({ page }) => {
   await expect(main.getByText("PostgreSQL")).toBeVisible();
 });
 
+test("the image of the webhook messages is set per realm", async ({ page, baseURL }) => {
+  await page.goto("/r/master/settings?tab=audit");
+  const image = page.getByLabel(/^Image/);
+  await expect(image).toHaveValue("");
+  await image.fill("http://acme.example/logo.png");
+  await clickThenStepUp(page, baseURL!, "Save changes");
+  await expect(page.getByRole("alert").filter({ hasText: "https://" }).first()).toBeVisible(); // the server refuses an http address
+  await image.fill("https://acme.example/logo.png");
+  await clickThenStepUp(page, baseURL!, "Save changes");
+  await expect(page.getByText("Settings saved")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel(/^Image/)).toHaveValue("https://acme.example/logo.png");
+});
+
+test("a webhook can be a Discord message, and its token is not shown back", async ({ page, baseURL }) => {
+  await page.goto("/r/master/webhooks");
+  await clickThenStepUp(page, baseURL!, "New webhook");
+  const drawer = page.getByRole("dialog");
+  await drawer.getByLabel("Format").selectOption("discord");
+  await drawer.getByLabel("Endpoint URL").fill("https://discord.com/api/webhooks/123456/e2e-token");
+  await drawer.getByRole("button", { name: "User invited" }).click();
+  await drawer.getByRole("button", { name: "Create webhook" }).click();
+  // The drawer goes on with the new webhook: no signing secret for a chat.
+  await expect(page.getByRole("heading", { name: "https://discord.com/api/webhooks/123456/…" })).toBeVisible();
+  await expect(drawer.getByLabel("Format")).toHaveValue("discord");
+  await expect(page.getByText("Signing secret")).toHaveCount(0);
+  await expect(page.getByText("e2e-token")).toHaveCount(0);
+
+  // The alerts' webhook has the same choice.
+  await page.goto("/r/master/settings");
+  await expect(page.getByLabel("Signing secret")).toBeVisible();
+  await page.getByLabel("Webhook format").selectOption("discord");
+  await expect(page.getByLabel("Signing secret")).toHaveCount(0);
+  await clickThenStepUp(page, baseURL!, "Save changes");
+  await expect(page.getByText("Settings saved")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Webhook format")).toHaveValue("discord");
+});
+
 test("the session cookie is out of reach of JavaScript", async ({ page, context }) => {
   await page.goto("/r/master/dashboard");
   const cookies = await context.cookies();
@@ -141,6 +180,31 @@ test("create an OIDC client: the secret is shown once", async ({ page, baseURL }
   await again.getByRole("button", { name: "I've copied it" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("cell", { name: "Payroll", exact: true })).toBeVisible();
+});
+
+test("the rarely used settings of a client are folded under Advanced", async ({ page, baseURL }) => {
+  await page.goto(r("clients?new=1"));
+  await stepUpIfAsked(page, baseURL!);
+  const drawer = page.getByRole("dialog");
+  // The usual ones are in view, the others are not.
+  await expect(drawer.getByLabel("Redirect URIs", { exact: true })).toBeVisible();
+  await expect(drawer.getByLabel("Access token (min)")).toBeHidden();
+  await expect(drawer.getByLabel(/^Web origins/)).toBeHidden();
+  await drawer.getByText("Advanced", { exact: true }).click();
+  await expect(drawer.getByLabel("Access token (min)")).toBeVisible();
+  await expect(drawer.getByLabel(/^Web origins/)).toBeVisible();
+  await expect(drawer.getByLabel("Require PKCE")).toBeVisible();
+  // An error under it opens it by itself.
+  await drawer.getByLabel("Name", { exact: true }).fill("Folded");
+  await drawer.getByText("Advanced", { exact: true }).click();
+  await expect(drawer.getByLabel("Access token (min)")).toBeHidden();
+  await drawer.getByText("Advanced", { exact: true }).click();
+  await drawer.getByLabel("Refresh token reuse (seconds)").fill("3600");
+  await drawer.getByText("Advanced", { exact: true }).click();
+  await drawer.getByLabel("Redirect URIs", { exact: true }).fill("https://folded.example.com/cb");
+  await drawer.getByRole("button", { name: "Create client" }).click();
+  await expect(drawer.getByLabel("Refresh token reuse (seconds)")).toBeVisible();
+  await expect(drawer.getByRole("alert")).toBeVisible();
 });
 
 test("create a client scope with a claim mapper", async ({ page, baseURL }) => {

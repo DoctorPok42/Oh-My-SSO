@@ -455,7 +455,12 @@ function BulkConfirm({
           {action.reason && (
             <div>
               <Label htmlFor="bulk-reason">{t("bulk.reason", "Reason (goes to the audit log)")}</Label>
-              <Input id="bulk-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Input
+                id="bulk-reason"
+                placeholder={t("common.example", "e.g. {value}", { value: "Employee left the company" })}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
             </div>
           )}
           {action.confirmWord && (

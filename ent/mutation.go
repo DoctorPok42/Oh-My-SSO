@@ -22680,6 +22680,7 @@ type InstanceSettingsMutation struct {
 	mail_from_address               *string
 	mail_reply_to                   *string
 	mail_logo_url                   *string
+	webhook_image_url               *string
 	bulk_limit                      *int
 	addbulk_limit                   *int
 	expired_data_retention_days     *int
@@ -22689,6 +22690,7 @@ type InstanceSettingsMutation struct {
 	alert_emails                    *[]string
 	appendalert_emails              []string
 	alert_webhook_url               *string
+	alert_webhook_format            *string
 	alert_webhook_secret_sealed     *string
 	updated_at                      *time.Time
 	updated_by                      *string
@@ -24715,6 +24717,42 @@ func (m *InstanceSettingsMutation) ResetMailLogoURL() {
 	m.mail_logo_url = nil
 }
 
+// SetWebhookImageURL sets the "webhook_image_url" field.
+func (m *InstanceSettingsMutation) SetWebhookImageURL(s string) {
+	m.webhook_image_url = &s
+}
+
+// WebhookImageURL returns the value of the "webhook_image_url" field in the mutation.
+func (m *InstanceSettingsMutation) WebhookImageURL() (r string, exists bool) {
+	v := m.webhook_image_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWebhookImageURL returns the old "webhook_image_url" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldWebhookImageURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWebhookImageURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWebhookImageURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWebhookImageURL: %w", err)
+	}
+	return oldValue.WebhookImageURL, nil
+}
+
+// ResetWebhookImageURL resets all changes to the "webhook_image_url" field.
+func (m *InstanceSettingsMutation) ResetWebhookImageURL() {
+	m.webhook_image_url = nil
+}
+
 // SetBulkLimit sets the "bulk_limit" field.
 func (m *InstanceSettingsMutation) SetBulkLimit(i int) {
 	m.bulk_limit = &i
@@ -24984,6 +25022,42 @@ func (m *InstanceSettingsMutation) ResetAlertWebhookURL() {
 	m.alert_webhook_url = nil
 }
 
+// SetAlertWebhookFormat sets the "alert_webhook_format" field.
+func (m *InstanceSettingsMutation) SetAlertWebhookFormat(s string) {
+	m.alert_webhook_format = &s
+}
+
+// AlertWebhookFormat returns the value of the "alert_webhook_format" field in the mutation.
+func (m *InstanceSettingsMutation) AlertWebhookFormat() (r string, exists bool) {
+	v := m.alert_webhook_format
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAlertWebhookFormat returns the old "alert_webhook_format" field's value of the InstanceSettings entity.
+// If the InstanceSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceSettingsMutation) OldAlertWebhookFormat(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAlertWebhookFormat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAlertWebhookFormat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAlertWebhookFormat: %w", err)
+	}
+	return oldValue.AlertWebhookFormat, nil
+}
+
+// ResetAlertWebhookFormat resets all changes to the "alert_webhook_format" field.
+func (m *InstanceSettingsMutation) ResetAlertWebhookFormat() {
+	m.alert_webhook_format = nil
+}
+
 // SetAlertWebhookSecretSealed sets the "alert_webhook_secret_sealed" field.
 func (m *InstanceSettingsMutation) SetAlertWebhookSecretSealed(s string) {
 	m.alert_webhook_secret_sealed = &s
@@ -25179,7 +25253,7 @@ func (m *InstanceSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 48)
+	fields := make([]string, 0, 50)
 	if m.realm != nil {
 		fields = append(fields, instancesettings.FieldRealmID)
 	}
@@ -25300,6 +25374,9 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	if m.mail_logo_url != nil {
 		fields = append(fields, instancesettings.FieldMailLogoURL)
 	}
+	if m.webhook_image_url != nil {
+		fields = append(fields, instancesettings.FieldWebhookImageURL)
+	}
 	if m.bulk_limit != nil {
 		fields = append(fields, instancesettings.FieldBulkLimit)
 	}
@@ -25314,6 +25391,9 @@ func (m *InstanceSettingsMutation) Fields() []string {
 	}
 	if m.alert_webhook_url != nil {
 		fields = append(fields, instancesettings.FieldAlertWebhookURL)
+	}
+	if m.alert_webhook_format != nil {
+		fields = append(fields, instancesettings.FieldAlertWebhookFormat)
 	}
 	if m.alert_webhook_secret_sealed != nil {
 		fields = append(fields, instancesettings.FieldAlertWebhookSecretSealed)
@@ -25412,6 +25492,8 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.MailReplyTo()
 	case instancesettings.FieldMailLogoURL:
 		return m.MailLogoURL()
+	case instancesettings.FieldWebhookImageURL:
+		return m.WebhookImageURL()
 	case instancesettings.FieldBulkLimit:
 		return m.BulkLimit()
 	case instancesettings.FieldExpiredDataRetentionDays:
@@ -25422,6 +25504,8 @@ func (m *InstanceSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.AlertEmails()
 	case instancesettings.FieldAlertWebhookURL:
 		return m.AlertWebhookURL()
+	case instancesettings.FieldAlertWebhookFormat:
+		return m.AlertWebhookFormat()
 	case instancesettings.FieldAlertWebhookSecretSealed:
 		return m.AlertWebhookSecretSealed()
 	case instancesettings.FieldUpdatedAt:
@@ -25517,6 +25601,8 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldMailReplyTo(ctx)
 	case instancesettings.FieldMailLogoURL:
 		return m.OldMailLogoURL(ctx)
+	case instancesettings.FieldWebhookImageURL:
+		return m.OldWebhookImageURL(ctx)
 	case instancesettings.FieldBulkLimit:
 		return m.OldBulkLimit(ctx)
 	case instancesettings.FieldExpiredDataRetentionDays:
@@ -25527,6 +25613,8 @@ func (m *InstanceSettingsMutation) OldField(ctx context.Context, name string) (e
 		return m.OldAlertEmails(ctx)
 	case instancesettings.FieldAlertWebhookURL:
 		return m.OldAlertWebhookURL(ctx)
+	case instancesettings.FieldAlertWebhookFormat:
+		return m.OldAlertWebhookFormat(ctx)
 	case instancesettings.FieldAlertWebhookSecretSealed:
 		return m.OldAlertWebhookSecretSealed(ctx)
 	case instancesettings.FieldUpdatedAt:
@@ -25822,6 +25910,13 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetMailLogoURL(v)
 		return nil
+	case instancesettings.FieldWebhookImageURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWebhookImageURL(v)
+		return nil
 	case instancesettings.FieldBulkLimit:
 		v, ok := value.(int)
 		if !ok {
@@ -25856,6 +25951,13 @@ func (m *InstanceSettingsMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAlertWebhookURL(v)
+		return nil
+	case instancesettings.FieldAlertWebhookFormat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAlertWebhookFormat(v)
 		return nil
 	case instancesettings.FieldAlertWebhookSecretSealed:
 		v, ok := value.(string)
@@ -26365,6 +26467,9 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 	case instancesettings.FieldMailLogoURL:
 		m.ResetMailLogoURL()
 		return nil
+	case instancesettings.FieldWebhookImageURL:
+		m.ResetWebhookImageURL()
+		return nil
 	case instancesettings.FieldBulkLimit:
 		m.ResetBulkLimit()
 		return nil
@@ -26379,6 +26484,9 @@ func (m *InstanceSettingsMutation) ResetField(name string) error {
 		return nil
 	case instancesettings.FieldAlertWebhookURL:
 		m.ResetAlertWebhookURL()
+		return nil
+	case instancesettings.FieldAlertWebhookFormat:
+		m.ResetAlertWebhookFormat()
 		return nil
 	case instancesettings.FieldAlertWebhookSecretSealed:
 		m.ResetAlertWebhookSecretSealed()
@@ -49533,6 +49641,7 @@ type WebhookMutation struct {
 	typ               string
 	id                *string
 	url               *string
+	format            *string
 	events            *[]string
 	appendevents      []string
 	enabled           *bool
@@ -49724,6 +49833,42 @@ func (m *WebhookMutation) OldURL(ctx context.Context) (v string, err error) {
 // ResetURL resets all changes to the "url" field.
 func (m *WebhookMutation) ResetURL() {
 	m.url = nil
+}
+
+// SetFormat sets the "format" field.
+func (m *WebhookMutation) SetFormat(s string) {
+	m.format = &s
+}
+
+// Format returns the value of the "format" field in the mutation.
+func (m *WebhookMutation) Format() (r string, exists bool) {
+	v := m.format
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFormat returns the old "format" field's value of the Webhook entity.
+// If the Webhook object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookMutation) OldFormat(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFormat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFormat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFormat: %w", err)
+	}
+	return oldValue.Format, nil
+}
+
+// ResetFormat resets all changes to the "format" field.
+func (m *WebhookMutation) ResetFormat() {
+	m.format = nil
 }
 
 // SetEvents sets the "events" field.
@@ -50050,12 +50195,15 @@ func (m *WebhookMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WebhookMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.realm != nil {
 		fields = append(fields, webhook.FieldRealmID)
 	}
 	if m.url != nil {
 		fields = append(fields, webhook.FieldURL)
+	}
+	if m.format != nil {
+		fields = append(fields, webhook.FieldFormat)
 	}
 	if m.events != nil {
 		fields = append(fields, webhook.FieldEvents)
@@ -50084,6 +50232,8 @@ func (m *WebhookMutation) Field(name string) (ent.Value, bool) {
 		return m.RealmID()
 	case webhook.FieldURL:
 		return m.URL()
+	case webhook.FieldFormat:
+		return m.Format()
 	case webhook.FieldEvents:
 		return m.Events()
 	case webhook.FieldEnabled:
@@ -50107,6 +50257,8 @@ func (m *WebhookMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldRealmID(ctx)
 	case webhook.FieldURL:
 		return m.OldURL(ctx)
+	case webhook.FieldFormat:
+		return m.OldFormat(ctx)
 	case webhook.FieldEvents:
 		return m.OldEvents(ctx)
 	case webhook.FieldEnabled:
@@ -50139,6 +50291,13 @@ func (m *WebhookMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetURL(v)
+		return nil
+	case webhook.FieldFormat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFormat(v)
 		return nil
 	case webhook.FieldEvents:
 		v, ok := value.([]string)
@@ -50238,6 +50397,9 @@ func (m *WebhookMutation) ResetField(name string) error {
 		return nil
 	case webhook.FieldURL:
 		m.ResetURL()
+		return nil
+	case webhook.FieldFormat:
+		m.ResetFormat()
 		return nil
 	case webhook.FieldEvents:
 		m.ResetEvents()

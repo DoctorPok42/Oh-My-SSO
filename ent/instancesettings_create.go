@@ -558,6 +558,20 @@ func (_c *InstanceSettingsCreate) SetNillableMailLogoURL(v *string) *InstanceSet
 	return _c
 }
 
+// SetWebhookImageURL sets the "webhook_image_url" field.
+func (_c *InstanceSettingsCreate) SetWebhookImageURL(v string) *InstanceSettingsCreate {
+	_c.mutation.SetWebhookImageURL(v)
+	return _c
+}
+
+// SetNillableWebhookImageURL sets the "webhook_image_url" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableWebhookImageURL(v *string) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetWebhookImageURL(*v)
+	}
+	return _c
+}
+
 // SetBulkLimit sets the "bulk_limit" field.
 func (_c *InstanceSettingsCreate) SetBulkLimit(v int) *InstanceSettingsCreate {
 	_c.mutation.SetBulkLimit(v)
@@ -616,6 +630,20 @@ func (_c *InstanceSettingsCreate) SetAlertWebhookURL(v string) *InstanceSettings
 func (_c *InstanceSettingsCreate) SetNillableAlertWebhookURL(v *string) *InstanceSettingsCreate {
 	if v != nil {
 		_c.SetAlertWebhookURL(*v)
+	}
+	return _c
+}
+
+// SetAlertWebhookFormat sets the "alert_webhook_format" field.
+func (_c *InstanceSettingsCreate) SetAlertWebhookFormat(v string) *InstanceSettingsCreate {
+	_c.mutation.SetAlertWebhookFormat(v)
+	return _c
+}
+
+// SetNillableAlertWebhookFormat sets the "alert_webhook_format" field if the given value is not nil.
+func (_c *InstanceSettingsCreate) SetNillableAlertWebhookFormat(v *string) *InstanceSettingsCreate {
+	if v != nil {
+		_c.SetAlertWebhookFormat(*v)
 	}
 	return _c
 }
@@ -860,6 +888,10 @@ func (_c *InstanceSettingsCreate) defaults() {
 		v := instancesettings.DefaultMailLogoURL
 		_c.mutation.SetMailLogoURL(v)
 	}
+	if _, ok := _c.mutation.WebhookImageURL(); !ok {
+		v := instancesettings.DefaultWebhookImageURL
+		_c.mutation.SetWebhookImageURL(v)
+	}
 	if _, ok := _c.mutation.BulkLimit(); !ok {
 		v := instancesettings.DefaultBulkLimit
 		_c.mutation.SetBulkLimit(v)
@@ -875,6 +907,10 @@ func (_c *InstanceSettingsCreate) defaults() {
 	if _, ok := _c.mutation.AlertWebhookURL(); !ok {
 		v := instancesettings.DefaultAlertWebhookURL
 		_c.mutation.SetAlertWebhookURL(v)
+	}
+	if _, ok := _c.mutation.AlertWebhookFormat(); !ok {
+		v := instancesettings.DefaultAlertWebhookFormat
+		_c.mutation.SetAlertWebhookFormat(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		v := instancesettings.DefaultUpdatedAt()
@@ -1004,6 +1040,9 @@ func (_c *InstanceSettingsCreate) check() error {
 	if _, ok := _c.mutation.MailLogoURL(); !ok {
 		return &ValidationError{Name: "mail_logo_url", err: errors.New(`ent: missing required field "InstanceSettings.mail_logo_url"`)}
 	}
+	if _, ok := _c.mutation.WebhookImageURL(); !ok {
+		return &ValidationError{Name: "webhook_image_url", err: errors.New(`ent: missing required field "InstanceSettings.webhook_image_url"`)}
+	}
 	if _, ok := _c.mutation.BulkLimit(); !ok {
 		return &ValidationError{Name: "bulk_limit", err: errors.New(`ent: missing required field "InstanceSettings.bulk_limit"`)}
 	}
@@ -1015,6 +1054,9 @@ func (_c *InstanceSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.AlertWebhookURL(); !ok {
 		return &ValidationError{Name: "alert_webhook_url", err: errors.New(`ent: missing required field "InstanceSettings.alert_webhook_url"`)}
+	}
+	if _, ok := _c.mutation.AlertWebhookFormat(); !ok {
+		return &ValidationError{Name: "alert_webhook_format", err: errors.New(`ent: missing required field "InstanceSettings.alert_webhook_format"`)}
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "InstanceSettings.updated_at"`)}
@@ -1218,6 +1260,10 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 		_spec.SetField(instancesettings.FieldMailLogoURL, field.TypeString, value)
 		_node.MailLogoURL = value
 	}
+	if value, ok := _c.mutation.WebhookImageURL(); ok {
+		_spec.SetField(instancesettings.FieldWebhookImageURL, field.TypeString, value)
+		_node.WebhookImageURL = value
+	}
 	if value, ok := _c.mutation.BulkLimit(); ok {
 		_spec.SetField(instancesettings.FieldBulkLimit, field.TypeInt, value)
 		_node.BulkLimit = value
@@ -1237,6 +1283,10 @@ func (_c *InstanceSettingsCreate) createSpec() (*InstanceSettings, *sqlgraph.Cre
 	if value, ok := _c.mutation.AlertWebhookURL(); ok {
 		_spec.SetField(instancesettings.FieldAlertWebhookURL, field.TypeString, value)
 		_node.AlertWebhookURL = value
+	}
+	if value, ok := _c.mutation.AlertWebhookFormat(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookFormat, field.TypeString, value)
+		_node.AlertWebhookFormat = value
 	}
 	if value, ok := _c.mutation.AlertWebhookSecretSealed(); ok {
 		_spec.SetField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString, value)

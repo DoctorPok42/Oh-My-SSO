@@ -238,7 +238,7 @@ function ImportDrawer({ realm, opened, onClose }: { realm: string; opened?: stri
       title={t("users.import.title", "Import users")}
       description={t(
         "users.import.description",
-        "Create accounts from a CSV file. Each one chooses its password with an activation link: a file never carries passwords.",
+        "Create accounts from a CSV file. Each one chooses its password with an activation link.",
       )}
       footer={
         <>
@@ -570,7 +570,7 @@ function Job({
           <p className="text-[12px] text-text-muted">
             {t(
               "users.import.links_hint",
-              "The links are not stored: each download makes new ones, and the previous ones stop working. Keep the file safe, it opens these accounts.",
+              "Links are not stored: each download makes new ones and the previous stop working. Keep the file safe.",
             )}
           </p>
         </div>

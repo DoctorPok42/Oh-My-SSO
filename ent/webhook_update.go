@@ -44,6 +44,20 @@ func (_u *WebhookUpdate) SetNillableURL(v *string) *WebhookUpdate {
 	return _u
 }
 
+// SetFormat sets the "format" field.
+func (_u *WebhookUpdate) SetFormat(v string) *WebhookUpdate {
+	_u.mutation.SetFormat(v)
+	return _u
+}
+
+// SetNillableFormat sets the "format" field if the given value is not nil.
+func (_u *WebhookUpdate) SetNillableFormat(v *string) *WebhookUpdate {
+	if v != nil {
+		_u.SetFormat(*v)
+	}
+	return _u
+}
+
 // SetEvents sets the "events" field.
 func (_u *WebhookUpdate) SetEvents(v []string) *WebhookUpdate {
 	_u.mutation.SetEvents(v)
@@ -206,6 +220,9 @@ func (_u *WebhookUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(webhook.FieldURL, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Format(); ok {
+		_spec.SetField(webhook.FieldFormat, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Events(); ok {
 		_spec.SetField(webhook.FieldEvents, field.TypeJSON, value)
 	}
@@ -301,6 +318,20 @@ func (_u *WebhookUpdateOne) SetURL(v string) *WebhookUpdateOne {
 func (_u *WebhookUpdateOne) SetNillableURL(v *string) *WebhookUpdateOne {
 	if v != nil {
 		_u.SetURL(*v)
+	}
+	return _u
+}
+
+// SetFormat sets the "format" field.
+func (_u *WebhookUpdateOne) SetFormat(v string) *WebhookUpdateOne {
+	_u.mutation.SetFormat(v)
+	return _u
+}
+
+// SetNillableFormat sets the "format" field if the given value is not nil.
+func (_u *WebhookUpdateOne) SetNillableFormat(v *string) *WebhookUpdateOne {
+	if v != nil {
+		_u.SetFormat(*v)
 	}
 	return _u
 }
@@ -496,6 +527,9 @@ func (_u *WebhookUpdateOne) sqlSave(ctx context.Context) (_node *Webhook, err er
 	}
 	if value, ok := _u.mutation.URL(); ok {
 		_spec.SetField(webhook.FieldURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Format(); ok {
+		_spec.SetField(webhook.FieldFormat, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Events(); ok {
 		_spec.SetField(webhook.FieldEvents, field.TypeJSON, value)

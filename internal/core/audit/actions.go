@@ -321,6 +321,17 @@ var Catalog = []ActionInfo{
 	{AuditLogPurged, "Audit log", "Old audit log entries deleted"},
 }
 
+// Label is what an action is called, in English; its name when it is not in
+// Catalog.
+func Label(name string) string {
+	for _, a := range Catalog {
+		if a.Name == name {
+			return a.Label
+		}
+	}
+	return name
+}
+
 // Known reports whether name is in Catalog.
 func Known(name string) bool {
 	for _, a := range Catalog {
