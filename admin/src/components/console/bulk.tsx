@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, X } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -194,6 +194,8 @@ export function BulkProvider({
   const { run, pending } = useAction();
   const { progress, follow } = useBulkJob(realm);
   const search = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const limit = useBulkLimit();
   const [selection, save] = useSelection(`omsso.bulk.${scope}`, limit);
   const { selected, fromFilter, seen } = selection;
@@ -202,13 +204,15 @@ export function BulkProvider({
   const [result, setResult] = useState<{ data: BulkResult; action: BulkConfirmedAction; more: boolean } | null>(null);
   const [selecting, setSelecting] = useState(false);
 
-  // Back from a step-up: the dialog is open, the URL goes back to normal.
+  // Back from a step-up: the dialog is open, the URL goes back to normal. Through the router: at mount
+  // this effect runs before Next patches history.replaceState, and the next refresh would put "bulk=" back.
   useEffect(() => {
     if (!reopen) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete("bulk");
-    window.history.replaceState(null, "", url);
-  }, [reopen]);
+    const params = new URLSearchParams(search.toString());
+    params.delete("bulk");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [reopen, search, router, pathname]);
 
   const context = useMemo<Context>(
     () => ({
