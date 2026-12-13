@@ -226,13 +226,9 @@ func (s *FederationService) End(ctx context.Context, in FederationEnd) (*Federat
 	if in.ProviderErr != "" || in.Code == "" {
 		return deny(FederationProviderFailed, nil)
 	}
-	cp := coreProvider(p)
-	if p.SealedClientSecret != "" {
-		secret, err := s.d.Envelope.Open(ctx, p.SealedClientSecret, []byte(p.ID))
-		if err != nil {
-			return nil, fmt.Errorf("federation: open the client secret of %s: %w", p.Alias, err)
-		}
-		cp.ClientSecret = string(secret)
+	cp, err := s.clientProvider(ctx, p)
+	if err != nil {
+		return nil, err
 	}
 	claims, err := s.d.Client.Exchange(ctx, cp, in.RedirectURI, in.Code,
 		core.FederationFlow{State: in.State, Nonce: f.Nonce, Verifier: f.Verifier})
@@ -258,24 +254,48 @@ func (s *FederationService) End(ctx context.Context, in FederationEnd) (*Federat
 	} else if err != nil {
 		return nil, fmt.Errorf("federation: check timeout: %w", err)
 	}
-	// Every parameter sent through the browser can be changed there: only
-	// auth_time, signed by the provider, proves a new sign-in. Without it, an
-	// account made just now gets the benefit of the doubt: its user could not
-	// add a first factor otherwise.
-	authTime, _ := claims["auth_time"].(int64)
-	proved := !time.Unix(authTime, 0).Before(f.StartedAt.Add(-federationClockSkew)) || (created && authTime == 0)
+	proved := provedSignIn(claims, f.StartedAt, created)
 	if f.Reauth && !proved {
 		return deny(FederationNotReauth, user)
 	}
-	if s.d.LoginAttempts != nil {
-		if _, err := s.d.LoginAttempts.Create(ctx, repository.CreateLoginAttemptParams{
-			RealmID: in.Realm.ID, UserID: user.ID, Identifier: user.Username,
-			IPAddress: in.IPAddress, UserAgent: in.UserAgent, Status: domain.LoginAttemptSuccess,
-		}); err != nil {
-			s.d.Logger.WarnContext(ctx, "federation: sign-in not recorded", "user_id", user.ID, "error", err)
-		}
-	}
+	s.recordSignIn(ctx, in, user)
 	return &FederationResult{User: user, Return: f.Return, Unproven: !proved}, nil
+}
+
+// clientProvider: p for the OIDC client, with its secret.
+func (s *FederationService) clientProvider(ctx context.Context, p *domain.IdentityProvider) (core.FederationProvider, error) {
+	cp := coreProvider(p)
+	if p.SealedClientSecret == "" {
+		return cp, nil
+	}
+	secret, err := s.d.Envelope.Open(ctx, p.SealedClientSecret, []byte(p.ID))
+	if err != nil {
+		return cp, fmt.Errorf("federation: open the client secret of %s: %w", p.Alias, err)
+	}
+	cp.ClientSecret = string(secret)
+	return cp, nil
+}
+
+// provedSignIn: every parameter sent through the browser can be changed
+// there: only auth_time, signed by the provider, proves a new sign-in since
+// the flow started. Without it, an account made just now gets the benefit of
+// the doubt: its user could not add a first factor otherwise.
+func provedSignIn(claims core.FederationClaims, startedAt time.Time, created bool) bool {
+	authTime, _ := claims["auth_time"].(int64)
+	return !time.Unix(authTime, 0).Before(startedAt.Add(-federationClockSkew)) || (created && authTime == 0)
+}
+
+// recordSignIn: the successful attempt, as after a password.
+func (s *FederationService) recordSignIn(ctx context.Context, in FederationEnd, user *domain.User) {
+	if s.d.LoginAttempts == nil {
+		return
+	}
+	if _, err := s.d.LoginAttempts.Create(ctx, repository.CreateLoginAttemptParams{
+		RealmID: in.Realm.ID, UserID: user.ID, Identifier: user.Username,
+		IPAddress: in.IPAddress, UserAgent: in.UserAgent, Status: domain.LoginAttemptSuccess,
+	}); err != nil {
+		s.d.Logger.WarnContext(ctx, "federation: sign-in not recorded", "user_id", user.ID, "error", err)
+	}
 }
 
 // linked finds the account of an external subject. repository.ErrNotFound
@@ -345,7 +365,13 @@ func (s *FederationService) resolve(ctx context.Context, in FederationEnd, p *do
 	case !verified:
 		return nil, false, FederationNotVerified, nil
 	}
+	return s.newAccount(ctx, in, p, subject, email, claims)
+}
 
+// newAccount provisions the account of a subject no account has, unless its
+// username or address is taken.
+func (s *FederationService) newAccount(ctx context.Context, in FederationEnd, p *domain.IdentityProvider, subject, email string,
+	claims core.FederationClaims) (user *domain.User, created bool, reason string, err error) {
 	username := domain.NormalizeIdentifier(claimText(claims, p.Claim("username")))
 	if checkUsername(username) != nil {
 		username = email
@@ -363,7 +389,7 @@ func (s *FederationService) resolve(ctx context.Context, in FederationEnd, p *do
 			return nil, false, FederationUsernameTaken, nil
 		}
 	}
-	u, err = s.provision(ctx, in, p, subject, username, email, claims)
+	u, err := s.provision(ctx, in, p, subject, username, email, claims)
 	if err != nil {
 		if other, linkErr := s.linked(ctx, p.ID, subject); linkErr == nil && !inactive(other) {
 			return other, false, "", nil // the other tab was faster
@@ -504,26 +530,26 @@ func (s *FederationService) audit(ctx context.Context, in FederationEnd, p *doma
 	for k, v := range extra {
 		d[k] = v
 	}
-	s.write(ctx, in, u, action, domain.AuditLogInfo, domain.AuditLogSuccess, "IdentityProvider", p.ID, d)
+	s.write(ctx, in, p, u, repository.CreateAuditLogParams{Action: action, Level: domain.AuditLogInfo, Status: domain.AuditLogSuccess, Details: d})
 }
 
 func (s *FederationService) auditFailure(ctx context.Context, in FederationEnd, p *domain.IdentityProvider, u *domain.User, reason string) {
-	s.write(ctx, in, u, audit.AuthLoginFailed, domain.AuditLogWarning, domain.AuditLogFailure, "IdentityProvider", p.ID,
-		map[string]interface{}{"provider": p.Alias, "method": "federation", "reason": reason})
+	s.write(ctx, in, p, u, repository.CreateAuditLogParams{Action: audit.AuthLoginFailed, Level: domain.AuditLogWarning, Status: domain.AuditLogFailure,
+		Details: map[string]interface{}{"provider": p.Alias, "method": "federation", "reason": reason}})
 }
 
-func (s *FederationService) write(ctx context.Context, in FederationEnd, u *domain.User, action string, level domain.AuditLogLevel,
-	status domain.AuditLogStatus, resType, resID string, d map[string]interface{}) {
+// write records e, about p, with the realm, the user and the browser of in.
+func (s *FederationService) write(ctx context.Context, in FederationEnd, p *domain.IdentityProvider, u *domain.User, e repository.CreateAuditLogParams) {
 	if s.d.Audit == nil {
 		return
 	}
-	params := repository.CreateAuditLogParams{RealmID: in.Realm.ID, Action: action, ResourceType: resType, ResourceID: resID,
-		IPAddress: in.IPAddress, UserAgent: in.UserAgent, Level: level, Status: status, Details: d}
+	e.RealmID, e.ResourceType, e.ResourceID = in.Realm.ID, "IdentityProvider", p.ID
+	e.IPAddress, e.UserAgent = in.IPAddress, in.UserAgent
 	if u != nil {
-		params.UserID = u.ID
+		e.UserID = u.ID
 	}
-	if _, err := s.d.Audit.Create(ctx, params); err != nil {
-		s.d.Logger.WarnContext(ctx, "federation: audit write failed", "action", action, "error", err)
+	if _, err := s.d.Audit.Create(ctx, e); err != nil {
+		s.d.Logger.WarnContext(ctx, "federation: audit write failed", "action", e.Action, "error", err)
 	}
 }
 

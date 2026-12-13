@@ -86,7 +86,7 @@ func (s *Server) requireFederationNetwork(next http.Handler) http.Handler {
 			return
 		}
 		if !ok {
-			s.federationPages.RenderMessage(w, r, http.StatusForbidden, federationMessages["network"], "/r/"+realm.Name+"/oidc/assets")
+			s.federationMessage(w, r, realm, http.StatusForbidden, federationMessages["network"])
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -116,7 +116,7 @@ func (s *Server) reserveFederation(w http.ResponseWriter, r *http.Request, realm
 	}
 	if !res.OK {
 		w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(res.RetryAfter)))
-		s.federationPages.RenderMessage(w, r, http.StatusTooManyRequests, federationMessages["too_many"], "/r/"+realm.Name+"/oidc/assets")
+		s.federationMessage(w, r, realm, http.StatusTooManyRequests, federationMessages["too_many"])
 		return res, false
 	}
 	return res, true
@@ -242,6 +242,11 @@ func (s *Server) federationError(w http.ResponseWriter, r *http.Request, realm *
 		slog.ErrorContext(r.Context(), "federation: sign-in failed", "realm", realm.Name, "error", err)
 	}
 	m.Back = otherWay(ret)
+	s.federationMessage(w, r, realm, status, m)
+}
+
+// federationMessage shows m on a page that looks like the sign-in page.
+func (s *Server) federationMessage(w http.ResponseWriter, r *http.Request, realm *domain.Realm, status int, m loginui.Message) {
 	s.federationPages.RenderMessage(w, r, status, m, "/r/"+realm.Name+"/oidc/assets")
 }
 

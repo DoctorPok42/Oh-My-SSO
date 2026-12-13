@@ -79,32 +79,37 @@ func newFakeOP(t *testing.T) *fakeOP {
 			_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
 			return
 		}
-		signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: op.signingKey(), KeyID: "k1"}},
-			(&jose.SignerOptions{}).WithType("JWT"))
-		require.NoError(t, err)
-		aud := op.audience
-		if aud == "" {
-			aud = "client-1"
-		}
-		now := time.Now()
-		claims := map[string]any{
-			"iss": op.URL, "sub": "ext-42", "aud": aud, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
-			"nonce": op.nonce, "email": "alice@corp.example", "email_verified": true, "preferred_username": "alice",
-			"given_name": "Alice", "tid": "tenant-9",
-		}
-		if op.thin {
-			for _, k := range []string{"email", "email_verified", "preferred_username", "given_name"} {
-				delete(claims, k)
-			}
-		}
-		if op.authTime != 0 {
-			claims["auth_time"] = op.authTime
-		}
-		raw, err := jwt.Signed(signer).Claims(claims).Serialize()
-		require.NoError(t, err)
-		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "expires_in": 60, "id_token": raw})
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "expires_in": 60, "id_token": op.idToken(t)})
 	})
 	return op
+}
+
+// idToken: the ID token the token endpoint answers, as the fields of op say.
+func (op *fakeOP) idToken(t *testing.T) string {
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: op.signingKey(), KeyID: "k1"}},
+		(&jose.SignerOptions{}).WithType("JWT"))
+	require.NoError(t, err)
+	aud := op.audience
+	if aud == "" {
+		aud = "client-1"
+	}
+	now := time.Now()
+	claims := map[string]any{
+		"iss": op.URL, "sub": "ext-42", "aud": aud, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
+		"nonce": op.nonce, "email": "alice@corp.example", "email_verified": true, "preferred_username": "alice",
+		"given_name": "Alice", "tid": "tenant-9",
+	}
+	if op.thin {
+		for _, k := range []string{"email", "email_verified", "preferred_username", "given_name"} {
+			delete(claims, k)
+		}
+	}
+	if op.authTime != 0 {
+		claims["auth_time"] = op.authTime
+	}
+	raw, err := jwt.Signed(signer).Claims(claims).Serialize()
+	require.NoError(t, err)
+	return raw
 }
 
 func (op *fakeOP) signingKey() *rsa.PrivateKey {

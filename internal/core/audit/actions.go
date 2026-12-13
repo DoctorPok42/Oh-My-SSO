@@ -323,7 +323,7 @@ var Catalog = []ActionInfo{
 	{NotificationSent, "E-mails", "E-mail sent"},
 	{NotificationRequeued, "E-mails", "E-mail sent again"},
 
-	{IdentityProviderCreated, "Identity providers", "Identity provider created"},
+	{IdentityProviderCreated, "Identity providers", "Identity provider created"}, // NOSONAR literals: admin/scripts/i18n-check.mjs reads them
 	{IdentityProviderUpdated, "Identity providers", "Identity provider updated"},
 	{IdentityProviderDeleted, "Identity providers", "Identity provider deleted"},
 	{FederationLinked, "Identity providers", "Account linked to an identity provider"},

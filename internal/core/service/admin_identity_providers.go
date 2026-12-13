@@ -195,6 +195,38 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		p.Name = name
 		changed = append(changed, "name")
 	}
+	client, err := s.applyProviderClient(ctx, realm.ID, p, in)
+	if err != nil {
+		return nil, err
+	}
+	policy, err := s.applyProviderPolicy(ctx, realm.ID, p, in)
+	if err != nil {
+		return nil, err
+	}
+	changed = append(append(changed, client...), policy...)
+	for _, f := range []struct {
+		in   *bool
+		to   *bool
+		name string
+	}{
+		{in.Enabled, &p.Enabled, "enabled"}, {in.AutoProvisioning, &p.AutoProvisioning, "auto_provisioning"},
+		{in.TrustEmail, &p.TrustEmail, "trust_email"}, {in.LinkByEmail, &p.LinkByEmail, "link_by_email"},
+		{in.RedirectByDefault, &p.RedirectByDefault, "redirect_by_default"},
+	} {
+		if f.in != nil {
+			*f.to = *f.in
+			changed = append(changed, f.name)
+		}
+	}
+	if !p.Enabled { // the sign-in page cannot send anybody there
+		p.RedirectByDefault = false
+	}
+	return changed, nil
+}
+
+// applyProviderClient: the issuer and the client registered there.
+func (s *AdminService) applyProviderClient(ctx context.Context, realmID string, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
 	if in.IssuerURL != nil {
 		u, err := s.issuerURL(*in.IssuerURL)
 		if err != nil {
@@ -217,16 +249,31 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		changed = append(changed, "client_id")
 	}
 	if in.ClientSecret != nil {
-		sealed := ""
-		if *in.ClientSecret != "" {
-			var err error
-			if sealed, err = s.d.Federation.d.Envelope.Seal(ctx, realm.ID, []byte(*in.ClientSecret), []byte(p.ID)); err != nil {
-				return nil, fmt.Errorf("seal the client secret: %w", err)
-			}
+		sealed, err := s.sealClientSecret(ctx, realmID, p.ID, *in.ClientSecret)
+		if err != nil {
+			return nil, err
 		}
 		p.SealedClientSecret = sealed
 		changed = append(changed, "client_secret")
 	}
+	return changed, nil
+}
+
+// sealClientSecret: "" stays "" (no secret: a public client).
+func (s *AdminService) sealClientSecret(ctx context.Context, realmID, providerID, secret string) (string, error) {
+	if secret == "" {
+		return "", nil
+	}
+	sealed, err := s.d.Federation.d.Envelope.Seal(ctx, realmID, []byte(secret), []byte(providerID))
+	if err != nil {
+		return "", fmt.Errorf("seal the client secret: %w", err)
+	}
+	return sealed, nil
+}
+
+// applyProviderPolicy: what is asked of the provider, and who may come in.
+func (s *AdminService) applyProviderPolicy(ctx context.Context, realmID string, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
 	var err error
 	if in.Scopes != nil {
 		if p.Scopes, err = idpScopes(*in.Scopes); err != nil {
@@ -247,33 +294,16 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		changed = append(changed, "allowed_domains")
 	}
 	if in.DefaultRoles != nil {
-		if p.DefaultRoles, err = s.checkRoleIDs(ctx, realm.ID, *in.DefaultRoles); err != nil {
+		if p.DefaultRoles, err = s.checkRoleIDs(ctx, realmID, *in.DefaultRoles); err != nil {
 			return nil, err
 		}
 		changed = append(changed, "default_roles")
 	}
 	if in.DefaultGroups != nil {
-		if p.DefaultGroups, err = s.checkGroupIDs(ctx, realm.ID, *in.DefaultGroups); err != nil {
+		if p.DefaultGroups, err = s.checkGroupIDs(ctx, realmID, *in.DefaultGroups); err != nil {
 			return nil, err
 		}
 		changed = append(changed, "default_groups")
-	}
-	for _, f := range []struct {
-		in   *bool
-		to   *bool
-		name string
-	}{
-		{in.Enabled, &p.Enabled, "enabled"}, {in.AutoProvisioning, &p.AutoProvisioning, "auto_provisioning"},
-		{in.TrustEmail, &p.TrustEmail, "trust_email"}, {in.LinkByEmail, &p.LinkByEmail, "link_by_email"},
-		{in.RedirectByDefault, &p.RedirectByDefault, "redirect_by_default"},
-	} {
-		if f.in != nil {
-			*f.to = *f.in
-			changed = append(changed, f.name)
-		}
-	}
-	if !p.Enabled { // the sign-in page cannot send anybody there
-		p.RedirectByDefault = false
 	}
 	return changed, nil
 }

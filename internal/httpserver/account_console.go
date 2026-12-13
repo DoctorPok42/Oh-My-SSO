@@ -260,8 +260,7 @@ func accountCSRF(rawSessionToken string) string {
 // accountSignIn shows the sign-in page in place of the console; once
 // signed in, the page reloads and the console shows.
 func (s *Server) accountSignIn(w http.ResponseWriter, r *http.Request, realm *domain.Realm) {
-	page := s.loginPage(realm, "login")
-	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
+	page := s.accountLoginPage(r, realm, "login")
 	page.RememberMe, page.RememberMeDays = s.rememberMeOffer(r.Context(), realm.ID)
 	page.SetProviders(r.Context(), FederationProviders(s.federation), realm.ID)
 	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
@@ -274,8 +273,7 @@ func (s *Server) accountSecondFactor(w http.ResponseWriter, r *http.Request, rea
 		s.accountRedirect(w, r, accountBase(realm.Name))
 		return
 	}
-	page := s.loginPage(realm, "stepup")
-	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
+	page := s.accountLoginPage(r, realm, "stepup")
 	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
 }
 
@@ -286,10 +284,16 @@ func (s *Server) accountAction(w http.ResponseWriter, r *http.Request, realm *do
 		s.accountRedirect(w, r, accountBase(realm.Name))
 		return
 	}
-	page := s.loginPage(realm, "")
-	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
+	page := s.accountLoginPage(r, realm, "")
 	page.SetRequiredAction(action)
 	s.loginPages.RenderLogin(w, r, http.StatusOK, page)
+}
+
+// accountLoginPage: a sign-in page shown in place of the account console.
+func (s *Server) accountLoginPage(r *http.Request, realm *domain.Realm, mode string) loginui.Login {
+	page := s.loginPage(realm, mode)
+	page.Subtitle = s.loc(r).T("account.signin.subtitle", "to manage your account")
+	return page
 }
 
 func (s *Server) loginPage(realm *domain.Realm, mode string) loginui.Login {

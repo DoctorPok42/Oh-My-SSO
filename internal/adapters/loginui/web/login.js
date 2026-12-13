@@ -21,21 +21,24 @@
   // "Sign in with ...": the provider sends the browser back to this very
   // page. One of them can be the default: no form, straight to it, unless
   // the address says local=1 (the way back to the password if the provider is down).
-  const here = location.pathname + location.search;
-  // local=1 is also where signing out leads: whoever signs in next may be
-  // somebody else, the provider must not take its open session without asking.
-  const local = new URLSearchParams(location.search).get("local") === "1";
-  document.querySelectorAll("a[data-idp]").forEach((a) => {
-    a.href = `${a.getAttribute("href")}${local ? "select=1&" : ""}return=${encodeURIComponent(here)}`;
-  });
-  const idpDefault = document.querySelector("a[data-idp][data-default]");
-  // A signed-in tile (continueUrl) is a choice the application asked for: no redirect.
-  const firstPage = app.dataset.mode === "login" || (app.dataset.mode === "pick" && !app.dataset.continueUrl);
-  if (idpDefault && firstPage && !local) {
+  // Returns whether the browser is on its way there.
+  function toDefaultProvider() {
+    const here = location.pathname + location.search;
+    // local=1 is also where signing out leads: whoever signs in next may be
+    // somebody else, the provider must not take its open session without asking.
+    const local = new URLSearchParams(location.search).get("local") === "1";
+    document.querySelectorAll("a[data-idp]").forEach((a) => {
+      a.href = `${a.getAttribute("href")}${local ? "select=1&" : ""}return=${encodeURIComponent(here)}`;
+    });
+    const idpDefault = document.querySelector("a[data-idp][data-default]");
+    // A signed-in tile (continueUrl) is a choice the application asked for: no redirect.
+    const firstPage = app.dataset.mode === "login" || (app.dataset.mode === "pick" && !app.dataset.continueUrl);
+    if (!idpDefault || !firstPage || local) return false;
     app.hidden = true;
     location.replace(idpDefault.href);
-    return;
+    return true;
   }
+  if (toDefaultProvider()) return;
   const clientParam = app.dataset.clientParam === "entity_id" ? "entity_id" : "client_id";
   const clientId = app.dataset.clientId;
   const passkeysOn = app.dataset.passkeys === "on";
