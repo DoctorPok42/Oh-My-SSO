@@ -1,11 +1,13 @@
 "use server";
 
 import { act, api, apiPath } from "@/lib/api";
-import type { IdentityProvider } from "@/lib/types";
+import type { IdentityProvider, ProviderKind } from "@/lib/types";
 
 export type IdentityProviderBody = {
   /** Creation only: the slug of the sign-in URLs. */
   alias?: string;
+  /** Creation only. */
+  kind?: ProviderKind;
   name?: string;
   enabled?: boolean;
   issuer_url?: string;
@@ -20,6 +22,7 @@ export type IdentityProviderBody = {
   trust_email?: boolean;
   link_by_email?: boolean;
   allowed_domains?: string[];
+  allowed_tenants?: string[];
   redirect_by_default?: boolean;
   /** Update only: unlink every user (a new client id at Entra ID). */
   remove_links?: boolean;

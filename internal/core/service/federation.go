@@ -164,6 +164,11 @@ func (s *FederationService) Begin(ctx context.Context, in FederationBegin) (auth
 	if !SafeReturn(in.Realm.Name, in.Return) {
 		return "", "", &FederationDenied{Reason: FederationInvalidFlow}
 	}
+	// GitHub never says when the user signed in (no auth_time): End would
+	// refuse after a useless trip there.
+	if in.Reauth && p.Kind == domain.IdentityProviderGitHub {
+		return "", "", &FederationDenied{Reason: FederationNotReauth, Return: in.Return}
+	}
 	f := core.FederationFlow{State: randomToken(), Nonce: randomToken(), Verifier: randomToken(), Reauth: in.Reauth, SelectAccount: in.SelectAccount}
 	if browserToken = in.BrowserToken; browserToken == "" {
 		browserToken = randomToken()
@@ -493,10 +498,10 @@ func (s *FederationService) SignInProviders(ctx context.Context, realmID string)
 	return out, nil
 }
 
-// coreProvider: p for the OIDC client, without its secret.
+// coreProvider: p for the federation client, without its secret.
 func coreProvider(p *domain.IdentityProvider) core.FederationProvider {
-	return core.FederationProvider{ID: p.ID, UpdatedAt: p.UpdatedAt, IssuerURL: p.IssuerURL, ClientID: p.ClientID, Scopes: p.Scopes,
-		EmailClaim: p.Claim("email")}
+	return core.FederationProvider{ID: p.ID, Kind: p.Kind, UpdatedAt: p.UpdatedAt, IssuerURL: p.IssuerURL, ClientID: p.ClientID,
+		Scopes: p.Scopes, EmailClaim: p.Claim("email"), AllowedTenants: p.AllowedTenants}
 }
 
 func (s *FederationService) audit(ctx context.Context, in FederationEnd, p *domain.IdentityProvider, u *domain.User, action string, extra map[string]interface{}) {

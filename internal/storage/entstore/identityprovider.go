@@ -34,6 +34,7 @@ func (r *entIdentityProviderRepository) Create(ctx context.Context, p *domain.Id
 		SetAlias(p.Alias).
 		SetName(p.Name).
 		SetProtocol(entschema.IdentityProviderOIDC).
+		SetKind(entschema.IdentityProviderKind(p.Kind)).
 		SetStatus(providerStatus(p.Enabled)).
 		SetIssuerURL(p.IssuerURL).
 		SetClientID(p.ClientID).
@@ -46,6 +47,7 @@ func (r *entIdentityProviderRepository) Create(ctx context.Context, p *domain.Id
 		SetTrustEmail(p.TrustEmail).
 		SetLinkByEmail(p.LinkByEmail).
 		SetAllowedDomains(p.AllowedDomains).
+		SetAllowedTenants(p.AllowedTenants).
 		SetRedirectByDefault(p.RedirectByDefault).
 		SetCreatedAt(p.CreatedAt).
 		SetUpdatedAt(p.UpdatedAt).
@@ -100,6 +102,7 @@ func (r *entIdentityProviderRepository) Update(ctx context.Context, p *domain.Id
 		SetTrustEmail(p.TrustEmail).
 		SetLinkByEmail(p.LinkByEmail).
 		SetAllowedDomains(p.AllowedDomains).
+		SetAllowedTenants(p.AllowedTenants).
 		SetRedirectByDefault(p.RedirectByDefault).
 		Save(ctx)
 	if err != nil {
@@ -203,12 +206,13 @@ func toDomainIdentityProvider(e *ent.IdentityProvider) *domain.IdentityProvider 
 		}
 	}
 	return &domain.IdentityProvider{
-		ID: e.ID, RealmID: e.RealmID, Alias: e.Alias, Name: e.Name,
+		ID: e.ID, RealmID: e.RealmID, Alias: e.Alias, Name: e.Name, Kind: domain.IdentityProviderKind(e.Kind),
 		Enabled:   e.Status == entschema.IdentityProviderActive,
 		IssuerURL: e.IssuerURL, ClientID: e.ClientID, SealedClientSecret: e.SealedClientSecret,
 		Scopes: e.ScopesRequested, ClaimMapping: mapping,
 		AutoProvisioning: e.AutoProvisioning, DefaultRoles: e.DefaultRoles, DefaultGroups: e.DefaultGroups,
 		TrustEmail: e.TrustEmail, LinkByEmail: e.LinkByEmail, AllowedDomains: e.AllowedDomains,
+		AllowedTenants:    e.AllowedTenants,
 		RedirectByDefault: e.RedirectByDefault,
 		CreatedAt:         e.CreatedAt, UpdatedAt: e.UpdatedAt,
 	}

@@ -26,6 +26,7 @@ type IdentityProviderView struct {
 	ID        string `json:"id"`
 	Alias     string `json:"alias"`
 	Name      string `json:"name"`
+	Kind      string `json:"kind"` // oidc, github or entra
 	Enabled   bool   `json:"enabled"`
 	IssuerURL string `json:"issuer_url"`
 	ClientID  string `json:"client_id"`
@@ -40,14 +41,16 @@ type IdentityProviderView struct {
 	TrustEmail        bool              `json:"trust_email"`
 	LinkByEmail       bool              `json:"link_by_email"`
 	AllowedDomains    []string          `json:"allowed_domains"`
+	AllowedTenants    []string          `json:"allowed_tenants"`
 	RedirectByDefault bool              `json:"redirect_by_default"`
 	CreatedAt         time.Time         `json:"created_at"`
 }
 
 // IdentityProviderInput: nil fields are unchanged (update) or default
-// (create). Alias is only read at creation.
+// (create). Alias and Kind are only read at creation.
 type IdentityProviderInput struct {
 	Alias             *string
+	Kind              *string // oidc (default), github or entra
 	Name              *string
 	Enabled           *bool
 	IssuerURL         *string
@@ -61,6 +64,7 @@ type IdentityProviderInput struct {
 	TrustEmail        *bool
 	LinkByEmail       *bool
 	AllowedDomains    *[]string
+	AllowedTenants    *[]string // Entra ID only
 	RedirectByDefault *bool
 	// RemoveLinks (update) unlinks every user. For a new client id at a
 	// provider that names its users per application (Entra ID): nobody would
@@ -74,6 +78,12 @@ var (
 	domainRE        = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$`)
 	// claimAttributes: what ClaimMapping may redirect to another claim.
 	claimAttributes = []string{"username", "email", "given_name", "family_name"}
+	// fixedIssuers: the issuer recorded for the providers that are not found
+	// by discovery; the federation client knows their endpoints.
+	fixedIssuers = map[domain.IdentityProviderKind]string{
+		domain.IdentityProviderGitHub: "https://github.com",
+		domain.IdentityProviderEntra:  "https://login.microsoftonline.com/common/v2.0",
+	}
 )
 
 // FederationCallbackURL is the redirect URI to register at a provider.
@@ -89,11 +99,11 @@ func (s *AdminService) identityProviderView(ctx context.Context, realm *domain.R
 		return IdentityProviderView{}, fmt.Errorf("identity provider: %w", err)
 	}
 	return IdentityProviderView{
-		ID: p.ID, Alias: p.Alias, Name: p.Name, Enabled: p.Enabled, IssuerURL: p.IssuerURL, ClientID: p.ClientID,
+		ID: p.ID, Alias: p.Alias, Name: p.Name, Kind: string(p.Kind), Enabled: p.Enabled, IssuerURL: p.IssuerURL, ClientID: p.ClientID,
 		HasSecret: p.SealedClientSecret != "", RedirectURI: FederationCallbackURL(s.d.PublicURL, realm.Name, p.Alias),
 		Scopes: nonNil(p.Scopes), ClaimMapping: p.ClaimMapping, AutoProvisioning: p.AutoProvisioning,
 		DefaultRoles: nonNil(roles), DefaultGroups: nonNil(groups), TrustEmail: p.TrustEmail,
-		LinkByEmail: p.LinkByEmail, AllowedDomains: nonNil(p.AllowedDomains), RedirectByDefault: p.RedirectByDefault,
+		LinkByEmail: p.LinkByEmail, AllowedDomains: nonNil(p.AllowedDomains), AllowedTenants: nonNil(p.AllowedTenants), RedirectByDefault: p.RedirectByDefault,
 		CreatedAt: p.CreatedAt,
 	}, nil
 }
@@ -184,6 +194,21 @@ func idpDomains(in []string) ([]string, error) {
 	return out, nil
 }
 
+// idpTenants: Entra ID tenant ids, GUIDs as Entra ID writes them.
+func idpTenants(in []string) ([]string, error) {
+	out := []string{}
+	for _, t := range in {
+		id, err := uuid.Parse(strings.TrimSpace(t))
+		if err != nil {
+			return nil, adminInvalid("allowed_tenants", i18n.M("admin.error.idp_tenant", "allowed_tenants: \"{name}\" is not a tenant id (a GUID)", "name", t))
+		}
+		if !slices.Contains(out, id.String()) {
+			out = append(out, id.String())
+		}
+	}
+	return out, nil
+}
+
 // apply copies the fields of in that are set onto p, checked, and says which.
 func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
 	changed := []string{}
@@ -246,6 +271,15 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		}
 		changed = append(changed, "allowed_domains")
 	}
+	if in.AllowedTenants != nil {
+		if p.AllowedTenants, err = idpTenants(*in.AllowedTenants); err != nil {
+			return nil, err
+		}
+		if len(p.AllowedTenants) > 0 && p.Kind != domain.IdentityProviderEntra {
+			return nil, adminInvalid("allowed_tenants", i18n.M("admin.error.idp_tenants_entra", "allowed_tenants: only for an Entra ID provider"))
+		}
+		changed = append(changed, "allowed_tenants")
+	}
 	if in.DefaultRoles != nil {
 		if p.DefaultRoles, err = s.checkRoleIDs(ctx, realm.ID, *in.DefaultRoles); err != nil {
 			return nil, err
@@ -275,6 +309,10 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 	if !p.Enabled { // the sign-in page cannot send anybody there
 		p.RedirectByDefault = false
 	}
+	// Any tenant's administrator can give its users any address (nOAuth).
+	if p.TrustEmail && p.Kind == domain.IdentityProviderEntra {
+		return nil, adminInvalid("trust_email", i18n.M("admin.error.idp_trust_entra", "trust_email: not for Entra ID, whose addresses are not verified. Ask for the xms_edov claim instead"))
+	}
 	return changed, nil
 }
 
@@ -283,12 +321,22 @@ func (s *AdminService) CreateIdentityProvider(ctx context.Context, actor AdminAc
 	if !providerAliasRE.MatchString(alias) {
 		return IdentityProviderView{}, adminInvalid("alias", i18n.M("admin.error.idp_alias", "alias: lower-case letters, digits and dashes, 1 to 63 characters"))
 	}
-	if in.Name == nil || in.IssuerURL == nil || in.ClientID == nil {
-		return IdentityProviderView{}, adminInvalid("issuer_url", i18n.M("admin.error.idp_required", "name, issuer_url and client_id are required"))
+	kind := domain.IdentityProviderKind(strOr(in.Kind, string(domain.IdentityProviderOIDC)))
+	if _, fixed := fixedIssuers[kind]; kind != domain.IdentityProviderOIDC && !fixed {
+		return IdentityProviderView{}, adminInvalid("kind", i18n.M("admin.error.idp_kind", "kind: oidc, github or entra"))
+	}
+	scopes := []string{"profile", "email"}
+	if kind == domain.IdentityProviderGitHub {
+		scopes = []string{"read:user", "user:email"}
+	}
+	if in.Name == nil || in.ClientID == nil || (in.IssuerURL == nil && kind == domain.IdentityProviderOIDC) {
+		return IdentityProviderView{}, adminInvalid("issuer_url", i18n.M("admin.error.idp_required", "name and client_id are required, and issuer_url for a generic OIDC provider"))
 	}
 	now := s.d.Now()
-	p := &domain.IdentityProvider{ID: uuid.NewString(), RealmID: realm.ID, Alias: alias, Enabled: true,
-		Scopes: []string{"profile", "email"}, ClaimMapping: map[string]string{}, CreatedAt: now, UpdatedAt: now}
+	// The issuer of GitHub and Entra ID is set here: another one in the input
+	// is refused as a change of issuer.
+	p := &domain.IdentityProvider{ID: uuid.NewString(), RealmID: realm.ID, Alias: alias, Kind: kind, Enabled: true,
+		IssuerURL: fixedIssuers[kind], Scopes: scopes, ClaimMapping: map[string]string{}, CreatedAt: now, UpdatedAt: now}
 	if _, err := s.applyProviderInput(ctx, realm, p, in); err != nil {
 		return IdentityProviderView{}, err
 	}
@@ -308,7 +356,7 @@ func (s *AdminService) CreateIdentityProvider(ctx context.Context, actor AdminAc
 		return IdentityProviderView{}, fmt.Errorf("create identity provider: %w", err)
 	}
 	s.auditAdmin(ctx, actor, realm.ID, audit.IdentityProviderCreated, "IdentityProvider", p.ID, domain.AuditLogInfo, map[string]interface{}{
-		"alias": p.Alias, "issuer": p.IssuerURL, "enabled": p.Enabled, "auto_provisioning": p.AutoProvisioning, "link_by_email": p.LinkByEmail,
+		"alias": p.Alias, "kind": p.Kind, "issuer": p.IssuerURL, "enabled": p.Enabled, "auto_provisioning": p.AutoProvisioning, "link_by_email": p.LinkByEmail,
 	})
 	return s.identityProviderView(ctx, realm, p)
 }

@@ -22,6 +22,16 @@ const (
 	IdentityProviderSAML2 IdentityProviderProtocol = "saml2"
 )
 
+// IdentityProviderKind: which provider an OIDC one is. A generic one is
+// found by discovery at its issuer; the others need their own handling.
+type IdentityProviderKind string
+
+const (
+	IdentityProviderKindOIDC   IdentityProviderKind = "oidc"
+	IdentityProviderKindGitHub IdentityProviderKind = "github" // OAuth 2, no ID token
+	IdentityProviderKindEntra  IdentityProviderKind = "entra"  // multi-tenant: one issuer per tenant
+)
+
 type IdentityProviderStatus string
 
 const (
@@ -50,6 +60,7 @@ func (IdentityProvider) Fields() []ent.Field {
 		field.String("alias").NotEmpty().Immutable(),
 		field.String("name").NotEmpty(), // shown on the sign-in button
 		field.String("protocol").GoType(IdentityProviderProtocol("")).Immutable(),
+		field.String("kind").GoType(IdentityProviderKind("")).Default(string(IdentityProviderKindOIDC)).Immutable(),
 		field.String("status").GoType(IdentityProviderStatus("")).Default(string(IdentityProviderActive)),
 		field.Time("created_at").Default(func() time.Time { return time.Now() }).Immutable(),
 		field.Time("updated_at").Default(func() time.Time { return time.Now() }).UpdateDefault(func() time.Time { return time.Now() }),
@@ -82,6 +93,8 @@ func (IdentityProvider) Fields() []ent.Field {
 		// allowed_domains: e-mail domains accepted to link or create an
 		// account; empty: any.
 		field.JSON("allowed_domains", []string{}).Optional(),
+		// allowed_tenants: the Entra ID tenant ids (tid) accepted; empty: any.
+		field.JSON("allowed_tenants", []string{}).Optional(),
 		// redirect_by_default: the sign-in page sends the browser straight
 		// to this provider. At most one per realm.
 		field.Bool("redirect_by_default").Default(false),

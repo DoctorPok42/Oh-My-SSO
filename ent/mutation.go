@@ -20788,6 +20788,7 @@ type IdentityProviderMutation struct {
 	alias                       *string
 	name                        *string
 	protocol                    *schema.IdentityProviderProtocol
+	kind                        *schema.IdentityProviderKind
 	status                      *schema.IdentityProviderStatus
 	created_at                  *time.Time
 	updated_at                  *time.Time
@@ -20813,6 +20814,8 @@ type IdentityProviderMutation struct {
 	link_by_email               *bool
 	allowed_domains             *[]string
 	appendallowed_domains       []string
+	allowed_tenants             *[]string
+	appendallowed_tenants       []string
 	redirect_by_default         *bool
 	clearedFields               map[string]struct{}
 	realm                       *string
@@ -21107,6 +21110,42 @@ func (m *IdentityProviderMutation) OldProtocol(ctx context.Context) (v schema.Id
 // ResetProtocol resets all changes to the "protocol" field.
 func (m *IdentityProviderMutation) ResetProtocol() {
 	m.protocol = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *IdentityProviderMutation) SetKind(spk schema.IdentityProviderKind) {
+	m.kind = &spk
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *IdentityProviderMutation) Kind() (r schema.IdentityProviderKind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldKind(ctx context.Context) (v schema.IdentityProviderKind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *IdentityProviderMutation) ResetKind() {
+	m.kind = nil
 }
 
 // SetStatus sets the "status" field.
@@ -22124,6 +22163,71 @@ func (m *IdentityProviderMutation) ResetAllowedDomains() {
 	delete(m.clearedFields, identityprovider.FieldAllowedDomains)
 }
 
+// SetAllowedTenants sets the "allowed_tenants" field.
+func (m *IdentityProviderMutation) SetAllowedTenants(s []string) {
+	m.allowed_tenants = &s
+	m.appendallowed_tenants = nil
+}
+
+// AllowedTenants returns the value of the "allowed_tenants" field in the mutation.
+func (m *IdentityProviderMutation) AllowedTenants() (r []string, exists bool) {
+	v := m.allowed_tenants
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowedTenants returns the old "allowed_tenants" field's value of the IdentityProvider entity.
+// If the IdentityProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IdentityProviderMutation) OldAllowedTenants(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowedTenants is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowedTenants requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowedTenants: %w", err)
+	}
+	return oldValue.AllowedTenants, nil
+}
+
+// AppendAllowedTenants adds s to the "allowed_tenants" field.
+func (m *IdentityProviderMutation) AppendAllowedTenants(s []string) {
+	m.appendallowed_tenants = append(m.appendallowed_tenants, s...)
+}
+
+// AppendedAllowedTenants returns the list of values that were appended to the "allowed_tenants" field in this mutation.
+func (m *IdentityProviderMutation) AppendedAllowedTenants() ([]string, bool) {
+	if len(m.appendallowed_tenants) == 0 {
+		return nil, false
+	}
+	return m.appendallowed_tenants, true
+}
+
+// ClearAllowedTenants clears the value of the "allowed_tenants" field.
+func (m *IdentityProviderMutation) ClearAllowedTenants() {
+	m.allowed_tenants = nil
+	m.appendallowed_tenants = nil
+	m.clearedFields[identityprovider.FieldAllowedTenants] = struct{}{}
+}
+
+// AllowedTenantsCleared returns if the "allowed_tenants" field was cleared in this mutation.
+func (m *IdentityProviderMutation) AllowedTenantsCleared() bool {
+	_, ok := m.clearedFields[identityprovider.FieldAllowedTenants]
+	return ok
+}
+
+// ResetAllowedTenants resets all changes to the "allowed_tenants" field.
+func (m *IdentityProviderMutation) ResetAllowedTenants() {
+	m.allowed_tenants = nil
+	m.appendallowed_tenants = nil
+	delete(m.clearedFields, identityprovider.FieldAllowedTenants)
+}
+
 // SetRedirectByDefault sets the "redirect_by_default" field.
 func (m *IdentityProviderMutation) SetRedirectByDefault(b bool) {
 	m.redirect_by_default = &b
@@ -22275,7 +22379,7 @@ func (m *IdentityProviderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *IdentityProviderMutation) Fields() []string {
-	fields := make([]string, 0, 27)
+	fields := make([]string, 0, 29)
 	if m.realm != nil {
 		fields = append(fields, identityprovider.FieldRealmID)
 	}
@@ -22290,6 +22394,9 @@ func (m *IdentityProviderMutation) Fields() []string {
 	}
 	if m.protocol != nil {
 		fields = append(fields, identityprovider.FieldProtocol)
+	}
+	if m.kind != nil {
+		fields = append(fields, identityprovider.FieldKind)
 	}
 	if m.status != nil {
 		fields = append(fields, identityprovider.FieldStatus)
@@ -22354,6 +22461,9 @@ func (m *IdentityProviderMutation) Fields() []string {
 	if m.allowed_domains != nil {
 		fields = append(fields, identityprovider.FieldAllowedDomains)
 	}
+	if m.allowed_tenants != nil {
+		fields = append(fields, identityprovider.FieldAllowedTenants)
+	}
 	if m.redirect_by_default != nil {
 		fields = append(fields, identityprovider.FieldRedirectByDefault)
 	}
@@ -22375,6 +22485,8 @@ func (m *IdentityProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case identityprovider.FieldProtocol:
 		return m.Protocol()
+	case identityprovider.FieldKind:
+		return m.Kind()
 	case identityprovider.FieldStatus:
 		return m.Status()
 	case identityprovider.FieldCreatedAt:
@@ -22417,6 +22529,8 @@ func (m *IdentityProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.LinkByEmail()
 	case identityprovider.FieldAllowedDomains:
 		return m.AllowedDomains()
+	case identityprovider.FieldAllowedTenants:
+		return m.AllowedTenants()
 	case identityprovider.FieldRedirectByDefault:
 		return m.RedirectByDefault()
 	}
@@ -22438,6 +22552,8 @@ func (m *IdentityProviderMutation) OldField(ctx context.Context, name string) (e
 		return m.OldName(ctx)
 	case identityprovider.FieldProtocol:
 		return m.OldProtocol(ctx)
+	case identityprovider.FieldKind:
+		return m.OldKind(ctx)
 	case identityprovider.FieldStatus:
 		return m.OldStatus(ctx)
 	case identityprovider.FieldCreatedAt:
@@ -22480,6 +22596,8 @@ func (m *IdentityProviderMutation) OldField(ctx context.Context, name string) (e
 		return m.OldLinkByEmail(ctx)
 	case identityprovider.FieldAllowedDomains:
 		return m.OldAllowedDomains(ctx)
+	case identityprovider.FieldAllowedTenants:
+		return m.OldAllowedTenants(ctx)
 	case identityprovider.FieldRedirectByDefault:
 		return m.OldRedirectByDefault(ctx)
 	}
@@ -22525,6 +22643,13 @@ func (m *IdentityProviderMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetProtocol(v)
+		return nil
+	case identityprovider.FieldKind:
+		v, ok := value.(schema.IdentityProviderKind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
 		return nil
 	case identityprovider.FieldStatus:
 		v, ok := value.(schema.IdentityProviderStatus)
@@ -22673,6 +22798,13 @@ func (m *IdentityProviderMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetAllowedDomains(v)
 		return nil
+	case identityprovider.FieldAllowedTenants:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowedTenants(v)
+		return nil
 	case identityprovider.FieldRedirectByDefault:
 		v, ok := value.(bool)
 		if !ok {
@@ -22755,6 +22887,9 @@ func (m *IdentityProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(identityprovider.FieldAllowedDomains) {
 		fields = append(fields, identityprovider.FieldAllowedDomains)
 	}
+	if m.FieldCleared(identityprovider.FieldAllowedTenants) {
+		fields = append(fields, identityprovider.FieldAllowedTenants)
+	}
 	return fields
 }
 
@@ -22814,6 +22949,9 @@ func (m *IdentityProviderMutation) ClearField(name string) error {
 	case identityprovider.FieldAllowedDomains:
 		m.ClearAllowedDomains()
 		return nil
+	case identityprovider.FieldAllowedTenants:
+		m.ClearAllowedTenants()
+		return nil
 	}
 	return fmt.Errorf("unknown IdentityProvider nullable field %s", name)
 }
@@ -22836,6 +22974,9 @@ func (m *IdentityProviderMutation) ResetField(name string) error {
 		return nil
 	case identityprovider.FieldProtocol:
 		m.ResetProtocol()
+		return nil
+	case identityprovider.FieldKind:
+		m.ResetKind()
 		return nil
 	case identityprovider.FieldStatus:
 		m.ResetStatus()
@@ -22899,6 +23040,9 @@ func (m *IdentityProviderMutation) ResetField(name string) error {
 		return nil
 	case identityprovider.FieldAllowedDomains:
 		m.ResetAllowedDomains()
+		return nil
+	case identityprovider.FieldAllowedTenants:
+		m.ResetAllowedTenants()
 		return nil
 	case identityprovider.FieldRedirectByDefault:
 		m.ResetRedirectByDefault()

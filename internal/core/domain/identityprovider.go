@@ -6,8 +6,16 @@ import (
 	"time"
 )
 
+type IdentityProviderKind string
+
+const (
+	IdentityProviderOIDC   IdentityProviderKind = "oidc"
+	IdentityProviderGitHub IdentityProviderKind = "github" // OAuth 2, no ID token
+	IdentityProviderEntra  IdentityProviderKind = "entra"  // multi-tenant: one issuer per tenant
+)
+
 // IdentityProvider is an external identity provider of a realm: the users
-// sign in through it ("sign in with the company account"). Only OIDC for now.
+// sign in through it ("sign in with the company account"): OIDC, GitHub (OAuth 2) or Entra ID.
 type IdentityProvider struct {
 	ID      string
 	RealmID string
@@ -16,6 +24,8 @@ type IdentityProvider struct {
 	// Name: shown on the sign-in button.
 	Name    string
 	Enabled bool
+	// Kind: generic OIDC, GitHub or Entra ID. Never changes.
+	Kind IdentityProviderKind
 
 	IssuerURL string // discovery: <IssuerURL>/.well-known/openid-configuration
 	ClientID  string
@@ -38,6 +48,8 @@ type IdentityProvider struct {
 	LinkByEmail bool
 	// AllowedDomains: e-mail domains accepted; empty: any.
 	AllowedDomains []string
+	// AllowedTenants: Entra ID tenant ids (tid) accepted; empty: any.
+	AllowedTenants []string
 	// RedirectByDefault: the sign-in page goes straight to it.
 	RedirectByDefault bool
 

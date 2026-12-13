@@ -61,6 +61,20 @@ func (_c *IdentityProviderCreate) SetProtocol(v schema.IdentityProviderProtocol)
 	return _c
 }
 
+// SetKind sets the "kind" field.
+func (_c *IdentityProviderCreate) SetKind(v schema.IdentityProviderKind) *IdentityProviderCreate {
+	_c.mutation.SetKind(v)
+	return _c
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_c *IdentityProviderCreate) SetNillableKind(v *schema.IdentityProviderKind) *IdentityProviderCreate {
+	if v != nil {
+		_c.SetKind(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *IdentityProviderCreate) SetStatus(v schema.IdentityProviderStatus) *IdentityProviderCreate {
 	_c.mutation.SetStatus(v)
@@ -315,6 +329,12 @@ func (_c *IdentityProviderCreate) SetAllowedDomains(v []string) *IdentityProvide
 	return _c
 }
 
+// SetAllowedTenants sets the "allowed_tenants" field.
+func (_c *IdentityProviderCreate) SetAllowedTenants(v []string) *IdentityProviderCreate {
+	_c.mutation.SetAllowedTenants(v)
+	return _c
+}
+
 // SetRedirectByDefault sets the "redirect_by_default" field.
 func (_c *IdentityProviderCreate) SetRedirectByDefault(v bool) *IdentityProviderCreate {
 	_c.mutation.SetRedirectByDefault(v)
@@ -402,6 +422,10 @@ func (_c *IdentityProviderCreate) defaults() {
 		v := identityprovider.DefaultManagedBy
 		_c.mutation.SetManagedBy(v)
 	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		v := identityprovider.DefaultKind
+		_c.mutation.SetKind(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := identityprovider.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -467,6 +491,9 @@ func (_c *IdentityProviderCreate) check() error {
 	}
 	if _, ok := _c.mutation.Protocol(); !ok {
 		return &ValidationError{Name: "protocol", err: errors.New(`ent: missing required field "IdentityProvider.protocol"`)}
+	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "IdentityProvider.kind"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "IdentityProvider.status"`)}
@@ -547,6 +574,10 @@ func (_c *IdentityProviderCreate) createSpec() (*IdentityProvider, *sqlgraph.Cre
 	if value, ok := _c.mutation.Protocol(); ok {
 		_spec.SetField(identityprovider.FieldProtocol, field.TypeString, value)
 		_node.Protocol = value
+	}
+	if value, ok := _c.mutation.Kind(); ok {
+		_spec.SetField(identityprovider.FieldKind, field.TypeString, value)
+		_node.Kind = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(identityprovider.FieldStatus, field.TypeString, value)
@@ -631,6 +662,10 @@ func (_c *IdentityProviderCreate) createSpec() (*IdentityProvider, *sqlgraph.Cre
 	if value, ok := _c.mutation.AllowedDomains(); ok {
 		_spec.SetField(identityprovider.FieldAllowedDomains, field.TypeJSON, value)
 		_node.AllowedDomains = value
+	}
+	if value, ok := _c.mutation.AllowedTenants(); ok {
+		_spec.SetField(identityprovider.FieldAllowedTenants, field.TypeJSON, value)
+		_node.AllowedTenants = value
 	}
 	if value, ok := _c.mutation.RedirectByDefault(); ok {
 		_spec.SetField(identityprovider.FieldRedirectByDefault, field.TypeBool, value)

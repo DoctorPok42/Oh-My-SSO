@@ -30,6 +30,8 @@ type IdentityProvider struct {
 	Name string `json:"name,omitempty"`
 	// Protocol holds the value of the "protocol" field.
 	Protocol schema.IdentityProviderProtocol `json:"protocol,omitempty"`
+	// Kind holds the value of the "kind" field.
+	Kind schema.IdentityProviderKind `json:"kind,omitempty"`
 	// Status holds the value of the "status" field.
 	Status schema.IdentityProviderStatus `json:"status,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -72,6 +74,8 @@ type IdentityProvider struct {
 	LinkByEmail bool `json:"link_by_email,omitempty"`
 	// AllowedDomains holds the value of the "allowed_domains" field.
 	AllowedDomains []string `json:"allowed_domains,omitempty"`
+	// AllowedTenants holds the value of the "allowed_tenants" field.
+	AllowedTenants []string `json:"allowed_tenants,omitempty"`
 	// RedirectByDefault holds the value of the "redirect_by_default" field.
 	RedirectByDefault bool `json:"redirect_by_default,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -116,11 +120,11 @@ func (*IdentityProvider) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case identityprovider.FieldScopesRequested, identityprovider.FieldAttributeMapping, identityprovider.FieldDefaultRoles, identityprovider.FieldDefaultGroups, identityprovider.FieldAllowedDomains:
+		case identityprovider.FieldScopesRequested, identityprovider.FieldAttributeMapping, identityprovider.FieldDefaultRoles, identityprovider.FieldDefaultGroups, identityprovider.FieldAllowedDomains, identityprovider.FieldAllowedTenants:
 			values[i] = new([]byte)
 		case identityprovider.FieldAutoProvisioning, identityprovider.FieldTrustEmail, identityprovider.FieldLinkByEmail, identityprovider.FieldRedirectByDefault:
 			values[i] = new(sql.NullBool)
-		case identityprovider.FieldID, identityprovider.FieldRealmID, identityprovider.FieldManagedBy, identityprovider.FieldAlias, identityprovider.FieldName, identityprovider.FieldProtocol, identityprovider.FieldStatus, identityprovider.FieldIssuerURL, identityprovider.FieldClientID, identityprovider.FieldSealedClientSecret, identityprovider.FieldAuthorizationEndpoint, identityprovider.FieldTokenEndpoint, identityprovider.FieldUserinfoEndpoint, identityprovider.FieldJwksURI, identityprovider.FieldIdpEntityID, identityprovider.FieldIdpSSOURL, identityprovider.FieldIdpCertificate:
+		case identityprovider.FieldID, identityprovider.FieldRealmID, identityprovider.FieldManagedBy, identityprovider.FieldAlias, identityprovider.FieldName, identityprovider.FieldProtocol, identityprovider.FieldKind, identityprovider.FieldStatus, identityprovider.FieldIssuerURL, identityprovider.FieldClientID, identityprovider.FieldSealedClientSecret, identityprovider.FieldAuthorizationEndpoint, identityprovider.FieldTokenEndpoint, identityprovider.FieldUserinfoEndpoint, identityprovider.FieldJwksURI, identityprovider.FieldIdpEntityID, identityprovider.FieldIdpSSOURL, identityprovider.FieldIdpCertificate:
 			values[i] = new(sql.NullString)
 		case identityprovider.FieldCreatedAt, identityprovider.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -174,6 +178,12 @@ func (_m *IdentityProvider) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field protocol", values[i])
 			} else if value.Valid {
 				_m.Protocol = schema.IdentityProviderProtocol(value.String)
+			}
+		case identityprovider.FieldKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field kind", values[i])
+			} else if value.Valid {
+				_m.Kind = schema.IdentityProviderKind(value.String)
 			}
 		case identityprovider.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -311,6 +321,14 @@ func (_m *IdentityProvider) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field allowed_domains: %w", err)
 				}
 			}
+		case identityprovider.FieldAllowedTenants:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field allowed_tenants", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AllowedTenants); err != nil {
+					return fmt.Errorf("unmarshal field allowed_tenants: %w", err)
+				}
+			}
 		case identityprovider.FieldRedirectByDefault:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field redirect_by_default", values[i])
@@ -378,6 +396,9 @@ func (_m *IdentityProvider) String() string {
 	builder.WriteString("protocol=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Protocol))
 	builder.WriteString(", ")
+	builder.WriteString("kind=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
+	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
@@ -439,6 +460,9 @@ func (_m *IdentityProvider) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("allowed_domains=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowedDomains))
+	builder.WriteString(", ")
+	builder.WriteString("allowed_tenants=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowedTenants))
 	builder.WriteString(", ")
 	builder.WriteString("redirect_by_default=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RedirectByDefault))

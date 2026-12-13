@@ -13,6 +13,7 @@ import (
 // removes the secret.
 type identityProviderJSON struct {
 	Alias             *string            `json:"alias"`
+	Kind              *string            `json:"kind"`
 	Name              *string            `json:"name"`
 	Enabled           *bool              `json:"enabled"`
 	IssuerURL         *string            `json:"issuer_url"`
@@ -26,6 +27,7 @@ type identityProviderJSON struct {
 	TrustEmail        *bool              `json:"trust_email"`
 	LinkByEmail       *bool              `json:"link_by_email"`
 	AllowedDomains    *[]string          `json:"allowed_domains"`
+	AllowedTenants    *[]string          `json:"allowed_tenants"`
 	RedirectByDefault *bool              `json:"redirect_by_default"`
 	RemoveLinks       bool               `json:"remove_links"`
 }

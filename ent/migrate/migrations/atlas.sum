@@ -1,4 +1,4 @@
-h1:tercMFjbmFSEkYW6q0AIULroRF0BDSY29jFXUfPyFxo=
+h1:BgLUoCVw4U6Wj8MpFWm4gBCQFYciJl0KyRczXG+BHJI=
 20260911235655_unnamed_migration.sql h1:T9jMdh02PzNWOEBxR23qkTvS3ASuXIdCln0XXX+ZPrI=
 20260924144340_sessions.sql h1:BaRgGUAxm3O7Z1hNUDew1IQ4fl0JLAzo0miODlR7tAw=
 20261005191224_pairwise_subject_and_amr.sql h1:qt5P4RmPSXWuYPWctJV5/qMKs1D+nXuIf577rG8Iucc=
@@ -56,3 +56,4 @@ h1:tercMFjbmFSEkYW6q0AIULroRF0BDSY29jFXUfPyFxo=
 20261208140000_audit_chain.sql h1:xKJ618umLprXMUKE4ftpW9NJMNdeYnR1l5aa7tpsC6Y=
 20261209191005_required_actions.sql h1:Gtaxw/nvv9mINjDAQEtUGS6Ovp5Oea+a20QRMN55RdU=
 20261211131407_identity_providers.sql h1:edahnRTWvTpF8OFgEXxCLedaMhO52Ja3ir3oyL/4vMA=
+20261213214204_identity_provider_kind.sql h1:mxf1IN4UjXra1dJ0uitsFA02M4B/3A41exjpaF300K8=

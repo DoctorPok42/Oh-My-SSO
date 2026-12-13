@@ -93,6 +93,12 @@ func Protocol(v schema.IdentityProviderProtocol) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldEQ(FieldProtocol, vc))
 }
 
+// Kind applies equality check predicate on the "kind" field. It's identical to KindEQ.
+func Kind(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldEQ(FieldKind, vc))
+}
+
 // Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
 func Status(v schema.IdentityProviderStatus) predicate.IdentityProvider {
 	vc := string(v)
@@ -540,6 +546,90 @@ func ProtocolEqualFold(v schema.IdentityProviderProtocol) predicate.IdentityProv
 func ProtocolContainsFold(v schema.IdentityProviderProtocol) predicate.IdentityProvider {
 	vc := string(v)
 	return predicate.IdentityProvider(sql.FieldContainsFold(FieldProtocol, vc))
+}
+
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldEQ(FieldKind, vc))
+}
+
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldNEQ(FieldKind, vc))
+}
+
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...schema.IdentityProviderKind) predicate.IdentityProvider {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = string(vs[i])
+	}
+	return predicate.IdentityProvider(sql.FieldIn(FieldKind, v...))
+}
+
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...schema.IdentityProviderKind) predicate.IdentityProvider {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = string(vs[i])
+	}
+	return predicate.IdentityProvider(sql.FieldNotIn(FieldKind, v...))
+}
+
+// KindGT applies the GT predicate on the "kind" field.
+func KindGT(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldGT(FieldKind, vc))
+}
+
+// KindGTE applies the GTE predicate on the "kind" field.
+func KindGTE(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldGTE(FieldKind, vc))
+}
+
+// KindLT applies the LT predicate on the "kind" field.
+func KindLT(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldLT(FieldKind, vc))
+}
+
+// KindLTE applies the LTE predicate on the "kind" field.
+func KindLTE(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldLTE(FieldKind, vc))
+}
+
+// KindContains applies the Contains predicate on the "kind" field.
+func KindContains(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldContains(FieldKind, vc))
+}
+
+// KindHasPrefix applies the HasPrefix predicate on the "kind" field.
+func KindHasPrefix(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldHasPrefix(FieldKind, vc))
+}
+
+// KindHasSuffix applies the HasSuffix predicate on the "kind" field.
+func KindHasSuffix(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldHasSuffix(FieldKind, vc))
+}
+
+// KindEqualFold applies the EqualFold predicate on the "kind" field.
+func KindEqualFold(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldEqualFold(FieldKind, vc))
+}
+
+// KindContainsFold applies the ContainsFold predicate on the "kind" field.
+func KindContainsFold(v schema.IdentityProviderKind) predicate.IdentityProvider {
+	vc := string(v)
+	return predicate.IdentityProvider(sql.FieldContainsFold(FieldKind, vc))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.
@@ -1534,6 +1624,16 @@ func AllowedDomainsIsNil() predicate.IdentityProvider {
 // AllowedDomainsNotNil applies the NotNil predicate on the "allowed_domains" field.
 func AllowedDomainsNotNil() predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldNotNull(FieldAllowedDomains))
+}
+
+// AllowedTenantsIsNil applies the IsNil predicate on the "allowed_tenants" field.
+func AllowedTenantsIsNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIsNull(FieldAllowedTenants))
+}
+
+// AllowedTenantsNotNil applies the NotNil predicate on the "allowed_tenants" field.
+func AllowedTenantsNotNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotNull(FieldAllowedTenants))
 }
 
 // RedirectByDefaultEQ applies the EQ predicate on the "redirect_by_default" field.

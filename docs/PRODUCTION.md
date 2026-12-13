@@ -463,25 +463,37 @@ The issuer must read `https://sso.example.com/r/<realm>` everywhere.
   whole URL again to change it). https and public addresses only, unless `WEBHOOK_PRIVATE_NETWORKS=true` (then http
   and private addresses too, e.g. a collector next to the IdP). Delivered and failed rows go with
   `expired_data_retention_days`; deleting a webhook deletes its log.
-- **External identity providers** (OIDC, console *Identity providers*, per realm):
-  - Register the **Redirect URI** shown in the drawer (`<PUBLIC_URL>/r/<realm>/federation/<alias>/callback`), then
-    set the issuer, client id and secret (stored encrypted). Entra ID: `https://login.microsoftonline.com/<tenant id>/v2.0`
-    (one tenant; `common` is not supported). Google: `https://accounts.google.com`.
-  - Account found in this order: already linked; else the account with the same e-mail address (**Link**); else a new
-    one (**Create**); else refused. Linking and creating need a verified address (`email_verified`, or **Trust its
-    e-mail addresses**, only for a provider that checks addresses: a single Entra tenant, Google Workspace).
-  - An account is linked to one person per provider. The issuer cannot change. When a provider makes a person's
-    account again, unlink it in the user drawer; for a new Entra client id, tick **Unlink every user**.
-  - Entra ID: add the optional claim `auth_time` to the ID token (needed to sign in again), and map `email` to
-    `preferred_username` if the address is not in the token. `/userinfo` is asked when the token has no address.
-  - Without `auth_time`, a new account can only add its first factor during the step-up window after its creation:
-    prefer a provider that sends it.
-  - Second factor and required actions apply after the provider, as after a password. Disabling an account at the
-    provider does not end its sessions here.
-  - **Send users straight to this provider** (one per realm) skips the form, except after signing out. If the
-    provider is down: `<PUBLIC_URL>/r/<realm>/account?local=1`, then the password.
-  - Changing a provider needs `realm:write` and `user:write`. https only, unless `FEDERATION_PRIVATE_NETWORKS=true`.
-    Starts per address: `RATE_LIMIT_FEDERATION_PER_IP` (300/1m).
+- **External identity providers** (console *Identity providers*, per realm). Kinds, set at creation: generic OIDC
+  (Entra ID single tenant, Google, any OpenID Connect provider), **GitHub**, **Entra ID multi-tenant**.
+  - Register the **Redirect URI** shown in the drawer (`<PUBLIC_URL>/r/<realm>/federation/<alias>/callback`), then set
+    the issuer (Entra ID single tenant: `https://login.microsoftonline.com/<tenant id>/v2.0`; Google:
+    `https://accounts.google.com`), client id and secret (stored encrypted). Changing a provider needs `realm:write`
+    and `user:write`. https only, unless `FEDERATION_PRIVATE_NETWORKS=true`. Starts per address:
+    `RATE_LIMIT_FEDERATION_PER_IP` (300/1m).
+  - Account, in order: already linked; else the one with the same e-mail address (**Link**); else a new one (**Create**);
+    else refused. Linking and creating need a verified address: `email_verified`, or **Trust its e-mail addresses**
+    (only for a provider that checks them: a single Entra tenant, Google Workspace).
+  - One person per provider; the issuer cannot change. To re-link a person whose account the provider made again,
+    unlink it in the user drawer. For a new Entra client id, tick **Unlink every user**.
+  - Generic Entra ID: add the optional claim `auth_time` to the ID token (needed to sign in again) and `email` if it
+    is not in the token; otherwise `/userinfo` is asked.
+  - Without `auth_time`, a new account can add its first factor only in the step-up window after its creation: prefer
+    a provider that sends it. Second factor and required actions apply after the provider, as after a password.
+    Disabling an account at the provider does not end its sessions here.
+  - **Send users straight to this provider** (one per realm) skips the form, except after sign-out. If the provider is
+    down: `<PUBLIC_URL>/r/<realm>/account?local=1`, then the password.
+  - **GitHub**: an OAuth app (or GitHub App) with the Redirect URI as callback; scopes `read:user user:email`. The
+    account is the numeric id, not the login. The address is the primary one GitHub verified; without `user:email`,
+    there is none (no link, no creation). A new sign-in cannot be asked: a step-up is refused (`reauth_unproven`) and
+    sessions are *unproven*, so applications sending `prompt=login`, `max_age` or SAML `ForceAuthn` cannot sign in
+    through GitHub. github.com only, not GitHub Enterprise Server.
+  - **Entra ID multi-tenant**: an app registration with *Accounts in any organizational directory* (personal accounts
+    optional). It signs in at `common`; each tenant's issuer is checked, and the token's `tid` must match it.
+    **Accepted tenants** (tenant ids) limit them; empty: any tenant, personal accounts included. Entra ID does not verify
+    `email`, which any tenant's administrator can set (nOAuth): an address counts as verified only with the optional
+    claim `xms_edov` (add it with `email` and `auth_time` in *Token configuration*), and **Trust its e-mail addresses**
+    is refused. Without `xms_edov`, linking by address and creation are refused. For a single tenant whose addresses
+    are checked, use a generic OIDC provider at its own issuer.
 - **Audit log integrity** (F-38): each entry is hashed when written, then chained to the previous entry of its
   realm a few seconds later (one server at a time). A deleted, changed or added entry breaks the chain; the retention
   purge and a GDPR erasure do not. Every chain is checked daily; an anomaly is logged and raises the `audit_tampered`

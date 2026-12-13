@@ -746,6 +746,7 @@ var (
 		{Name: "alias", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "protocol", Type: field.TypeString},
+		{Name: "kind", Type: field.TypeString, Default: "oidc"},
 		{Name: "status", Type: field.TypeString, Default: "active"},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -767,6 +768,7 @@ var (
 		{Name: "trust_email", Type: field.TypeBool, Default: false},
 		{Name: "link_by_email", Type: field.TypeBool, Default: false},
 		{Name: "allowed_domains", Type: field.TypeJSON, Nullable: true},
+		{Name: "allowed_tenants", Type: field.TypeJSON, Nullable: true},
 		{Name: "redirect_by_default", Type: field.TypeBool, Default: false},
 		{Name: "realm_id", Type: field.TypeString},
 	}
@@ -778,7 +780,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "identity_providers_realms_identity_providers",
-				Columns:    []*schema.Column{IdentityProvidersColumns[27]},
+				Columns:    []*schema.Column{IdentityProvidersColumns[29]},
 				RefColumns: []*schema.Column{RealmsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -787,12 +789,12 @@ var (
 			{
 				Name:    "identityprovider_realm_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{IdentityProvidersColumns[27], IdentityProvidersColumns[3]},
+				Columns: []*schema.Column{IdentityProvidersColumns[29], IdentityProvidersColumns[3]},
 			},
 			{
 				Name:    "identityprovider_realm_id_alias",
 				Unique:  true,
-				Columns: []*schema.Column{IdentityProvidersColumns[27], IdentityProvidersColumns[2]},
+				Columns: []*schema.Column{IdentityProvidersColumns[29], IdentityProvidersColumns[2]},
 			},
 		},
 	}

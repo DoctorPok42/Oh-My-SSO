@@ -25,6 +25,8 @@ const (
 	FieldName = "name"
 	// FieldProtocol holds the string denoting the protocol field in the database.
 	FieldProtocol = "protocol"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -67,6 +69,8 @@ const (
 	FieldLinkByEmail = "link_by_email"
 	// FieldAllowedDomains holds the string denoting the allowed_domains field in the database.
 	FieldAllowedDomains = "allowed_domains"
+	// FieldAllowedTenants holds the string denoting the allowed_tenants field in the database.
+	FieldAllowedTenants = "allowed_tenants"
 	// FieldRedirectByDefault holds the string denoting the redirect_by_default field in the database.
 	FieldRedirectByDefault = "redirect_by_default"
 	// EdgeRealm holds the string denoting the realm edge name in mutations.
@@ -99,6 +103,7 @@ var Columns = []string{
 	FieldAlias,
 	FieldName,
 	FieldProtocol,
+	FieldKind,
 	FieldStatus,
 	FieldCreatedAt,
 	FieldUpdatedAt,
@@ -120,6 +125,7 @@ var Columns = []string{
 	FieldTrustEmail,
 	FieldLinkByEmail,
 	FieldAllowedDomains,
+	FieldAllowedTenants,
 	FieldRedirectByDefault,
 }
 
@@ -142,6 +148,8 @@ var (
 	AliasValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
+	// DefaultKind holds the default value on creation for the "kind" field.
+	DefaultKind schema.IdentityProviderKind
 	// DefaultStatus holds the default value on creation for the "status" field.
 	DefaultStatus schema.IdentityProviderStatus
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
@@ -195,6 +203,11 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByProtocol orders the results by the protocol field.
 func ByProtocol(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProtocol, opts...).ToFunc()
+}
+
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

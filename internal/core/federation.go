@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"time"
+
+	"sso.internal/sso/internal/core/domain"
 )
 
 // FederationProvider is what the client needs to talk to an external OIDC
@@ -10,6 +12,7 @@ import (
 // opens it just before the call.
 type FederationProvider struct {
 	ID           string
+	Kind         domain.IdentityProviderKind
 	UpdatedAt    time.Time // a change of the provider makes a new discovery
 	IssuerURL    string
 	ClientID     string
@@ -18,6 +21,8 @@ type FederationProvider struct {
 	// EmailClaim: where the e-mail address is. When the ID token does not have
 	// it, the userinfo endpoint is asked.
 	EmailClaim string
+	// AllowedTenants: for Entra ID, the tenants whose tokens are accepted; empty: any.
+	AllowedTenants []string
 }
 
 // FederationFlow is the secret state of one sign-in at a provider, kept

@@ -1,5 +1,6 @@
 // Package federation is the OIDC relying party that signs users in at
-// external identity providers (core.FederationClient);
+// external identity providers (core.FederationClient): generic OIDC ones,
+// GitHub (OAuth 2, github.go) and Entra ID multi-tenant (entra.go);
 // service.FederationService decides what the answer means.
 package federation
 
@@ -19,6 +20,7 @@ import (
 
 	oidcadapter "sso.internal/sso/internal/adapters/oidc"
 	"sso.internal/sso/internal/core"
+	"sso.internal/sso/internal/core/domain"
 )
 
 // timeout of one call to a provider (discovery, token endpoint, keys).
@@ -43,12 +45,16 @@ type Client struct {
 
 	mu  sync.Mutex
 	rps map[string]*cached
+
+	// The providers that are not found by discovery at their IssuerURL.
+	githubWeb, githubAPI, entra string
 }
 
 // New: allowPrivate lets a provider be on a private address
 // (FEDERATION_PRIVATE_NETWORKS). Never a proxy, never a redirect.
 func New(allowPrivate bool) *Client {
-	return &Client{http: oidcadapter.NewOutboundHTTPClient(timeout, allowPrivate), rps: map[string]*cached{}}
+	return &Client{http: oidcadapter.NewOutboundHTTPClient(timeout, allowPrivate), rps: map[string]*cached{},
+		githubWeb: "https://github.com", githubAPI: "https://api.github.com", entra: "https://login.microsoftonline.com"}
 }
 
 func (c *Client) relyingParty(ctx context.Context, p core.FederationProvider, redirectURI string) (*cached, error) {
@@ -62,12 +68,27 @@ func (c *Client) relyingParty(ctx context.Context, p core.FederationProvider, re
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	scopes := append([]string{oidc.ScopeOpenID}, p.Scopes...)
-	r, err := rp.NewRelyingPartyOIDC(ctx, p.IssuerURL, p.ClientID, "", redirectURI, scopes,
-		rp.WithHTTPClient(c.http),
-		rp.WithVerifierOpts(rp.WithNonce(func(ctx context.Context) string {
-			n, _ := ctx.Value(nonceKey{}).(string)
-			return n
-		})))
+	nonce := rp.WithNonce(func(ctx context.Context) string {
+		n, _ := ctx.Value(nonceKey{}).(string)
+		return n
+	})
+	var r rp.RelyingParty
+	var err error
+	switch p.Kind {
+	case domain.IdentityProviderGitHub:
+		r, err = rp.NewRelyingPartyOAuth(&oauth2.Config{ClientID: p.ClientID, RedirectURL: redirectURI, Scopes: p.Scopes,
+			Endpoint: oauth2.Endpoint{AuthURL: c.githubWeb + "/login/oauth/authorize", TokenURL: c.githubWeb + "/login/oauth/access_token"}},
+			rp.WithHTTPClient(c.http))
+	case domain.IdentityProviderEntra:
+		// The discovery of "common" names the issuer of every tenant, with
+		// "{tenantid}" as it is: entraIssuer checks the real one.
+		r, err = rp.NewRelyingPartyOIDC(ctx, c.entra+"/{tenantid}/v2.0", p.ClientID, "", redirectURI, scopes,
+			rp.WithHTTPClient(c.http), rp.WithCustomDiscoveryUrl(c.entra+"/common/v2.0/.well-known/openid-configuration"),
+			rp.WithVerifierOpts(nonce, rp.WithISSVerifier(entraIssuer(c.entra, p.AllowedTenants))))
+	default:
+		r, err = rp.NewRelyingPartyOIDC(ctx, p.IssuerURL, p.ClientID, "", redirectURI, scopes,
+			rp.WithHTTPClient(c.http), rp.WithVerifierOpts(nonce))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("discover %s: %w", p.IssuerURL, err)
 	}
@@ -105,7 +126,10 @@ func (c *Client) AuthURL(ctx context.Context, p core.FederationProvider, redirec
 	}
 	sum := sha256.Sum256([]byte(f.Verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
-	params := []oauth2.AuthCodeOption{oauth2.SetAuthURLParam("nonce", f.Nonce)}
+	var params []oauth2.AuthCodeOption
+	if p.Kind != domain.IdentityProviderGitHub { // no ID token, no nonce
+		params = append(params, oauth2.SetAuthURLParam("nonce", f.Nonce))
+	}
 	if f.Reauth {
 		// prompt=login asks for it; max_age and claims (OIDC Core 3.1.2.1, 5.5)
 		// for auth_time, without which nothing proves it was done.
@@ -128,6 +152,9 @@ func (c *Client) Exchange(ctx context.Context, p core.FederationProvider, redire
 	if err != nil {
 		return nil, fmt.Errorf("code exchange: %w", err)
 	}
+	if p.Kind == domain.IdentityProviderGitHub {
+		return c.githubClaims(ctx, tokens.AccessToken)
+	}
 	claims := core.FederationClaims{}
 	for k, v := range tokens.IDTokenClaims.Claims { // the claims that are not standard
 		claims[k] = v
@@ -139,11 +166,20 @@ func (c *Client) Exchange(ctx context.Context, p core.FederationProvider, redire
 	if u.AuthTime > 0 {
 		claims["auth_time"] = int64(u.AuthTime)
 	}
+	entra := p.Kind == domain.IdentityProviderEntra
+	if entra {
+		if err := entraTenantMatches(c.entra, u.Issuer, claims); err != nil {
+			return nil, err
+		}
+	}
 	if v, _ := claims[p.EmailClaim].(string); v == "" && r.rp.UserinfoEndpoint() != "" {
 		// Not fatal: a linked account does not need its address.
 		if err := addUserinfo(ctx, claims, tokens, r.rp); err != nil {
 			slog.WarnContext(ctx, "federation: userinfo", "issuer", p.IssuerURL, "error", err)
 		}
+	}
+	if entra {
+		claims["email_verified"] = entraEmailVerified(claims)
 	}
 	return claims, nil
 }

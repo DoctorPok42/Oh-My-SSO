@@ -19,7 +19,8 @@ func newProvider(realmID, alias string) *domain.IdentityProvider {
 	return &domain.IdentityProvider{ID: uuid.NewString(), RealmID: realmID, Alias: alias, Name: "Provider " + alias, Enabled: true,
 		IssuerURL: "https://login.example/" + alias, ClientID: "cid", SealedClientSecret: "sealed", Scopes: []string{"profile", "email"},
 		ClaimMapping: map[string]string{"username": "upn"}, AutoProvisioning: true, DefaultRoles: []string{}, DefaultGroups: []string{},
-		AllowedDomains: []string{"corp.example"}, CreatedAt: now, UpdatedAt: now}
+		AllowedDomains: []string{"corp.example"}, Kind: domain.IdentityProviderEntra,
+		AllowedTenants: []string{"72f988bf-86f1-41af-91ab-2d7cd011db47"}, CreatedAt: now, UpdatedAt: now}
 }
 
 // The providers of a realm, their unique alias and name, the default one,
@@ -37,6 +38,8 @@ func TestIdentityProviders_CRUDLinksAndCascade(t *testing.T) {
 	require.Equal(t, a.ID, got.ID)
 	require.Equal(t, map[string]string{"username": "upn"}, got.ClaimMapping)
 	require.Equal(t, []string{"corp.example"}, got.AllowedDomains)
+	require.Equal(t, domain.IdentityProviderEntra, got.Kind)
+	require.Equal(t, []string{"72f988bf-86f1-41af-91ab-2d7cd011db47"}, got.AllowedTenants)
 	require.True(t, got.Enabled)
 
 	_, err = repo.GetByAlias(ctx, realm.ID, "nope")

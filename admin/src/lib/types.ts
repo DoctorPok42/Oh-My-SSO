@@ -81,6 +81,8 @@ export type IdentityProvider = {
   id: string;
   alias: string;
   name: string;
+  /** Set at creation. GitHub and Entra ID have a fixed issuer_url. */
+  kind: ProviderKind;
   enabled: boolean;
   issuer_url: string;
   client_id: string;
@@ -96,9 +98,13 @@ export type IdentityProvider = {
   trust_email: boolean;
   link_by_email: boolean;
   allowed_domains: string[];
+  /** Entra ID: the tenant ids accepted; empty: any. */
+  allowed_tenants: string[];
   redirect_by_default: boolean;
   created_at: string;
 };
+
+export type ProviderKind = "oidc" | "github" | "entra";
 
 /** A webhook of the audit log. */
 export type Webhook = {

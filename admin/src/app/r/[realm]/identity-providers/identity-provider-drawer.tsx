@@ -13,8 +13,9 @@ import { ChipSelect } from "@/components/ui/chip-select";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
 import { useT } from "@/i18n/client";
-import type { IdentityProvider } from "@/lib/types";
+import type { IdentityProvider, ProviderKind } from "@/lib/types";
 import { sameContent } from "@/lib/utils";
 import {
   createIdentityProvider,
@@ -33,6 +34,14 @@ const MAPPED = [
   ["family_name", "family_name"],
 ] as const;
 
+const KINDS: { value: ProviderKind; label: string }[] = [
+  { value: "oidc", label: "OpenID Connect" },
+  { value: "github", label: "GitHub" },
+  { value: "entra", label: "Entra ID (multi-tenant)" },
+];
+
+const defaultScopes = (kind: ProviderKind) => (kind === "github" ? "read:user user:email" : "profile email");
+
 /** The fields that show their own error; any other one goes to the banner. */
 const SHOWN = new Set([
   "alias",
@@ -42,11 +51,13 @@ const SHOWN = new Set([
   "client_secret",
   "scopes",
   "allowed_domains",
+  "allowed_tenants",
   "claim_mapping",
 ]);
 
 type Draft = {
   alias: string;
+  kind: ProviderKind;
   name: string;
   enabled: boolean;
   issuer_url: string;
@@ -60,6 +71,7 @@ type Draft = {
   trust_email: boolean;
   link_by_email: boolean;
   allowed_domains: string;
+  allowed_tenants: string;
   redirect_by_default: boolean;
   remove_links: boolean;
 };
@@ -73,6 +85,7 @@ const list = (s: string) =>
 function toDraft(p: IdentityProvider | null): Draft {
   return {
     alias: p?.alias ?? "",
+    kind: p?.kind ?? "oidc",
     name: p?.name ?? "",
     enabled: p?.enabled ?? true,
     issuer_url: p?.issuer_url ?? "",
@@ -86,6 +99,7 @@ function toDraft(p: IdentityProvider | null): Draft {
     trust_email: p?.trust_email ?? false,
     link_by_email: p?.link_by_email ?? false,
     allowed_domains: (p?.allowed_domains ?? []).join(" "),
+    allowed_tenants: (p?.allowed_tenants ?? []).join(" "),
     redirect_by_default: p?.redirect_by_default ?? false,
     remove_links: false,
   };
@@ -174,6 +188,7 @@ export function IdentityProviderDrawer({
   const newClientId = mode === "edit" && draft.client_id.trim() !== saved.client_id;
   const dirty = !sameContent(draft, saved);
   const err = (field: string) => (error?.field === field ? error.message : undefined);
+  const entra = draft.kind === "entra";
 
   let submitLabel = t("common.save", "Save");
   if (pending) submitLabel = t("common.saving", "Saving…");
@@ -184,16 +199,18 @@ export function IdentityProviderDrawer({
     const body: IdentityProviderBody = {
       name: draft.name.trim(),
       enabled: draft.enabled,
-      issuer_url: draft.issuer_url.trim(),
+      // GitHub and Entra ID: set by the server.
+      issuer_url: draft.kind === "oidc" ? draft.issuer_url.trim() : undefined,
       client_id: draft.client_id.trim(),
       scopes: list(draft.scopes),
       claim_mapping: Object.fromEntries(Object.entries(draft.mapping).filter(([, v]) => v.trim() !== "")),
       auto_provisioning: draft.auto_provisioning,
       default_roles: draft.default_roles,
       default_groups: draft.default_groups,
-      trust_email: draft.trust_email,
+      trust_email: !entra && draft.trust_email,
       link_by_email: draft.link_by_email,
       allowed_domains: list(draft.allowed_domains),
+      allowed_tenants: entra ? list(draft.allowed_tenants) : undefined,
       redirect_by_default: draft.redirect_by_default,
     };
     // Absent: the secret stays as it is.
@@ -201,6 +218,7 @@ export function IdentityProviderDrawer({
     if (newClientId && draft.remove_links) body.remove_links = true;
     if (mode === "create") {
       body.alias = draft.alias.trim();
+      body.kind = draft.kind;
       const r = await run(() => createIdentityProvider(realm, body), {
         quiet: true,
         intent,
@@ -258,6 +276,25 @@ export function IdentityProviderDrawer({
         </Field>
       )}
       <fieldset disabled={locked} className="space-y-5">
+        {mode === "create" ? (
+          <Field label={t("identity_providers.field.kind", "Provider")}>
+            <Segmented
+              label={t("identity_providers.field.kind", "Provider")}
+              value={draft.kind}
+              disabled={locked}
+              onChange={(k) => setDraft((d) => ({ ...d, kind: k, scopes: defaultScopes(k), trust_email: false }))}
+              options={KINDS}
+            />
+          </Field>
+        ) : (
+          // Fixed at creation: plain text, not a control that looks broken.
+          <Field
+            label={t("identity_providers.field.kind", "Provider")}
+            hint={t("identity_providers.field.kind_fixed", "Set at creation.")}
+          >
+            <p className="text-[14px] font-medium">{KINDS.find((k) => k.value === draft.kind)?.label}</p>
+          </Field>
+        )}
         {mode === "create" && (
           <Field
             label={t("identity_providers.field.alias", "Alias")}
@@ -294,30 +331,51 @@ export function IdentityProviderDrawer({
             setDraft((d) => ({ ...d, enabled: v === true, redirect_by_default: v === true && d.redirect_by_default }))
           }
         />
-        <Field
-          label={t("identity_providers.field.issuer", "Issuer URL")}
-          htmlFor="p-issuer"
-          hint={
-            mode === "edit"
-              ? t(
-                  "identity_providers.field.issuer_fixed",
-                  "It cannot change: the linked accounts depend on it. For another issuer, create another provider.",
-                )
-              : t(
-                  "identity_providers.field.issuer_hint",
-                  "Where /.well-known/openid-configuration is found. Entra ID: https://login.microsoftonline.com/<tenant id>/v2.0. Google: https://accounts.google.com.",
-                )
-          }
-          error={err("issuer_url")}
-        >
-          <Input
-            id="p-issuer"
-            className="font-mono"
-            value={draft.issuer_url}
-            readOnly={mode === "edit"}
-            onChange={(e) => set("issuer_url", e.target.value)}
-          />
-        </Field>
+        {draft.kind === "oidc" && (
+          <Field
+            label={t("identity_providers.field.issuer", "Issuer URL")}
+            htmlFor="p-issuer"
+            hint={
+              mode === "edit"
+                ? t(
+                    "identity_providers.field.issuer_fixed",
+                    "It cannot change: the linked accounts depend on it. For another issuer, create another provider.",
+                  )
+                : t(
+                    "identity_providers.field.issuer_hint",
+                    "Where /.well-known/openid-configuration is found. Entra ID: https://login.microsoftonline.com/<tenant id>/v2.0. Google: https://accounts.google.com.",
+                  )
+            }
+            error={err("issuer_url")}
+          >
+            <Input
+              id="p-issuer"
+              className="font-mono"
+              value={draft.issuer_url}
+              readOnly={mode === "edit"}
+              onChange={(e) => set("issuer_url", e.target.value)}
+            />
+          </Field>
+        )}
+        {entra && (
+          <Field
+            label={t("identity_providers.field.tenants", "Accepted tenants")}
+            htmlFor="p-tenants"
+            hint={t(
+              "identity_providers.field.tenants_hint",
+              "Entra ID tenant IDs, separated by spaces. Empty: any tenant, personal Microsoft accounts included.",
+            )}
+            error={err("allowed_tenants")}
+          >
+            <Input
+              id="p-tenants"
+              className="font-mono"
+              value={draft.allowed_tenants}
+              onChange={(e) => set("allowed_tenants", e.target.value)}
+              placeholder="00000000-0000-0000-0000-000000000000"
+            />
+          </Field>
+        )}
         <Field label={t("identity_providers.field.client_id", "Client ID")} htmlFor="p-cid" error={err("client_id")}>
           <Input
             id="p-cid"
@@ -359,7 +417,14 @@ export function IdentityProviderDrawer({
         <Field
           label={t("identity_providers.field.scopes", "Scopes")}
           htmlFor="p-scopes"
-          hint={t("identity_providers.field.scopes_hint", "Besides openid, separated by spaces.")}
+          hint={
+            draft.kind === "github"
+              ? t(
+                  "identity_providers.field.scopes_hint_github",
+                  "Separated by spaces. user:email gives the verified address.",
+                )
+              : t("identity_providers.field.scopes_hint", "Besides openid, separated by spaces.")
+          }
           error={err("scopes")}
         >
           <Input
@@ -373,16 +438,25 @@ export function IdentityProviderDrawer({
         <h3 className="pt-2 text-[13px] font-semibold text-text-secondary">
           {t("identity_providers.section.accounts", "Accounts")}
         </h3>
-        <CheckboxField
-          id="p-trust"
-          label={t("identity_providers.field.trust_email", "Trust its e-mail addresses")}
-          hint={t(
-            "identity_providers.field.trust_email_hint",
-            "Only for a provider that checks them (a single Entra ID tenant, a Google Workspace). Otherwise, only an address it says is verified counts.",
-          )}
-          checked={draft.trust_email}
-          onCheckedChange={(v) => set("trust_email", v === true)}
-        />
+        {entra ? (
+          <p className="text-[13px] text-text-muted">
+            {t(
+              "identity_providers.entra_email",
+              "Entra ID does not verify e-mail addresses: an address counts as verified only with the optional claim xms_edov, to add in the application's token configuration.",
+            )}
+          </p>
+        ) : (
+          <CheckboxField
+            id="p-trust"
+            label={t("identity_providers.field.trust_email", "Trust its e-mail addresses")}
+            hint={t(
+              "identity_providers.field.trust_email_hint",
+              "Only for a provider that checks them (a single Entra ID tenant, a Google Workspace). Otherwise, only an address it says is verified counts.",
+            )}
+            checked={draft.trust_email}
+            onCheckedChange={(v) => set("trust_email", v === true)}
+          />
+        )}
         <CheckboxField
           id="p-link"
           label={t("identity_providers.field.link_by_email", "Link to the account with the same e-mail address")}

@@ -405,6 +405,24 @@ func (_u *IdentityProviderUpdate) ClearAllowedDomains() *IdentityProviderUpdate 
 	return _u
 }
 
+// SetAllowedTenants sets the "allowed_tenants" field.
+func (_u *IdentityProviderUpdate) SetAllowedTenants(v []string) *IdentityProviderUpdate {
+	_u.mutation.SetAllowedTenants(v)
+	return _u
+}
+
+// AppendAllowedTenants appends value to the "allowed_tenants" field.
+func (_u *IdentityProviderUpdate) AppendAllowedTenants(v []string) *IdentityProviderUpdate {
+	_u.mutation.AppendAllowedTenants(v)
+	return _u
+}
+
+// ClearAllowedTenants clears the value of the "allowed_tenants" field.
+func (_u *IdentityProviderUpdate) ClearAllowedTenants() *IdentityProviderUpdate {
+	_u.mutation.ClearAllowedTenants()
+	return _u
+}
+
 // SetRedirectByDefault sets the "redirect_by_default" field.
 func (_u *IdentityProviderUpdate) SetRedirectByDefault(v bool) *IdentityProviderUpdate {
 	_u.mutation.SetRedirectByDefault(v)
@@ -651,6 +669,17 @@ func (_u *IdentityProviderUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if _u.mutation.AllowedDomainsCleared() {
 		_spec.ClearField(identityprovider.FieldAllowedDomains, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AllowedTenants(); ok {
+		_spec.SetField(identityprovider.FieldAllowedTenants, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedTenants(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldAllowedTenants, value)
+		})
+	}
+	if _u.mutation.AllowedTenantsCleared() {
+		_spec.ClearField(identityprovider.FieldAllowedTenants, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.RedirectByDefault(); ok {
 		_spec.SetField(identityprovider.FieldRedirectByDefault, field.TypeBool, value)
@@ -1094,6 +1123,24 @@ func (_u *IdentityProviderUpdateOne) ClearAllowedDomains() *IdentityProviderUpda
 	return _u
 }
 
+// SetAllowedTenants sets the "allowed_tenants" field.
+func (_u *IdentityProviderUpdateOne) SetAllowedTenants(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.SetAllowedTenants(v)
+	return _u
+}
+
+// AppendAllowedTenants appends value to the "allowed_tenants" field.
+func (_u *IdentityProviderUpdateOne) AppendAllowedTenants(v []string) *IdentityProviderUpdateOne {
+	_u.mutation.AppendAllowedTenants(v)
+	return _u
+}
+
+// ClearAllowedTenants clears the value of the "allowed_tenants" field.
+func (_u *IdentityProviderUpdateOne) ClearAllowedTenants() *IdentityProviderUpdateOne {
+	_u.mutation.ClearAllowedTenants()
+	return _u
+}
+
 // SetRedirectByDefault sets the "redirect_by_default" field.
 func (_u *IdentityProviderUpdateOne) SetRedirectByDefault(v bool) *IdentityProviderUpdateOne {
 	_u.mutation.SetRedirectByDefault(v)
@@ -1370,6 +1417,17 @@ func (_u *IdentityProviderUpdateOne) sqlSave(ctx context.Context) (_node *Identi
 	}
 	if _u.mutation.AllowedDomainsCleared() {
 		_spec.ClearField(identityprovider.FieldAllowedDomains, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AllowedTenants(); ok {
+		_spec.SetField(identityprovider.FieldAllowedTenants, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedTenants(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, identityprovider.FieldAllowedTenants, value)
+		})
+	}
+	if _u.mutation.AllowedTenantsCleared() {
+		_spec.ClearField(identityprovider.FieldAllowedTenants, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.RedirectByDefault(); ok {
 		_spec.SetField(identityprovider.FieldRedirectByDefault, field.TypeBool, value)

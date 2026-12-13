@@ -180,6 +180,7 @@ func (f *fakeFedAdmin) SetUserRoles(_ context.Context, _ string, r []string) err
 type fakeIdP struct {
 	claims core.FederationClaims
 	seen   core.FederationFlow
+	got    core.FederationProvider // what Exchange was given
 	// anyFlow: several sign-ins at once, their flows are not compared.
 	anyFlow bool
 }
@@ -189,7 +190,8 @@ func (f *fakeIdP) AuthURL(_ context.Context, _ core.FederationProvider, redirect
 	return "https://idp.example/authorize?state=" + url.QueryEscape(fl.State) + "&redirect_uri=" + url.QueryEscape(redirectURI), nil
 }
 
-func (f *fakeIdP) Exchange(_ context.Context, _ core.FederationProvider, _, code string, fl core.FederationFlow) (core.FederationClaims, error) {
+func (f *fakeIdP) Exchange(_ context.Context, p core.FederationProvider, _, code string, fl core.FederationFlow) (core.FederationClaims, error) {
+	f.got = p
 	if code != "good" || (!f.anyFlow && (fl.Nonce != f.seen.Nonce || fl.Verifier != f.seen.Verifier)) {
 		return nil, errors.New("rejected")
 	}
@@ -293,6 +295,29 @@ func (e *fedEnv) signIn(t *testing.T, mutate func(*service.FederationEnd)) (*ser
 		mutate(&in)
 	}
 	return e.svc.End(context.Background(), in)
+}
+
+// The client checks the kind and the tenants: they must reach it.
+func TestFederation_ClientGetsKindAndTenants(t *testing.T) {
+	e := newFedEnv(t, func(p *domain.IdentityProvider) {
+		p.Kind, p.AllowedTenants = domain.IdentityProviderEntra, []string{"72f988bf-86f1-41af-91ab-2d7cd011db47"}
+	})
+	_, err := e.signIn(t, nil)
+	require.NoError(t, err)
+	require.Equal(t, domain.IdentityProviderEntra, e.idp.got.Kind)
+	require.Equal(t, []string{"72f988bf-86f1-41af-91ab-2d7cd011db47"}, e.idp.got.AllowedTenants)
+}
+
+// GitHub cannot prove a new sign-in: refused before the trip there.
+func TestFederation_GitHubCannotReauth(t *testing.T) {
+	e := newFedEnv(t, func(p *domain.IdentityProvider) { p.Kind = domain.IdentityProviderGitHub })
+	_, _, err := e.svc.Begin(context.Background(), service.FederationBegin{Realm: e.realm, Alias: "entra",
+		Return: "/r/acme/account", RedirectURI: "https://sso.example/cb", Reauth: true})
+	require.Equal(t, service.FederationNotReauth, denied(t, err))
+	var d *service.FederationDenied
+	require.ErrorAs(t, err, &d)
+	require.Equal(t, "/r/acme/account", d.Return, "the error page links back")
+	require.Empty(t, e.idp.seen.State, "the provider was not asked")
 }
 
 func denied(t *testing.T, err error) string {
@@ -596,6 +621,55 @@ func TestIdentityProvider_IssuerURL(t *testing.T) {
 		require.ErrorAs(t, err, &ae, tc.issuer)
 		require.Equal(t, "issuer_url", ae.Field)
 	}
+}
+
+// GitHub and Entra ID: their issuer is set by the server, the tenants and
+// trust_email are checked.
+func TestIdentityProvider_Kinds(t *testing.T) {
+	realm := &domain.Realm{ID: "realm-1", Name: "acme"}
+	text, issuer, yes := "x", "https://x.example", true
+	create := func(in service.IdentityProviderInput) (service.IdentityProviderView, error) {
+		a := service.NewAdminService(service.AdminDeps{Tx: repository.NoTransaction{}, Now: time.Now, Federation: service.NewFederationService(
+			service.FederationDeps{Providers: newFakeProviders()})})
+		in.Alias, in.Name, in.ClientID = &text, &text, &text
+		return a.CreateIdentityProvider(context.Background(), service.AdminActor{}, realm, in)
+	}
+	field := func(t *testing.T, err error) string {
+		t.Helper()
+		var ae *service.AdminError
+		require.ErrorAs(t, err, &ae)
+		return ae.Field
+	}
+	kind := func(k string) *string { return &k }
+	tenants := func(ts ...string) *[]string { return &ts }
+
+	v, err := create(service.IdentityProviderInput{Kind: kind("github")})
+	require.NoError(t, err)
+	require.Equal(t, "github", v.Kind)
+	require.Equal(t, "https://github.com", v.IssuerURL)
+	require.Equal(t, []string{"read:user", "user:email"}, v.Scopes)
+
+	v, err = create(service.IdentityProviderInput{Kind: kind("entra"), AllowedTenants: tenants(" 72F988BF-86F1-41AF-91AB-2D7CD011DB47 ")})
+	require.NoError(t, err)
+	require.Equal(t, "https://login.microsoftonline.com/common/v2.0", v.IssuerURL)
+	require.Equal(t, []string{"72f988bf-86f1-41af-91ab-2d7cd011db47"}, v.AllowedTenants)
+
+	v, err = create(service.IdentityProviderInput{IssuerURL: &issuer})
+	require.NoError(t, err)
+	require.Equal(t, "oidc", v.Kind, "the default")
+
+	_, err = create(service.IdentityProviderInput{Kind: kind("github"), IssuerURL: &issuer})
+	require.Equal(t, "issuer_url", field(t, err), "GitHub's issuer is not another one")
+	_, err = create(service.IdentityProviderInput{})
+	require.Equal(t, "issuer_url", field(t, err), "a generic provider needs its issuer")
+	_, err = create(service.IdentityProviderInput{Kind: kind("saml2")})
+	require.Equal(t, "kind", field(t, err))
+	_, err = create(service.IdentityProviderInput{Kind: kind("entra"), AllowedTenants: tenants("contoso.onmicrosoft.com")})
+	require.Equal(t, "allowed_tenants", field(t, err))
+	_, err = create(service.IdentityProviderInput{IssuerURL: &issuer, AllowedTenants: tenants("72f988bf-86f1-41af-91ab-2d7cd011db47")})
+	require.Equal(t, "allowed_tenants", field(t, err), "only Entra ID has tenants")
+	_, err = create(service.IdentityProviderInput{Kind: kind("entra"), TrustEmail: &yes})
+	require.Equal(t, "trust_email", field(t, err), "nOAuth")
 }
 
 func TestSafeReturn(t *testing.T) {

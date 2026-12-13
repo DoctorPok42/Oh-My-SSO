@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"sso.internal/sso/internal/core"
+	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/federation"
 )
 
@@ -35,6 +36,9 @@ type fakeOP struct {
 	userinfo map[string]any
 	thin     bool
 	asked    int // calls to userinfo
+	// iss: the ID token's issuer ("" = the URL); extra: more claims in it.
+	iss   string
+	extra map[string]any
 }
 
 func newFakeOP(t *testing.T) *fakeOP {
@@ -51,6 +55,14 @@ func newFakeOP(t *testing.T) *fakeOP {
 			"issuer": op.URL, "authorization_endpoint": op.URL + "/authorize", "token_endpoint": op.URL + "/token",
 			"userinfo_endpoint": op.URL + "/userinfo", "jwks_uri": op.URL + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"},
 			"response_types_supported": []string{"code"}, "subject_types_supported": []string{"public"},
+		})
+	})
+	// Entra ID's "common": the issuer of every tenant, "{tenantid}" as it is.
+	mux.HandleFunc("/common/v2.0/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"issuer": op.URL + "/{tenantid}/v2.0", "authorization_endpoint": op.URL + "/authorize", "token_endpoint": op.URL + "/token",
+			"jwks_uri": op.URL + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"},
+			"response_types_supported": []string{"code"}, "subject_types_supported": []string{"pairwise"},
 		})
 	})
 	mux.HandleFunc("/userinfo", func(w http.ResponseWriter, r *http.Request) {
@@ -87,8 +99,12 @@ func newFakeOP(t *testing.T) *fakeOP {
 			aud = "client-1"
 		}
 		now := time.Now()
+		iss := op.iss
+		if iss == "" {
+			iss = op.URL
+		}
 		claims := map[string]any{
-			"iss": op.URL, "sub": "ext-42", "aud": aud, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
+			"iss": iss, "sub": "ext-42", "aud": aud, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
 			"nonce": op.nonce, "email": "alice@corp.example", "email_verified": true, "preferred_username": "alice",
 			"given_name": "Alice", "tid": "tenant-9",
 		}
@@ -99,6 +115,9 @@ func newFakeOP(t *testing.T) *fakeOP {
 		}
 		if op.authTime != 0 {
 			claims["auth_time"] = op.authTime
+		}
+		for k, v := range op.extra {
+			claims[k] = v
 		}
 		raw, err := jwt.Signed(signer).Claims(claims).Serialize()
 		require.NoError(t, err)
@@ -260,4 +279,173 @@ func TestClient_RefusesWhatIsNotRight(t *testing.T) {
 		_, err := federation.New(false).AuthURL(t.Context(), provider(op), redirectURI, f)
 		require.Error(t, err)
 	})
+}
+
+func entraProvider(op *fakeOP, tenants ...string) core.FederationProvider {
+	p := provider(op)
+	p.Kind, p.IssuerURL, p.AllowedTenants = domain.IdentityProviderEntra, "https://login.microsoftonline.com/common/v2.0", tenants
+	return p
+}
+
+// Entra ID multi-tenant: discovery at "common", one issuer per tenant.
+func TestClient_Entra(t *testing.T) {
+	f := core.FederationFlow{State: "st", Nonce: "nonce-1", Verifier: "verifier-1-which-is-long-enough-for-pkce-0123456789"}
+	exchange := func(t *testing.T, op *fakeOP, p core.FederationProvider) (core.FederationClaims, error) {
+		c := federation.New(true)
+		c.SetBaseURLs("", "", op.URL)
+		raw, err := c.AuthURL(t.Context(), p, redirectURI, f)
+		require.NoError(t, err)
+		u, err := url.Parse(raw)
+		require.NoError(t, err)
+		op.challenge, op.nonce = u.Query().Get("code_challenge"), u.Query().Get("nonce")
+		return c.Exchange(t.Context(), p, redirectURI, "code-1", f)
+	}
+	tenant := func(t *testing.T) *fakeOP {
+		op := newFakeOP(t)
+		op.iss = op.URL + "/tenant-9/v2.0" // the fake's tid
+		return op
+	}
+
+	op := tenant(t)
+	claims, err := exchange(t, op, entraProvider(op))
+	require.NoError(t, err)
+	require.Equal(t, "ext-42", claims["sub"])
+	require.Equal(t, "alice@corp.example", claims["email"])
+	require.Equal(t, false, claims["email_verified"], "any tenant can set the address (nOAuth)")
+
+	op = tenant(t)
+	op.extra = map[string]any{"xms_edov": true}
+	claims, err = exchange(t, op, entraProvider(op, "TENANT-9"))
+	require.NoError(t, err, "an allowed tenant")
+	require.Equal(t, true, claims["email_verified"], "the domain is the tenant's")
+
+	t.Run("a tenant that is not allowed", func(t *testing.T) {
+		op := tenant(t)
+		_, err := exchange(t, op, entraProvider(op, "tenant-1"))
+		require.Error(t, err)
+	})
+	t.Run("a tid that is not the issuer's", func(t *testing.T) {
+		op := tenant(t)
+		op.extra = map[string]any{"tid": "tenant-1"}
+		_, err := exchange(t, op, entraProvider(op))
+		require.Error(t, err)
+	})
+	t.Run("an issuer that is not a tenant", func(t *testing.T) {
+		op := newFakeOP(t)
+		_, err := exchange(t, op, entraProvider(op))
+		require.Error(t, err)
+	})
+}
+
+// fakeGitHub answers one authorization code, then its REST API.
+type fakeGitHub struct {
+	*httptest.Server
+	challenge string
+	emails    []map[string]any // nil: refused (no scope user:email)
+	user      int              // the status of /user
+}
+
+func newFakeGitHub(t *testing.T) *fakeGitHub {
+	t.Helper()
+	gh := &fakeGitHub{user: http.StatusOK, emails: []map[string]any{
+		{"email": "old@corp.example", "primary": false, "verified": true},
+		{"email": "octo@corp.example", "primary": true, "verified": true}}}
+	mux := http.NewServeMux()
+	gh.Server = httptest.NewServer(mux)
+	t.Cleanup(gh.Close)
+	mux.HandleFunc("/login/oauth/access_token", func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		_, secret, _ := r.BasicAuth()
+		sum := sha256.Sum256([]byte(r.Form.Get("code_verifier")))
+		if r.Form.Get("code") != "code-1" || secret != "s3cret" || base64.RawURLEncoding.EncodeToString(sum[:]) != gh.challenge {
+			_, _ = w.Write([]byte("error=bad_verification_code"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-www-form-urlencoded") // as GitHub, without Accept: json
+		_, _ = w.Write([]byte("access_token=gho_1&scope=read%3Auser%2Cuser%3Aemail&token_type=bearer"))
+	})
+	api := func(path string, body func() any, status func() int) {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "Bearer gho_1" || status() != http.StatusOK {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(body())
+		})
+	}
+	api("/user", func() any {
+		return map[string]any{"id": 583231, "login": "octocat", "name": "The Octocat", "email": "public@corp.example"}
+	},
+		func() int { return gh.user })
+	api("/user/emails", func() any { return gh.emails }, func() int {
+		if gh.emails == nil {
+			return http.StatusForbidden
+		}
+		return http.StatusOK
+	})
+	return gh
+}
+
+func TestClient_GitHub(t *testing.T) {
+	f := core.FederationFlow{State: "st", Nonce: "nonce-1", Verifier: "verifier-1-which-is-long-enough-for-pkce-0123456789"}
+	p := core.FederationProvider{ID: "gh", Kind: domain.IdentityProviderGitHub, UpdatedAt: time.Unix(1, 0), IssuerURL: "https://github.com",
+		ClientID: "client-1", ClientSecret: "s3cret", Scopes: []string{"read:user", "user:email"}, EmailClaim: "email"}
+	signIn := func(t *testing.T, gh *fakeGitHub, f core.FederationFlow) (url.Values, core.FederationClaims, error) {
+		c := federation.New(true)
+		c.SetBaseURLs(gh.URL, gh.URL, "")
+		raw, err := c.AuthURL(t.Context(), p, redirectURI, f)
+		require.NoError(t, err)
+		u, err := url.Parse(raw)
+		require.NoError(t, err)
+		require.Equal(t, "/login/oauth/authorize", u.Path)
+		q := u.Query()
+		gh.challenge = q.Get("code_challenge")
+		claims, err := c.Exchange(t.Context(), p, redirectURI, "code-1", f)
+		return q, claims, err
+	}
+
+	gh := newFakeGitHub(t)
+	q, claims, err := signIn(t, gh, f)
+	require.NoError(t, err)
+	require.Equal(t, "read:user user:email", q.Get("scope"), "no openid")
+	require.False(t, q.Has("nonce"))
+	require.Equal(t, "S256", q.Get("code_challenge_method"))
+	require.Equal(t, "583231", claims["sub"], "the id: a login can be renamed")
+	require.Equal(t, "octocat", claims["preferred_username"])
+	require.Equal(t, "The Octocat", claims["name"])
+	require.Equal(t, "octo@corp.example", claims["email"], "the primary address")
+	require.Equal(t, true, claims["email_verified"])
+
+	f.SelectAccount = true
+	q, _, err = signIn(t, gh, f)
+	require.NoError(t, err)
+	require.Equal(t, "select_account", q.Get("prompt"))
+	f.SelectAccount = false
+
+	gh.emails = []map[string]any{{"email": "octo@corp.example", "primary": true, "verified": false}}
+	_, claims, err = signIn(t, gh, f)
+	require.NoError(t, err)
+	require.Empty(t, claims["email"], "an address GitHub did not verify")
+
+	gh.emails = nil
+	_, claims, err = signIn(t, gh, f)
+	require.NoError(t, err, "without user:email: no address, no error")
+	require.Empty(t, claims["email"])
+	require.Equal(t, false, claims["email_verified"])
+
+	gh.user = http.StatusUnauthorized
+	_, _, err = signIn(t, gh, f)
+	require.Error(t, err)
+
+	bad := f
+	bad.Verifier = "another-verifier-which-is-long-enough-for-pkce-012345"
+	gh = newFakeGitHub(t)
+	c := federation.New(true)
+	c.SetBaseURLs(gh.URL, gh.URL, "")
+	raw, err := c.AuthURL(t.Context(), p, redirectURI, f)
+	require.NoError(t, err)
+	u, _ := url.Parse(raw)
+	gh.challenge = u.Query().Get("code_challenge")
+	_, err = c.Exchange(t.Context(), p, redirectURI, "code-1", bad)
+	require.Error(t, err, "a wrong PKCE verifier")
 }

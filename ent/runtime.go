@@ -650,34 +650,38 @@ func init() {
 	identityproviderDescName := identityproviderFields[4].Descriptor()
 	// identityprovider.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	identityprovider.NameValidator = identityproviderDescName.Validators[0].(func(string) error)
+	// identityproviderDescKind is the schema descriptor for kind field.
+	identityproviderDescKind := identityproviderFields[6].Descriptor()
+	// identityprovider.DefaultKind holds the default value on creation for the kind field.
+	identityprovider.DefaultKind = schema.IdentityProviderKind(identityproviderDescKind.Default.(string))
 	// identityproviderDescStatus is the schema descriptor for status field.
-	identityproviderDescStatus := identityproviderFields[6].Descriptor()
+	identityproviderDescStatus := identityproviderFields[7].Descriptor()
 	// identityprovider.DefaultStatus holds the default value on creation for the status field.
 	identityprovider.DefaultStatus = schema.IdentityProviderStatus(identityproviderDescStatus.Default.(string))
 	// identityproviderDescCreatedAt is the schema descriptor for created_at field.
-	identityproviderDescCreatedAt := identityproviderFields[7].Descriptor()
+	identityproviderDescCreatedAt := identityproviderFields[8].Descriptor()
 	// identityprovider.DefaultCreatedAt holds the default value on creation for the created_at field.
 	identityprovider.DefaultCreatedAt = identityproviderDescCreatedAt.Default.(func() time.Time)
 	// identityproviderDescUpdatedAt is the schema descriptor for updated_at field.
-	identityproviderDescUpdatedAt := identityproviderFields[8].Descriptor()
+	identityproviderDescUpdatedAt := identityproviderFields[9].Descriptor()
 	// identityprovider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	identityprovider.DefaultUpdatedAt = identityproviderDescUpdatedAt.Default.(func() time.Time)
 	// identityprovider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	identityprovider.UpdateDefaultUpdatedAt = identityproviderDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// identityproviderDescAutoProvisioning is the schema descriptor for auto_provisioning field.
-	identityproviderDescAutoProvisioning := identityproviderFields[21].Descriptor()
+	identityproviderDescAutoProvisioning := identityproviderFields[22].Descriptor()
 	// identityprovider.DefaultAutoProvisioning holds the default value on creation for the auto_provisioning field.
 	identityprovider.DefaultAutoProvisioning = identityproviderDescAutoProvisioning.Default.(bool)
 	// identityproviderDescTrustEmail is the schema descriptor for trust_email field.
-	identityproviderDescTrustEmail := identityproviderFields[24].Descriptor()
+	identityproviderDescTrustEmail := identityproviderFields[25].Descriptor()
 	// identityprovider.DefaultTrustEmail holds the default value on creation for the trust_email field.
 	identityprovider.DefaultTrustEmail = identityproviderDescTrustEmail.Default.(bool)
 	// identityproviderDescLinkByEmail is the schema descriptor for link_by_email field.
-	identityproviderDescLinkByEmail := identityproviderFields[25].Descriptor()
+	identityproviderDescLinkByEmail := identityproviderFields[26].Descriptor()
 	// identityprovider.DefaultLinkByEmail holds the default value on creation for the link_by_email field.
 	identityprovider.DefaultLinkByEmail = identityproviderDescLinkByEmail.Default.(bool)
 	// identityproviderDescRedirectByDefault is the schema descriptor for redirect_by_default field.
-	identityproviderDescRedirectByDefault := identityproviderFields[27].Descriptor()
+	identityproviderDescRedirectByDefault := identityproviderFields[29].Descriptor()
 	// identityprovider.DefaultRedirectByDefault holds the default value on creation for the redirect_by_default field.
 	identityprovider.DefaultRedirectByDefault = identityproviderDescRedirectByDefault.Default.(bool)
 	// identityproviderDescID is the schema descriptor for id field.

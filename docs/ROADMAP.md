@@ -31,7 +31,7 @@ The most requested integration: sign in with the company account.
 - [x] Generic OIDC providers, with Microsoft Entra ID (one tenant) and Google: sign-in through them, linking to an
   existing account by verified e-mail address, automatic creation on first sign-in (JIT), a default provider that
   skips the password form. (L)
-- [ ] GitHub (OAuth 2, no ID token) and Entra ID multi-tenant (`common`, issuer per tenant). (M)
+- [x] GitHub (OAuth 2, no ID token) and Entra ID multi-tenant (`common`, issuer per tenant). (M)
 - [ ] SAML identity providers. (L)
 
 ### Lot 17 — Captcha and self-registration
