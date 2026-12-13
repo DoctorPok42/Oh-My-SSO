@@ -78,52 +78,59 @@ func newFakeOP(t *testing.T) *fakeOP {
 		_ = json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{
 			{Key: &op.key.PublicKey, KeyID: "k1", Algorithm: "RS256", Use: "sig"}}})
 	})
-	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
-		if _, secret, _ := r.BasicAuth(); secret != "s3cret" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		_ = r.ParseForm()
-		w.Header().Set("Content-Type", "application/json")
-		sum := sha256.Sum256([]byte(r.Form.Get("code_verifier")))
-		if r.Form.Get("code") != "code-1" || base64.RawURLEncoding.EncodeToString(sum[:]) != op.challenge {
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
-			return
-		}
-		signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: op.signingKey(), KeyID: "k1"}},
-			(&jose.SignerOptions{}).WithType("JWT"))
-		require.NoError(t, err)
-		aud := op.audience
-		if aud == "" {
-			aud = "client-1"
-		}
-		now := time.Now()
-		iss := op.iss
-		if iss == "" {
-			iss = op.URL
-		}
-		claims := map[string]any{
-			"iss": iss, "sub": "ext-42", "aud": aud, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
-			"nonce": op.nonce, "email": "alice@corp.example", "email_verified": true, "preferred_username": "alice",
-			"given_name": "Alice", "tid": "tenant-9",
-		}
-		if op.thin {
-			for _, k := range []string{"email", "email_verified", "preferred_username", "given_name"} {
-				delete(claims, k)
-			}
-		}
-		if op.authTime != 0 {
-			claims["auth_time"] = op.authTime
-		}
-		for k, v := range op.extra {
-			claims[k] = v
-		}
-		raw, err := jwt.Signed(signer).Claims(claims).Serialize()
-		require.NoError(t, err)
-		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "expires_in": 60, "id_token": raw})
-	})
+	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) { op.token(t, w, r) })
 	return op
+}
+
+func (op *fakeOP) token(t *testing.T, w http.ResponseWriter, r *http.Request) {
+	if _, secret, _ := r.BasicAuth(); secret != "s3cret" {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	_ = r.ParseForm()
+	w.Header().Set("Content-Type", "application/json")
+	sum := sha256.Sum256([]byte(r.Form.Get("code_verifier")))
+	if r.Form.Get("code") != "code-1" || base64.RawURLEncoding.EncodeToString(sum[:]) != op.challenge {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
+		return
+	}
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: op.signingKey(), KeyID: "k1"}},
+		(&jose.SignerOptions{}).WithType("JWT"))
+	require.NoError(t, err)
+	raw, err := jwt.Signed(signer).Claims(op.idTokenClaims()).Serialize()
+	require.NoError(t, err)
+	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "expires_in": 60, "id_token": raw})
+}
+
+// idTokenClaims: the claims of the ID token, as the fields of op ask.
+func (op *fakeOP) idTokenClaims() map[string]any {
+	aud := op.audience
+	if aud == "" {
+		aud = "client-1"
+	}
+	now := time.Now()
+	iss := op.iss
+	if iss == "" {
+		iss = op.URL
+	}
+	claims := map[string]any{
+		"iss": iss, "sub": "ext-42", "aud": aud, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
+		"nonce": op.nonce, "email": "alice@corp.example", "email_verified": true, "preferred_username": "alice",
+		"given_name": "Alice", "tid": "tenant-9",
+	}
+	if op.thin {
+		for _, k := range []string{"email", "email_verified", "preferred_username", "given_name"} {
+			delete(claims, k)
+		}
+	}
+	if op.authTime != 0 {
+		claims["auth_time"] = op.authTime
+	}
+	for k, v := range op.extra {
+		claims[k] = v
+	}
+	return claims
 }
 
 func (op *fakeOP) signingKey() *rsa.PrivateKey {

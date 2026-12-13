@@ -209,8 +209,23 @@ func idpTenants(in []string) ([]string, error) {
 	return out, nil
 }
 
-// apply copies the fields of in that are set onto p, checked, and says which.
+// providerStep copies some of the fields of in onto p, checked, and says which.
+type providerStep func(ctx context.Context, realm *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error)
+
+// applyProviderInput copies the fields of in that are set onto p, checked, and says which.
 func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
+	for _, step := range []providerStep{s.applyNameIssuer, s.applyCredentials, s.applyMappings, s.applyAccess, s.applyFlags} {
+		c, err := step(ctx, realm, p, in)
+		if err != nil {
+			return nil, err
+		}
+		changed = append(changed, c...)
+	}
+	return changed, nil
+}
+
+func (s *AdminService) applyNameIssuer(_ context.Context, _ *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
 	changed := []string{}
 	if in.Name != nil {
 		name := strings.TrimSpace(*in.Name)
@@ -233,6 +248,11 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		p.IssuerURL = u
 		changed = append(changed, "issuer_url")
 	}
+	return changed, nil
+}
+
+func (s *AdminService) applyCredentials(ctx context.Context, realm *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
 	if in.ClientID != nil {
 		id := strings.TrimSpace(*in.ClientID)
 		if id == "" || len(id) > 500 {
@@ -252,6 +272,11 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		p.SealedClientSecret = sealed
 		changed = append(changed, "client_secret")
 	}
+	return changed, nil
+}
+
+func (s *AdminService) applyMappings(_ context.Context, _ *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
 	var err error
 	if in.Scopes != nil {
 		if p.Scopes, err = idpScopes(*in.Scopes); err != nil {
@@ -271,6 +296,12 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		}
 		changed = append(changed, "allowed_domains")
 	}
+	return changed, nil
+}
+
+func (s *AdminService) applyAccess(ctx context.Context, realm *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
+	var err error
 	if in.AllowedTenants != nil {
 		if p.AllowedTenants, err = idpTenants(*in.AllowedTenants); err != nil {
 			return nil, err
@@ -292,6 +323,11 @@ func (s *AdminService) applyProviderInput(ctx context.Context, realm *domain.Rea
 		}
 		changed = append(changed, "default_groups")
 	}
+	return changed, nil
+}
+
+func (s *AdminService) applyFlags(_ context.Context, _ *domain.Realm, p *domain.IdentityProvider, in IdentityProviderInput) ([]string, error) {
+	changed := []string{}
 	for _, f := range []struct {
 		in   *bool
 		to   *bool
