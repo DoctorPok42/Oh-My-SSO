@@ -35,7 +35,7 @@ func TestPostAlertSignsTheBody(t *testing.T) {
 	defer srv.Close()
 
 	a := &AlertSender{HTTP: srv.Client(), Now: func() time.Time { return at }}
-	if err := a.PostAlert(context.Background(), srv.URL, []byte("s3cret"), testAlert()); err != nil {
+	if err := a.PostAlert(context.Background(), srv.URL, domain.WebhookFormatJSON, []byte("s3cret"), testAlert()); err != nil {
 		t.Fatal(err)
 	}
 	if want := Signature([]byte("s3cret"), at, got.body); got.sig != want || !strings.HasPrefix(got.sig, "t=1796724005,v1=") {
@@ -64,12 +64,64 @@ func TestPostAlertRetries(t *testing.T) {
 			w.WriteHeader(tc.status)
 		}))
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		err := (&AlertSender{HTTP: srv.Client()}).PostAlert(ctx, srv.URL, nil, testAlert())
+		err := (&AlertSender{HTTP: srv.Client()}).PostAlert(ctx, srv.URL, domain.WebhookFormatJSON, nil, testAlert())
 		cancel()
 		srv.Close()
 		if err == nil || calls != tc.attempts {
 			t.Errorf("status %d: %d calls (want %d), error %v", tc.status, calls, tc.attempts, err)
 		}
+	}
+}
+
+func TestPostAlertToDiscord(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	m := testAlert()
+	m.Lang = "fr"
+	if err := (&AlertSender{HTTP: srv.Client()}).PostAlert(context.Background(), srv.URL, domain.WebhookFormatDiscord, nil, m); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"embeds":[{"title":"Purge failed","description":"The hourly purge failed."`, "Ce que le serveur a constaté", "realm acme: audit log: timeout"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q: %s", want, body)
+		}
+	}
+
+	// No answer: the error, which is logged, does not tell the token.
+	srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	err := (&AlertSender{HTTP: srv.Client()}).PostAlert(ctx, srv.URL+"/s3cr3tT0ken", domain.WebhookFormatDiscord, nil, m)
+	if err == nil || strings.Contains(err.Error(), "s3cr3tT0ken") {
+		t.Errorf("error %v", err)
+	}
+}
+
+// The colour of an alert follows its type, and the realm's image comes with it.
+func TestPostAlertColourAndImage(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+	}))
+	defer srv.Close()
+	post := func(kind domain.AdminAlertKind, image string) string {
+		m := testAlert()
+		m.Kind, m.ImageURL = kind, image
+		if err := (&AlertSender{HTTP: srv.Client()}).PostAlert(context.Background(), srv.URL, domain.WebhookFormatDiscord, nil, m); err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+	if b := post(domain.AlertSAMLCertificateExpiring, ""); !strings.Contains(b, `"color":15774258`) || strings.Contains(b, "avatar_url") { // orange, no image
+		t.Errorf("a certificate about to expire: %s", b)
+	}
+	if b := post(domain.AlertKMSUnreachable, "https://acme.example/logo.png"); !strings.Contains(b, `"color":14300988`) || !strings.Contains(b, `"avatar_url":"https://acme.example/logo.png"`) { // red
+		t.Errorf("a key manager down: %s", b)
 	}
 }
 

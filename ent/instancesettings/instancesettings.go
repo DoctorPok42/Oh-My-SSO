@@ -95,6 +95,8 @@ const (
 	FieldMailReplyTo = "mail_reply_to"
 	// FieldMailLogoURL holds the string denoting the mail_logo_url field in the database.
 	FieldMailLogoURL = "mail_logo_url"
+	// FieldWebhookImageURL holds the string denoting the webhook_image_url field in the database.
+	FieldWebhookImageURL = "webhook_image_url"
 	// FieldBulkLimit holds the string denoting the bulk_limit field in the database.
 	FieldBulkLimit = "bulk_limit"
 	// FieldExpiredDataRetentionDays holds the string denoting the expired_data_retention_days field in the database.
@@ -105,6 +107,8 @@ const (
 	FieldAlertEmails = "alert_emails"
 	// FieldAlertWebhookURL holds the string denoting the alert_webhook_url field in the database.
 	FieldAlertWebhookURL = "alert_webhook_url"
+	// FieldAlertWebhookFormat holds the string denoting the alert_webhook_format field in the database.
+	FieldAlertWebhookFormat = "alert_webhook_format"
 	// FieldAlertWebhookSecretSealed holds the string denoting the alert_webhook_secret_sealed field in the database.
 	FieldAlertWebhookSecretSealed = "alert_webhook_secret_sealed"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -167,11 +171,13 @@ var Columns = []string{
 	FieldMailFromAddress,
 	FieldMailReplyTo,
 	FieldMailLogoURL,
+	FieldWebhookImageURL,
 	FieldBulkLimit,
 	FieldExpiredDataRetentionDays,
 	FieldAuditLogRetentionDays,
 	FieldAlertEmails,
 	FieldAlertWebhookURL,
+	FieldAlertWebhookFormat,
 	FieldAlertWebhookSecretSealed,
 	FieldUpdatedAt,
 	FieldUpdatedBy,
@@ -262,6 +268,8 @@ var (
 	DefaultMailReplyTo string
 	// DefaultMailLogoURL holds the default value on creation for the "mail_logo_url" field.
 	DefaultMailLogoURL string
+	// DefaultWebhookImageURL holds the default value on creation for the "webhook_image_url" field.
+	DefaultWebhookImageURL string
 	// DefaultBulkLimit holds the default value on creation for the "bulk_limit" field.
 	DefaultBulkLimit int
 	// DefaultExpiredDataRetentionDays holds the default value on creation for the "expired_data_retention_days" field.
@@ -270,6 +278,8 @@ var (
 	DefaultAuditLogRetentionDays int
 	// DefaultAlertWebhookURL holds the default value on creation for the "alert_webhook_url" field.
 	DefaultAlertWebhookURL string
+	// DefaultAlertWebhookFormat holds the default value on creation for the "alert_webhook_format" field.
+	DefaultAlertWebhookFormat string
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
@@ -478,6 +488,11 @@ func ByMailLogoURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMailLogoURL, opts...).ToFunc()
 }
 
+// ByWebhookImageURL orders the results by the webhook_image_url field.
+func ByWebhookImageURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWebhookImageURL, opts...).ToFunc()
+}
+
 // ByBulkLimit orders the results by the bulk_limit field.
 func ByBulkLimit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBulkLimit, opts...).ToFunc()
@@ -496,6 +511,11 @@ func ByAuditLogRetentionDays(opts ...sql.OrderTermOption) OrderOption {
 // ByAlertWebhookURL orders the results by the alert_webhook_url field.
 func ByAlertWebhookURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAlertWebhookURL, opts...).ToFunc()
+}
+
+// ByAlertWebhookFormat orders the results by the alert_webhook_format field.
+func ByAlertWebhookFormat(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAlertWebhookFormat, opts...).ToFunc()
 }
 
 // ByAlertWebhookSecretSealed orders the results by the alert_webhook_secret_sealed field.

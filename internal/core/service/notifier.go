@@ -34,6 +34,7 @@ const (
 func DefaultInstanceSettings(realmID string) *domain.InstanceSettings {
 	return &domain.InstanceSettings{
 		RealmID:                    realmID,
+		AlertWebhookFormat:         domain.WebhookFormatJSON,
 		MinPasswordLength:          defaultMinPasswordLength,
 		LockoutThreshold:           defaultLockoutThreshold,
 		LockoutDurationMinutes:     defaultLockoutDurationMinutes,

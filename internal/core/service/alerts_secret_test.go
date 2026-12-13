@@ -42,6 +42,9 @@ func (r *alertSettingsRepo) Update(_ context.Context, _ string, p repository.Upd
 	if p.AlertWebhookURL != nil {
 		r.row.AlertWebhookURL = *p.AlertWebhookURL
 	}
+	if p.AlertWebhookFormat != nil {
+		r.row.AlertWebhookFormat = domain.WebhookFormat(*p.AlertWebhookFormat)
+	}
 	if p.AlertWebhookSecretSealed != nil {
 		r.row.AlertWebhookSecretSealed = *p.AlertWebhookSecretSealed
 	}

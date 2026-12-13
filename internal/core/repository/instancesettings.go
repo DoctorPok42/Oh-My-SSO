@@ -61,11 +61,13 @@ type UpdateInstanceSettingsParams struct {
 	MailFromAddress             *string
 	MailReplyTo                 *string
 	MailLogoURL                 *string
+	WebhookImageURL             *string
 	BulkLimit                   *int
 	ExpiredDataRetentionDays    *int
 	AuditLogRetentionDays       *int
 	AlertEmails                 *[]string
 	AlertWebhookURL             *string
+	AlertWebhookFormat          *string
 	AlertWebhookSecretSealed    *string
 	UpdatedBy                   *string
 }

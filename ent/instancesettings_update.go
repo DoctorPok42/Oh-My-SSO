@@ -730,6 +730,20 @@ func (_u *InstanceSettingsUpdate) SetNillableMailLogoURL(v *string) *InstanceSet
 	return _u
 }
 
+// SetWebhookImageURL sets the "webhook_image_url" field.
+func (_u *InstanceSettingsUpdate) SetWebhookImageURL(v string) *InstanceSettingsUpdate {
+	_u.mutation.SetWebhookImageURL(v)
+	return _u
+}
+
+// SetNillableWebhookImageURL sets the "webhook_image_url" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableWebhookImageURL(v *string) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetWebhookImageURL(*v)
+	}
+	return _u
+}
+
 // SetBulkLimit sets the "bulk_limit" field.
 func (_u *InstanceSettingsUpdate) SetBulkLimit(v int) *InstanceSettingsUpdate {
 	_u.mutation.ResetBulkLimit()
@@ -821,6 +835,20 @@ func (_u *InstanceSettingsUpdate) SetAlertWebhookURL(v string) *InstanceSettings
 func (_u *InstanceSettingsUpdate) SetNillableAlertWebhookURL(v *string) *InstanceSettingsUpdate {
 	if v != nil {
 		_u.SetAlertWebhookURL(*v)
+	}
+	return _u
+}
+
+// SetAlertWebhookFormat sets the "alert_webhook_format" field.
+func (_u *InstanceSettingsUpdate) SetAlertWebhookFormat(v string) *InstanceSettingsUpdate {
+	_u.mutation.SetAlertWebhookFormat(v)
+	return _u
+}
+
+// SetNillableAlertWebhookFormat sets the "alert_webhook_format" field if the given value is not nil.
+func (_u *InstanceSettingsUpdate) SetNillableAlertWebhookFormat(v *string) *InstanceSettingsUpdate {
+	if v != nil {
+		_u.SetAlertWebhookFormat(*v)
 	}
 	return _u
 }
@@ -1128,6 +1156,9 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.MailLogoURL(); ok {
 		_spec.SetField(instancesettings.FieldMailLogoURL, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.WebhookImageURL(); ok {
+		_spec.SetField(instancesettings.FieldWebhookImageURL, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.BulkLimit(); ok {
 		_spec.SetField(instancesettings.FieldBulkLimit, field.TypeInt, value)
 	}
@@ -1159,6 +1190,9 @@ func (_u *InstanceSettingsUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.AlertWebhookURL(); ok {
 		_spec.SetField(instancesettings.FieldAlertWebhookURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AlertWebhookFormat(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookFormat, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AlertWebhookSecretSealed(); ok {
 		_spec.SetField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString, value)
@@ -1895,6 +1929,20 @@ func (_u *InstanceSettingsUpdateOne) SetNillableMailLogoURL(v *string) *Instance
 	return _u
 }
 
+// SetWebhookImageURL sets the "webhook_image_url" field.
+func (_u *InstanceSettingsUpdateOne) SetWebhookImageURL(v string) *InstanceSettingsUpdateOne {
+	_u.mutation.SetWebhookImageURL(v)
+	return _u
+}
+
+// SetNillableWebhookImageURL sets the "webhook_image_url" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableWebhookImageURL(v *string) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetWebhookImageURL(*v)
+	}
+	return _u
+}
+
 // SetBulkLimit sets the "bulk_limit" field.
 func (_u *InstanceSettingsUpdateOne) SetBulkLimit(v int) *InstanceSettingsUpdateOne {
 	_u.mutation.ResetBulkLimit()
@@ -1986,6 +2034,20 @@ func (_u *InstanceSettingsUpdateOne) SetAlertWebhookURL(v string) *InstanceSetti
 func (_u *InstanceSettingsUpdateOne) SetNillableAlertWebhookURL(v *string) *InstanceSettingsUpdateOne {
 	if v != nil {
 		_u.SetAlertWebhookURL(*v)
+	}
+	return _u
+}
+
+// SetAlertWebhookFormat sets the "alert_webhook_format" field.
+func (_u *InstanceSettingsUpdateOne) SetAlertWebhookFormat(v string) *InstanceSettingsUpdateOne {
+	_u.mutation.SetAlertWebhookFormat(v)
+	return _u
+}
+
+// SetNillableAlertWebhookFormat sets the "alert_webhook_format" field if the given value is not nil.
+func (_u *InstanceSettingsUpdateOne) SetNillableAlertWebhookFormat(v *string) *InstanceSettingsUpdateOne {
+	if v != nil {
+		_u.SetAlertWebhookFormat(*v)
 	}
 	return _u
 }
@@ -2323,6 +2385,9 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	if value, ok := _u.mutation.MailLogoURL(); ok {
 		_spec.SetField(instancesettings.FieldMailLogoURL, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.WebhookImageURL(); ok {
+		_spec.SetField(instancesettings.FieldWebhookImageURL, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.BulkLimit(); ok {
 		_spec.SetField(instancesettings.FieldBulkLimit, field.TypeInt, value)
 	}
@@ -2354,6 +2419,9 @@ func (_u *InstanceSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Instan
 	}
 	if value, ok := _u.mutation.AlertWebhookURL(); ok {
 		_spec.SetField(instancesettings.FieldAlertWebhookURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AlertWebhookFormat(); ok {
+		_spec.SetField(instancesettings.FieldAlertWebhookFormat, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AlertWebhookSecretSealed(); ok {
 		_spec.SetField(instancesettings.FieldAlertWebhookSecretSealed, field.TypeString, value)

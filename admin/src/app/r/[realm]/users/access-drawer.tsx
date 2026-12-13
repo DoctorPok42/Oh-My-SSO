@@ -236,6 +236,7 @@ export function AccessDrawer({
         <Field label={t("scopes.field.description", "Description")} htmlFor="a-desc" optional>
           <Textarea
             id="a-desc"
+            placeholder={t("common.example", "e.g. {value}", { value: "Can manage payroll" })}
             rows={2}
             value={draft.description}
             onChange={(e) => set("description", e.target.value)}

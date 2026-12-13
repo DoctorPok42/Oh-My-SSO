@@ -67,6 +67,27 @@ export function acsRow(index = "", url = ""): AcsRow {
   return { id: String(lastRowId), index, url };
 }
 
+/** An OIDC setting kept under "Advanced" differs from its default: the drawer opens it. */
+export function hasAdvancedOidc(d: ClientDraft): boolean {
+  const e = emptyDraft();
+  return (
+    d.protocol === "oidc" &&
+    (d.webOrigins !== e.webOrigins ||
+      d.backchannelUri !== e.backchannelUri ||
+      d.frontchannelUri !== e.frontchannelUri ||
+      d.authMethod !== e.authMethod ||
+      d.jwks !== e.jwks ||
+      d.jwksUri !== e.jwksUri ||
+      d.requirePkce !== e.requirePkce ||
+      d.requirePar !== e.requirePar ||
+      d.requireDpop !== e.requireDpop ||
+      d.accessTtlMinutes !== e.accessTtlMinutes ||
+      d.idTtlMinutes !== e.idTtlMinutes ||
+      d.refreshTtlDays !== e.refreshTtlDays ||
+      d.reuseIntervalSeconds !== e.reuseIntervalSeconds)
+  );
+}
+
 export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
   return {
     protocol,
@@ -105,7 +126,7 @@ export function emptyDraft(protocol: Protocol = "oidc"): ClientDraft {
     encryptionCertificate: "",
     metadataUrl: "",
     metadataAutoApply: true,
-    requireConsent: false,
+    requireConsent: true,
     mfaPolicy: "inherit",
     mfaMethods: [],
     scopes: [],

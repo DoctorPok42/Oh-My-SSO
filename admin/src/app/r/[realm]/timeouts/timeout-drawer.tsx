@@ -178,7 +178,11 @@ export function TimeoutDrawer({
   const set = <K extends keyof TimeoutDraft>(k: K, v: TimeoutDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const dirty =
     mode === "create"
-      ? !sameContent(draft, emptyTimeoutDraft(prefill))
+      ? // A date typed then hidden again ("Now", a length) stays in the draft but is not sent.
+        !sameContent(
+          { ...draft, startAt: draft.startLater ? draft.startAt : "", endAt: draft.end === "date" ? draft.endAt : "" },
+          emptyTimeoutDraft(prefill),
+        )
       : !!timeout && timeoutPatch(timeout, reason, end, endAt) !== null;
 
   async function create() {
@@ -438,6 +442,10 @@ export function TimeoutDrawer({
               <Field label={t("columns.reason", "Reason")} htmlFor="t-edit-reason" error={err("reason")}>
                 <Textarea
                   id="t-edit-reason"
+                  placeholder={t(
+                    "timeouts.field.reason_placeholder",
+                    "e.g. Suspicious sign-ins under investigation (ticket SEC-142)",
+                  )}
                   rows={3}
                   maxLength={500}
                   value={reason}

@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"sso.internal/sso/internal/core/audit"
 )
 
 // The texts of the code, found by reading it: every {{t "key" "English"}}
@@ -125,6 +127,10 @@ func catalog(t *testing.T) map[string]use {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+	// The actions of the audit log, named by their catalogue.
+	for _, a := range audit.Catalog {
+		add("audit.action."+a.Name, a.Label, "../core/audit/actions.go")
 	}
 	return out
 }

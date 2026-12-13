@@ -34,6 +34,20 @@ func (_c *WebhookCreate) SetURL(v string) *WebhookCreate {
 	return _c
 }
 
+// SetFormat sets the "format" field.
+func (_c *WebhookCreate) SetFormat(v string) *WebhookCreate {
+	_c.mutation.SetFormat(v)
+	return _c
+}
+
+// SetNillableFormat sets the "format" field if the given value is not nil.
+func (_c *WebhookCreate) SetNillableFormat(v *string) *WebhookCreate {
+	if v != nil {
+		_c.SetFormat(*v)
+	}
+	return _c
+}
+
 // SetEvents sets the "events" field.
 func (_c *WebhookCreate) SetEvents(v []string) *WebhookCreate {
 	_c.mutation.SetEvents(v)
@@ -157,6 +171,10 @@ func (_c *WebhookCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *WebhookCreate) defaults() {
+	if _, ok := _c.mutation.Format(); !ok {
+		v := webhook.DefaultFormat
+		_c.mutation.SetFormat(v)
+	}
 	if _, ok := _c.mutation.Enabled(); !ok {
 		v := webhook.DefaultEnabled
 		_c.mutation.SetEnabled(v)
@@ -192,6 +210,9 @@ func (_c *WebhookCreate) check() error {
 		if err := webhook.URLValidator(v); err != nil {
 			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "Webhook.url": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Format(); !ok {
+		return &ValidationError{Name: "format", err: errors.New(`ent: missing required field "Webhook.format"`)}
 	}
 	if _, ok := _c.mutation.Enabled(); !ok {
 		return &ValidationError{Name: "enabled", err: errors.New(`ent: missing required field "Webhook.enabled"`)}
@@ -256,6 +277,10 @@ func (_c *WebhookCreate) createSpec() (*Webhook, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.URL(); ok {
 		_spec.SetField(webhook.FieldURL, field.TypeString, value)
 		_node.URL = value
+	}
+	if value, ok := _c.mutation.Format(); ok {
+		_spec.SetField(webhook.FieldFormat, field.TypeString, value)
+		_node.Format = value
 	}
 	if value, ok := _c.mutation.Events(); ok {
 		_spec.SetField(webhook.FieldEvents, field.TypeJSON, value)

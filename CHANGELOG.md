@@ -9,11 +9,22 @@ by hand when updating to it. How a version is published: [docs/RELEASE.md](docs/
 - The database gains the settings of the identity providers (`identity_providers`) and `unproven` on `sessions`: the
   `migrate` image applies them.
 - To let a provider on a private address or over http (a Keycloak next to the IdP), set `FEDERATION_PRIVATE_NETWORKS=true`.
+- The database gains a `format` column on `webhooks`, and `alert_webhook_format` and `webhook_image_url` on
+  `instance_settings`: the `migrate` image applies them. The existing webhooks stay in JSON.
 
 ### Added
 - Sign-in through an external OIDC provider (Microsoft Entra ID, Google, any OpenID Connect provider), set per realm in
   the console: linking to the account with the same verified address, creation at first sign-in, and a default provider
   that skips the password form. GitHub and SAML providers come next.
+- The webhooks of the audit log and of the administrator alerts have a format: JSON, or a Discord, Slack or Microsoft
+  Teams message, written in the default language of the realm, with an image per realm (Settings > Audit).
+
+### Changed
+- The token of a Discord, Slack or Teams webhook is no longer shown to who reads the audit log, nor the URL of the alerts' webhook
+  written to the server log when it does not answer.
+
+### Fixed
+- Signing out of the admin console now also ends the session at the identity provider, so the next visit asks for the password again.
 
 ## [1.2.0-rc.2] - 2026-12-10
 

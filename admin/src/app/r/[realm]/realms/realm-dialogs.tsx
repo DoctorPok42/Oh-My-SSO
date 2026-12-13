@@ -179,7 +179,12 @@ export function RealmRowActions({ realm, writable }: { realm: Realm; writable: b
               htmlFor={`rn-${realm.id}`}
               error={error ?? undefined}
             >
-              <Input id={`rn-${realm.id}`} value={display} onChange={(e) => setDisplay(e.target.value)} />
+              <Input
+                id={`rn-${realm.id}`}
+                placeholder={t("common.example", "e.g. {value}", { value: "Nova Industries" })}
+                value={display}
+                onChange={(e) => setDisplay(e.target.value)}
+              />
             </Field>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setOpen(false)}>

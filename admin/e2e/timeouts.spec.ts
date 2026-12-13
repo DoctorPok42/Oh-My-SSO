@@ -108,3 +108,14 @@ test("schedule a timeout from the group's drawer, then cancel it", async ({ page
   await expect(page.getByText("Timeout cancelled")).toBeVisible();
   await expect(page.getByText("Nobody is suspended, and nothing is scheduled.")).toBeVisible();
 });
+
+test("closing the new-timeout drawer does not ask for a date that is hidden again", async ({ page, baseURL }) => {
+  const drawer = await openNew(page, baseURL!);
+  await drawer.getByRole("radio", { name: "Later" }).click();
+  await drawer.getByLabel("Start date and time").fill("2031-01-01T09:00");
+  await drawer.getByRole("radio", { name: "Now" }).click();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  // An open "Discard your changes?" also hides the drawer from the accessibility tree.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});

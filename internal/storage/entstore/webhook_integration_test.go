@@ -32,16 +32,18 @@ func TestWebhooks_OutboxClaimLogPurge(t *testing.T) {
 	audit := entstore.NewAuditLogRepository(client)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
-	w := &domain.Webhook{ID: uuid.NewString(), RealmID: realm.ID, URL: "https://siem.example/hook", Events: []string{"auth.login_failed"},
+	w := &domain.Webhook{ID: uuid.NewString(), RealmID: realm.ID, URL: "https://siem.example/hook", Format: domain.WebhookFormatJSON, Events: []string{"auth.login_failed"},
 		Enabled: true, SealedSecret: "sealed", CreatedAt: now, UpdatedAt: now}
 	require.NoError(t, repo.Create(ctx, w))
 	got, err := repo.Get(ctx, w.ID)
 	require.NoError(t, err)
 	require.Equal(t, []string{"auth.login_failed"}, got.Events)
-	got.Enabled, got.Events = false, nil
+	require.Equal(t, domain.WebhookFormatJSON, got.Format)
+	got.Enabled, got.Events, got.Format = false, nil, domain.WebhookFormatDiscord
 	got, err = repo.Update(ctx, got)
 	require.NoError(t, err)
 	require.False(t, got.Enabled)
+	require.Equal(t, domain.WebhookFormatDiscord, got.Format)
 	require.Empty(t, got.Events)
 	list, err := repo.ListByRealm(ctx, realm.ID)
 	require.NoError(t, err)

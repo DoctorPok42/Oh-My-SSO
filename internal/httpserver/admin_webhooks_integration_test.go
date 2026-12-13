@@ -107,6 +107,47 @@ func TestAdmin_Integration_Webhooks(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	require.Equal(t, "delivered", out["items"].([]any)[0].(map[string]any)["status"])
 
+	// The same entry as a Discord message.
+	status, out = call(http.MethodPatch, "/webhooks/"+id, map[string]any{"format": "fax"})
+	require.Equal(t, http.StatusBadRequest, status, "%v", out)
+	require.Equal(t, "format", out["field"])
+	status, out = call(http.MethodPatch, "/webhooks/"+id, map[string]any{"format": "discord"})
+	require.Equal(t, http.StatusBadRequest, status, "a Discord message to another address is lost: %v", out)
+	require.Equal(t, "url", out["field"])
+	status, out = call(http.MethodPatch, "/webhooks/"+id, map[string]any{"format": "teams"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.Equal(t, "teams", out["format"])
+	status, out = e.call(t, at, http.MethodPost, realm+"/users", map[string]any{"email": "yuki@example.test"})
+	require.Equal(t, http.StatusCreated, status, "%v", out)
+	deliver()
+	require.Contains(t, string(rc.bodies[len(rc.bodies)-1]), `"AdaptiveCard"`)
+
+	// The image of the chat messages: an https address, or nothing.
+	const demoSettings = "/api/v1/realms/demo/settings"
+	for _, bad := range []string{"http://acme.example/logo.png", "ftp://acme.example/logo.png"} {
+		status, out = e.call(t, at, http.MethodPatch, demoSettings, map[string]any{"webhook_image_url": bad})
+		require.Equal(t, http.StatusBadRequest, status, "%v", out)
+		require.Equal(t, "webhook_image_url", out["field"])
+	}
+	status, out = e.call(t, at, http.MethodPatch, demoSettings, map[string]any{"webhook_image_url": " https://acme.example/logo.png "})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.Equal(t, "https://acme.example/logo.png", out["webhook_image_url"])
+	status, out = e.call(t, at, http.MethodPatch, demoSettings, map[string]any{"webhook_image_url": ""})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.Equal(t, "", out["webhook_image_url"])
+
+	// The alerts' webhook has a format too, JSON until told otherwise.
+	const settings = "/api/v1/realms/master/settings"
+	status, out = e.call(t, at, http.MethodGet, settings, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.Equal(t, "json", out["alert_webhook_format"])
+	status, out = e.call(t, at, http.MethodPatch, settings, map[string]any{"alert_webhook_format": "discord"})
+	require.Equal(t, http.StatusOK, status, "no address yet: %v", out)
+	require.Equal(t, "discord", out["alert_webhook_format"])
+	status, out = e.call(t, at, http.MethodPatch, settings, map[string]any{"alert_webhook_url": "https://hooks.example.test/x"})
+	require.Equal(t, http.StatusBadRequest, status, "%v", out)
+	require.Equal(t, "alert_webhook_url", out["field"])
+
 	// A new secret, then off, then gone.
 	status, out = call(http.MethodPost, "/webhooks/"+id+"/secret", nil)
 	require.Equal(t, http.StatusOK, status, "%v", out)

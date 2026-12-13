@@ -91,6 +91,7 @@ export function AddGroupMembers({ realm, groupId }: { realm: string; groupId: st
       >
         <Textarea
           id="group-members"
+          placeholder={t("common.example", "e.g. {value}", { value: "alice, bob@example.com" })}
           value={text}
           rows={3}
           className="font-mono text-[13px]"

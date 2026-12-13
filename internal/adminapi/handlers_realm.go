@@ -582,6 +582,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		MailFromAddress             *string   `json:"mail_from_address"`
 		MailReplyTo                 *string   `json:"mail_reply_to"`
 		MailLogoURL                 *string   `json:"mail_logo_url"`
+		WebhookImageURL             *string   `json:"webhook_image_url"`
 		BulkLimit                   *int      `json:"bulk_limit"`
 		ExpiredDataRetentionDays    *int      `json:"expired_data_retention_days"`
 		AuditLogRetentionDays       *int      `json:"audit_log_retention_days"`
@@ -594,6 +595,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		DevicePollIntervalSeconds   *int      `json:"device_poll_interval_seconds"`
 		AlertEmails                 *[]string `json:"alert_emails"`
 		AlertWebhookURL             *string   `json:"alert_webhook_url"`
+		AlertWebhookFormat          *string   `json:"alert_webhook_format"`
 		AlertWebhookSecret          *string   `json:"alert_webhook_secret"`
 	}
 	if !decode(w, r, &in) {

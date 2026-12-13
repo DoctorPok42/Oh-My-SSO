@@ -6,16 +6,17 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"strconv"
 	"sync"
 	"time"
 
 	"sso.internal/sso/internal/core/domain"
+	"sso.internal/sso/internal/core/webhookformat"
 	"sso.internal/sso/internal/i18n"
 )
 
@@ -43,16 +44,19 @@ type AlertSender struct {
 	Now     func() time.Time
 }
 
+func (a *AlertSender) languages() *i18n.Bundle {
+	if a.I18n == nil {
+		return i18n.MustDefault()
+	}
+	return a.I18n
+}
+
 // EmailAlert sends the alert to each address, one e-mail each.
 func (a *AlertSender) EmailAlert(ctx context.Context, to []string, m domain.AdminAlertMessage) error {
 	if a.Mail == nil {
 		return errors.New("e-mail is not configured on this server")
 	}
-	bundle := a.I18n
-	if bundle == nil {
-		bundle = i18n.MustDefault()
-	}
-	loc := bundle.Get(m.Lang)
+	loc := a.languages().Get(m.Lang)
 	data := Data{
 		Lang: loc.Lang(), Product: a.Product, Realm: m.Realm, When: formatTime(loc, m.OccurredAt),
 		AlertTitle: m.Title, AlertText: m.Text, AlertDetail: m.Detail, AlertURL: m.ConsoleURL,
@@ -69,10 +73,17 @@ func (a *AlertSender) EmailAlert(ctx context.Context, to []string, m domain.Admi
 	return errors.Join(errs...)
 }
 
-// PostAlert posts the alert as JSON to url, signed when there is a secret.
+// PostAlert posts the alert to url in this format, signed when there is a
+// secret.
 // A 2xx answer is a success; a 4xx other than 408 and 429 is not tried again.
-func (a *AlertSender) PostAlert(ctx context.Context, url string, secret []byte, m domain.AdminAlertMessage) error {
-	body, err := json.Marshal(m)
+func (a *AlertSender) PostAlert(ctx context.Context, url string, format domain.WebhookFormat, secret []byte, m domain.AdminAlertMessage) error {
+	body, err := webhookformat.Body(format, m, webhookformat.Message{
+		Title: m.Title, Text: m.Text, URL: m.ConsoleURL, Level: m.Kind.Level(), Image: m.ImageURL, Time: m.OccurredAt,
+		Fields: []webhookformat.Field{
+			{Name: "Realm", Value: m.Realm},
+			{Name: a.languages().Get(m.Lang).T("email.alert.detail", "What the server saw"), Value: m.Detail},
+		},
+	})
 	if err != nil {
 		return err
 	}
@@ -108,6 +119,10 @@ func (a *AlertSender) post(ctx context.Context, url string, secret, body []byte,
 	}
 	resp, err := a.HTTP.Do(req)
 	if err != nil {
+		// Without the URL, which may carry a key: the error is logged.
+		if ue := (*neturl.Error)(nil); errors.As(err, &ue) {
+			err = ue.Err
+		}
 		return true, err
 	}
 	defer resp.Body.Close()
