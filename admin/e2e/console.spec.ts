@@ -35,7 +35,7 @@ test("the second menu groups the pages of a section", async ({ page }) => {
 
   await sections.getByRole("link", { name: "Applications" }).click();
   await expect(page).toHaveURL(/\/r\/master\/clients$/);
-  await expect(subSections.getByRole("link")).toHaveText(["Clients", "Client Scopes"]);
+  await expect(subSections.getByRole("link")).toHaveText(["Clients", "Client Scopes", "API Resources"]);
   await subSections.getByRole("link", { name: "Client Scopes" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Client Scopes" })).toBeVisible();
   await expect(sections.getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "true");
@@ -122,6 +122,17 @@ test("a webhook can be a Discord message, and its token is not shown back", asyn
   await expect(drawer.getByLabel("Format")).toHaveValue("discord");
   await expect(page.getByText("Signing secret")).toHaveCount(0);
   await expect(page.getByText("e2e-token")).toHaveCount(0);
+
+  // "All actions" keeps the ticked ones in the draft but does not send them: once saved, closing does not ask.
+  await drawer.getByLabel("All actions").check();
+  await drawer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Webhook saved")).toBeVisible();
+  // Its delivery log shows the page has the saved webhook: before that, the drawer still compares with the old one.
+  await expect(drawer.getByText("Webhook updated")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  // An open "Discard your changes?" also hides the drawer from the accessibility tree.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
   // The alerts' webhook has the same choice.
   await page.goto("/r/master/settings");
@@ -613,7 +624,12 @@ test("step-up: once the second factor is too old, changes ask for it again", asy
   await expect(page.getByText("Realm MFA policy saved")).toBeVisible();
 });
 
-test("sign out ends the console and the IdP sessions", async ({ page, context }) => {
+test("sign out ends the console and the IdP sessions", async ({ browser, baseURL }) => {
+  // Its own sign-in: ending the shared IdP session would sign the next spec files out.
+  const context = await browser.newContext({ storageState: undefined, baseURL });
+  const page = await context.newPage();
+  await page.goto("/auth/login?returnTo=%2Fr%2Fmaster%2Fdashboard");
+  await signInOnIdP(page, account(), baseURL!);
   await page.goto("/r/master/dashboard");
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
@@ -622,4 +638,5 @@ test("sign out ends the console and the IdP sessions", async ({ page, context })
   // The IdP asks for the password again: its session ended too.
   await page.goto("/r/master/dashboard");
   await expect(page.locator("#identifier")).toBeVisible();
+  await context.close();
 });

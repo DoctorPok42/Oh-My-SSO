@@ -115,7 +115,7 @@ test("limited: the console opens on the first page they may read, not on the das
 test("limited: the menus show the sections they may read, each with those pages only", async () => {
   await limited.goto("/r/master/client-scopes");
   await expect(sections(limited)).toHaveText(["Applications", "Users & Roles"]);
-  await expect(subSections(limited)).toHaveText(["Client Scopes"]); // Clients left out
+  await expect(subSections(limited)).toHaveText(["Client Scopes", "API Resources"]); // Clients left out; API resources need client_scope:read too
 
   await sections(limited).filter({ hasText: "Users & Roles" }).click();
   await expect(limited).toHaveURL(/\/r\/master\/users\?tab=roles$/); // not /users: they may not read it

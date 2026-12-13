@@ -63,6 +63,8 @@ export function WebhookRowActions({
 }>) {
   const { openEdit } = useDrawerUrl();
   const { t } = useT();
+  // A long path is cut at the end: its start tells it apart.
+  const url = webhook.url.length > 60 ? `${webhook.url.slice(0, 60)}…` : webhook.url;
   return (
     <div className="flex justify-end gap-2">
       <Button variant="secondary" size="xs" onClick={() => openEdit(webhook.id)}>
@@ -71,7 +73,7 @@ export function WebhookRowActions({
       {writable && (
         <ConfirmAction
           trigger={t("common.delete", "Delete")}
-          title={t("webhooks.delete.title", "Delete the webhook to {url}?", { url: webhook.url })}
+          title={t("webhooks.delete.title", "Delete the webhook to {url}?", { url })}
           description={t(
             "webhooks.delete.text",
             "It stops receiving audit entries at once; what is still waiting is not sent, and its delivery log goes too.",
@@ -124,7 +126,8 @@ export function WebhookDrawer({
   else if (webhook) intent = `edit=${webhook.id}`;
   const { locked, banner } = useEditLock({ canWrite: writable, intent });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
-  const dirty = !sameContent(draft, toDraft(webhook));
+  // Actions ticked before "every action" stay in the draft (unticking brings them back) but are not sent.
+  const dirty = !sameContent({ ...draft, events: draft.all ? [] : draft.events }, toDraft(webhook));
   const err = (field: string) => (error?.field === field ? error.message : undefined);
   const format = WEBHOOK_FORMATS[draft.format];
   const labels = new Map(groups.flatMap((g) => g.options.map((o) => [o.id, o.name] as const)));
