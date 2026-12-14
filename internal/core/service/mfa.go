@@ -615,7 +615,7 @@ func (s *MFAService) CheckStepUpFor(ctx context.Context, sess *domain.Session, u
 	maxAge := stepUpMaxAgeOf(settings) // the default if the read failed
 	now := s.now()
 	recentMFA := sess.MFAVerified && !sess.MFAVerifiedAt.IsZero() && now.Sub(sess.MFAVerifiedAt) <= maxAge
-	recentLogin := now.Sub(sess.CreatedAt) <= maxAge
+	recentLogin := sess.ProvedSince(now.Add(-maxAge))
 
 	factors, err := s.activeFactors(ctx, sess.UserID)
 	if err != nil {
@@ -670,6 +670,30 @@ func (s *MFAService) CheckStepUpFor(ctx context.Context, sess *domain.Session, u
 	return maxAge, fmt.Errorf("step-up: unknown mode %d", mode)
 }
 
+// SecondFactorSkipped tells whether the user signed in through an identity
+// provider while their account had a second factor, and did not give it yet. A
+// password sign-in asks for it before the session exists (BeginLogin); here
+// the session waits for it. A factor added since does not count: the sign-in
+// had none to ask for.
+func (s *MFAService) SecondFactorSkipped(ctx context.Context, sess *domain.Session) (bool, error) {
+	// An offline session was checked through the browser session it comes from.
+	if sess.AuthMethod != domain.AuthMethodFederated || sess.MFAVerified || sess.TrustedDevice || sess.Offline {
+		return false, nil
+	}
+	factors, err := s.activeFactors(ctx, sess.UserID)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(factors, func(m *domain.MfaMethod) bool { return m.CreatedAt.Before(sess.CreatedAt) }), nil
+}
+
+// DeviceTrusted: the second factor may be skipped on this device, as after a
+// password ("Don't ask again on this device").
+func (s *MFAService) DeviceTrusted(ctx context.Context, in BeginLoginInput) bool {
+	_, skip := s.trustedDevice(ctx, in)
+	return skip
+}
+
 // CheckClientAccess enforces the MFA policy before an assertion is issued
 // for a client. It returns nil, core.ErrMFARequired, or a
 // *core.RequiredActionError (configure_mfa: no factor yet). requested: the
@@ -685,7 +709,11 @@ func (s *MFAService) CheckClientAccess(ctx context.Context, sess *domain.Session
 		req.Required = true
 	}
 	if !req.Required {
-		return nil
+		skipped, err := s.SecondFactorSkipped(ctx, sess)
+		if err != nil || !skipped {
+			return err
+		}
+		return core.ErrMFARequired
 	}
 	if sess.MFAVerified && req.Allows(domain.MfaMethodType(sess.MFAMethodType)) {
 		return nil

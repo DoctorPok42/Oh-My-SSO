@@ -339,6 +339,8 @@ func TestReauthRequired(t *testing.T) {
 	started := now.Add(-time.Minute)
 	oldSession := &domain.Session{CreatedAt: now.Add(-2 * time.Hour)}
 	freshSession := &domain.Session{CreatedAt: now.Add(-10 * time.Second)} // created after the request started
+	// Just created, but the identity provider did not prove a new sign-in.
+	unproven := &domain.Session{CreatedAt: now.Add(-10 * time.Second), Unproven: true}
 	maxAge := func(v uint) *uint { return &v }
 
 	for _, tc := range []struct {
@@ -354,6 +356,9 @@ func TestReauthRequired(t *testing.T) {
 		{"max_age=0, old session", authRequest{CreatedAt: started, MaxAge: maxAge(0)}, oldSession, true},
 		{"max_age=3h, 2h-old session", authRequest{CreatedAt: started, MaxAge: maxAge(3 * 3600)}, oldSession, false},
 		{"max_age=1h, 2h-old session", authRequest{CreatedAt: started, MaxAge: maxAge(3600)}, oldSession, true},
+		{"no constraint, unproven", authRequest{CreatedAt: started}, unproven, false},
+		{"prompt=login, unproven", authRequest{CreatedAt: started, Prompt: []string{"login"}}, unproven, true},
+		{"max_age=1h, unproven", authRequest{CreatedAt: started, MaxAge: maxAge(3600)}, unproven, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.Equal(t, tc.want, a.reauthRequired(&tc.ar, tc.sess))

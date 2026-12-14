@@ -74,3 +74,8 @@
 
 /* <output> is inline by default: these are blocks, as the paragraphs they replace. */
 output:not([hidden]) { display: block; }
+
+/* "or" between the password form and the external providers */
+.divider { display: flex; align-items: center; gap: 12px; margin: 4px 0; font-size: 12px; color: var(--text-muted); }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+a.btn-block { text-align: center; text-decoration: none; }

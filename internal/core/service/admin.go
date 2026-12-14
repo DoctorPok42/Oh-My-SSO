@@ -179,6 +179,8 @@ type AdminDeps struct {
 	Webhooks *WebhookService
 	// DeviceAuthorizations: the pending device sign-ins (RFC 8628).
 	DeviceAuthorizations repository.DeviceAuthorizationRepository
+	// Federation: the external identity providers. Required by their methods.
+	Federation *FederationService
 	// EmailVerification: "send a verification e-mail". nil: refused.
 	EmailVerification *EmailVerificationService
 	// Rights: the time of the last change of the master realm, which the

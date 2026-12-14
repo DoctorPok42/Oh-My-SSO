@@ -237,7 +237,9 @@ type TrustedDevice struct {
 
 type SecurityPage struct {
 	Layout
-	HasPassword     bool
+	HasPassword bool
+	// Providers: the identity providers of an account without password ("Entra, Google").
+	Providers       string
 	Factors         []Factor
 	PasskeysEnabled bool
 	BackupRemaining int

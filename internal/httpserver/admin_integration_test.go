@@ -83,7 +83,9 @@ type adminTestEnv struct {
 	ent      *ent.Client
 	timeouts *service.TimeoutService
 	webhooks *service.WebhookService
-	keys     map[string]*passkeytest.Authenticator // passkey of each master account, by username (see signIn)
+	// fedClient stands for the external identity providers (federation_integration_test.go).
+	fedClient *stubFederation
+	keys      map[string]*passkeytest.Authenticator // passkey of each master account, by username (see signIn)
 }
 
 func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *adminTestEnv {
@@ -157,14 +159,22 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 	reset := service.NewPasswordResetService(service.PasswordResetDeps{Tx: tx, Users: users,
 		Tokens: entstore.NewPasswordResetTokenRepository(client), Sessions: sessions, Settings: settings, Audit: audit, Now: clock.Now, Notifier: notifier})
 
+	fedClient := &stubFederation{}
+	fed := service.NewFederationService(service.FederationDeps{Providers: entstore.NewIdentityProviderRepository(client), Users: users,
+		Admin: entstore.NewAdminRepository(client), Tx: tx, Envelope: envelope, Client: fedClient,
+		Roles: roles, Groups: groups, Timeouts: timeouts,
+		Store: valkeycache.NewOIDCStore(valkeyClient), Audit: audit, AllowHTTP: true, Now: clock.Now})
+
 	var router http.Handler
 	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { router.ServeHTTP(w, r) }))
 	t.Cleanup(ts.Close)
-	adapter, err := oidcadapter.New(oidcadapter.Config{PublicURL: ts.URL, SessionCookieName: httpserver.SessionCookieName, Now: clock.Now},
+	adapter, err := oidcadapter.New(oidcadapter.Config{PublicURL: ts.URL, SessionCookieName: httpserver.SessionCookieName, Now: clock.Now,
+		Providers: httpserver.FederationProviders(fed)},
 		idp, valkeycache.NewOIDCStore(valkeyClient))
 	require.NoError(t, err)
 	router = httpserver.New(auth, sessions, rbac, realms, clients, limiter,
-		httpserver.WithMFA(mfa), httpserver.WithJWKS(idp), httpserver.WithOIDC(adapter), httpserver.WithPasswordReset(reset)).Router()
+		httpserver.WithMFA(mfa), httpserver.WithJWKS(idp), httpserver.WithOIDC(adapter), httpserver.WithPasswordReset(reset),
+		httpserver.WithFederation(fed)).Router()
 
 	deps := service.AdminDeps{
 		Tx:     tx,
@@ -186,6 +196,7 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 		TrustedDevices: trusted,
 		Outbox:         entstore.NewEmailOutboxRepository(client),
 		Webhooks:       webhooks,
+		Federation:     fed,
 	}
 	// As in app.BuildCore: a deleted account takes what still names it along.
 	deps.Erasure = service.NewErasureService(service.ErasureDeps{
@@ -207,7 +218,7 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 
 	return &adminTestEnv{idp: ts, api: api, admin: admin, sessions: sessions, audit: audit, users: users,
 		clock: clock, notifier: notifier, oidc: &oidcTestEnv{ts: ts, clock: clock, realmURL: ts.URL + "/r/master"},
-		valkey: valkeyClient, devices: devices, ent: client, timeouts: timeouts, webhooks: webhooks, keys: map[string]*passkeytest.Authenticator{}}
+		valkey: valkeyClient, devices: devices, ent: client, timeouts: timeouts, webhooks: webhooks, fedClient: fedClient, keys: map[string]*passkeytest.Authenticator{}}
 }
 
 // call sends one Admin API request with the admin's access token. A bulk

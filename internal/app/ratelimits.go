@@ -22,6 +22,8 @@ import (
 //	                                               from one address
 //	RATE_LIMIT_SAML_PER_IP=300/1m                  /saml/sso, /idp-init, /login, /consent, /slo
 //	                                               per address
+//	RATE_LIMIT_FEDERATION_PER_IP=300/1m            sign-ins started at an external identity
+//	                                               provider per address
 //	RATE_LIMIT_LOGIN_FAILURES_PER_IP=20/15m        failed sign-ins (password or passkey) from
 //	                                               one address
 //	RATE_LIMIT_CLIENT_CREDENTIALS=60/1m            client_credentials tokens issued to one
@@ -38,6 +40,7 @@ func ProtocolRateLimits() httpserver.ProtocolLimits {
 		{"RATE_LIMIT_OIDC_PER_IP", &l.OIDCPerIP},
 		{"RATE_LIMIT_OIDC_CLIENT_FAILURES_PER_IP", &l.ClientFailuresPerIP},
 		{"RATE_LIMIT_SAML_PER_IP", &l.SAMLPerIP},
+		{"RATE_LIMIT_FEDERATION_PER_IP", &l.FederationPerIP},
 		{"RATE_LIMIT_LOGIN_FAILURES_PER_IP", &l.LoginFailuresPerIP},
 		{"RATE_LIMIT_CLIENT_CREDENTIALS", &l.ClientCredentialsPerClient},
 	} {
@@ -52,7 +55,7 @@ func ProtocolRateLimits() httpserver.ProtocolLimits {
 		*v.rule = rule
 	}
 	slog.Info("rate limits per address", "oidc", l.OIDCPerIP.String(), "client_failures", l.ClientFailuresPerIP.String(),
-		"saml", l.SAMLPerIP.String(), "failed_sign_ins", l.LoginFailuresPerIP.String(),
+		"saml", l.SAMLPerIP.String(), "federation", l.FederationPerIP.String(), "failed_sign_ins", l.LoginFailuresPerIP.String(),
 		"client_credentials_per_client", l.ClientCredentialsPerClient.String())
 	return l
 }

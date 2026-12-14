@@ -24,6 +24,8 @@ type IdentityProvider struct {
 	RealmID string `json:"realm_id,omitempty"`
 	// ManagedBy holds the value of the "managed_by" field.
 	ManagedBy schema.IdentityProviderManagedBy `json:"managed_by,omitempty"`
+	// Alias holds the value of the "alias" field.
+	Alias string `json:"alias,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Protocol holds the value of the "protocol" field.
@@ -38,8 +40,8 @@ type IdentityProvider struct {
 	IssuerURL string `json:"issuer_url,omitempty"`
 	// ClientID holds the value of the "client_id" field.
 	ClientID string `json:"client_id,omitempty"`
-	// ClientSecretHash holds the value of the "client_secret_hash" field.
-	ClientSecretHash string `json:"client_secret_hash,omitempty"`
+	// SealedClientSecret holds the value of the "sealed_client_secret" field.
+	SealedClientSecret string `json:"-"`
 	// AuthorizationEndpoint holds the value of the "authorization_endpoint" field.
 	AuthorizationEndpoint string `json:"authorization_endpoint,omitempty"`
 	// TokenEndpoint holds the value of the "token_endpoint" field.
@@ -62,6 +64,16 @@ type IdentityProvider struct {
 	AutoProvisioning bool `json:"auto_provisioning,omitempty"`
 	// DefaultRoles holds the value of the "default_roles" field.
 	DefaultRoles []string `json:"default_roles,omitempty"`
+	// DefaultGroups holds the value of the "default_groups" field.
+	DefaultGroups []string `json:"default_groups,omitempty"`
+	// TrustEmail holds the value of the "trust_email" field.
+	TrustEmail bool `json:"trust_email,omitempty"`
+	// LinkByEmail holds the value of the "link_by_email" field.
+	LinkByEmail bool `json:"link_by_email,omitempty"`
+	// AllowedDomains holds the value of the "allowed_domains" field.
+	AllowedDomains []string `json:"allowed_domains,omitempty"`
+	// RedirectByDefault holds the value of the "redirect_by_default" field.
+	RedirectByDefault bool `json:"redirect_by_default,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the IdentityProviderQuery when eager-loading is set.
 	Edges        IdentityProviderEdges `json:"edges"`
@@ -104,11 +116,11 @@ func (*IdentityProvider) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case identityprovider.FieldScopesRequested, identityprovider.FieldAttributeMapping, identityprovider.FieldDefaultRoles:
+		case identityprovider.FieldScopesRequested, identityprovider.FieldAttributeMapping, identityprovider.FieldDefaultRoles, identityprovider.FieldDefaultGroups, identityprovider.FieldAllowedDomains:
 			values[i] = new([]byte)
-		case identityprovider.FieldAutoProvisioning:
+		case identityprovider.FieldAutoProvisioning, identityprovider.FieldTrustEmail, identityprovider.FieldLinkByEmail, identityprovider.FieldRedirectByDefault:
 			values[i] = new(sql.NullBool)
-		case identityprovider.FieldID, identityprovider.FieldRealmID, identityprovider.FieldManagedBy, identityprovider.FieldName, identityprovider.FieldProtocol, identityprovider.FieldStatus, identityprovider.FieldIssuerURL, identityprovider.FieldClientID, identityprovider.FieldClientSecretHash, identityprovider.FieldAuthorizationEndpoint, identityprovider.FieldTokenEndpoint, identityprovider.FieldUserinfoEndpoint, identityprovider.FieldJwksURI, identityprovider.FieldIdpEntityID, identityprovider.FieldIdpSSOURL, identityprovider.FieldIdpCertificate:
+		case identityprovider.FieldID, identityprovider.FieldRealmID, identityprovider.FieldManagedBy, identityprovider.FieldAlias, identityprovider.FieldName, identityprovider.FieldProtocol, identityprovider.FieldStatus, identityprovider.FieldIssuerURL, identityprovider.FieldClientID, identityprovider.FieldSealedClientSecret, identityprovider.FieldAuthorizationEndpoint, identityprovider.FieldTokenEndpoint, identityprovider.FieldUserinfoEndpoint, identityprovider.FieldJwksURI, identityprovider.FieldIdpEntityID, identityprovider.FieldIdpSSOURL, identityprovider.FieldIdpCertificate:
 			values[i] = new(sql.NullString)
 		case identityprovider.FieldCreatedAt, identityprovider.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -144,6 +156,12 @@ func (_m *IdentityProvider) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field managed_by", values[i])
 			} else if value.Valid {
 				_m.ManagedBy = schema.IdentityProviderManagedBy(value.String)
+			}
+		case identityprovider.FieldAlias:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field alias", values[i])
+			} else if value.Valid {
+				_m.Alias = value.String
 			}
 		case identityprovider.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -187,11 +205,11 @@ func (_m *IdentityProvider) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ClientID = value.String
 			}
-		case identityprovider.FieldClientSecretHash:
+		case identityprovider.FieldSealedClientSecret:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field client_secret_hash", values[i])
+				return fmt.Errorf("unexpected type %T for field sealed_client_secret", values[i])
 			} else if value.Valid {
-				_m.ClientSecretHash = value.String
+				_m.SealedClientSecret = value.String
 			}
 		case identityprovider.FieldAuthorizationEndpoint:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -265,6 +283,40 @@ func (_m *IdentityProvider) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field default_roles: %w", err)
 				}
 			}
+		case identityprovider.FieldDefaultGroups:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field default_groups", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.DefaultGroups); err != nil {
+					return fmt.Errorf("unmarshal field default_groups: %w", err)
+				}
+			}
+		case identityprovider.FieldTrustEmail:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field trust_email", values[i])
+			} else if value.Valid {
+				_m.TrustEmail = value.Bool
+			}
+		case identityprovider.FieldLinkByEmail:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field link_by_email", values[i])
+			} else if value.Valid {
+				_m.LinkByEmail = value.Bool
+			}
+		case identityprovider.FieldAllowedDomains:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field allowed_domains", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AllowedDomains); err != nil {
+					return fmt.Errorf("unmarshal field allowed_domains: %w", err)
+				}
+			}
+		case identityprovider.FieldRedirectByDefault:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field redirect_by_default", values[i])
+			} else if value.Valid {
+				_m.RedirectByDefault = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -317,6 +369,9 @@ func (_m *IdentityProvider) String() string {
 	builder.WriteString("managed_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ManagedBy))
 	builder.WriteString(", ")
+	builder.WriteString("alias=")
+	builder.WriteString(_m.Alias)
+	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
@@ -338,8 +393,7 @@ func (_m *IdentityProvider) String() string {
 	builder.WriteString("client_id=")
 	builder.WriteString(_m.ClientID)
 	builder.WriteString(", ")
-	builder.WriteString("client_secret_hash=")
-	builder.WriteString(_m.ClientSecretHash)
+	builder.WriteString("sealed_client_secret=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("authorization_endpoint=")
 	builder.WriteString(_m.AuthorizationEndpoint)
@@ -373,6 +427,21 @@ func (_m *IdentityProvider) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_roles=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultRoles))
+	builder.WriteString(", ")
+	builder.WriteString("default_groups=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DefaultGroups))
+	builder.WriteString(", ")
+	builder.WriteString("trust_email=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TrustEmail))
+	builder.WriteString(", ")
+	builder.WriteString("link_by_email=")
+	builder.WriteString(fmt.Sprintf("%v", _m.LinkByEmail))
+	builder.WriteString(", ")
+	builder.WriteString("allowed_domains=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowedDomains))
+	builder.WriteString(", ")
+	builder.WriteString("redirect_by_default=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RedirectByDefault))
 	builder.WriteByte(')')
 	return builder.String()
 }

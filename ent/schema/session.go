@@ -78,6 +78,10 @@ func (Session) Fields() []ent.Field {
 		// again on this device") and no policy required MFA. Such a session
 		// is never MFA-verified.
 		field.Bool("trusted_device").Default(false),
+		// The sign-in went through an identity provider that did not prove the
+		// user had just signed in there (no recent auth_time): it never counts
+		// as a recent sign-in.
+		field.Bool("unproven").Default(false).Immutable(),
 		// An offline session (scope offline_access) is not a browser
 		// session: no cookie points to it, it has its own durations and
 		// holds the refresh tokens of one client (client_ref_id).

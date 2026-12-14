@@ -1,6 +1,7 @@
 package loginui
 
 import (
+	"context"
 	"embed"
 	"fmt"
 	"html/template"
@@ -99,6 +100,17 @@ type Login struct {
 	RememberMe     bool
 	RememberMeDays int
 
+	// Providers: the external identity providers of the realm, as buttons
+	// under the form. The Default one is where the page sends the browser at
+	// once (unless the address says local=1: the way back to the password).
+	Providers []Provider
+	// Reauth: the user must prove who they are now: the provider is asked to
+	// sign them in again, not to answer from its own session.
+	Reauth bool
+	// SelectAccount: the application asked to choose an account
+	// (prompt=select_account): the provider must ask too.
+	SelectAccount bool
+
 	// "Pick an account" (Mode "pick"): the accounts of this device, the
 	// signed-in one first.
 	Accounts []Account
@@ -107,6 +119,25 @@ type Login struct {
 	ContinueURL   string
 	ContinueToken string
 	RequestID     string
+}
+
+// Provider is a "Sign in with ..." button: the provider's Alias in
+// /r/<realm>/federation/<alias>/start, its Name on the button.
+type Provider struct {
+	Alias   string
+	Name    string
+	Default bool
+}
+
+// ProviderSource lists the buttons of a realm's sign-in page: nil, or an
+// empty list, when it has no external provider.
+type ProviderSource func(ctx context.Context, realmID string) []Provider
+
+// SetProviders puts the realm's buttons on the page (none without a source).
+func (l *Login) SetProviders(ctx context.Context, src ProviderSource, realmID string) {
+	if src != nil {
+		l.Providers = src(ctx, realmID)
+	}
 }
 
 // Account is one tile of "Pick an account".
@@ -162,6 +193,7 @@ func (l *Login) SetReauthAccount(a core.Account) {
 // the action is done the page reloads, and the server tells what comes next.
 func (l *Login) SetRequiredAction(e *core.RequiredActionError) {
 	l.Mode, l.Action = string(e.Action), e
+	l.Reauth = true // adding a factor takes a recent sign-in
 }
 
 // OffersFactor: configure_mfa may add a factor of this type: it satisfies the
@@ -323,6 +355,8 @@ type Message struct {
 type BackLink struct {
 	URL  string // AppHome of the application
 	Name string
+	// Label replaces "Back to <Name>" on the button.
+	Label i18n.Text
 }
 
 // AccountDeletionMessage is what an application's sign-in shows while the

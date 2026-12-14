@@ -47,7 +47,7 @@ func (a *Adapter) handleLogin(w http.ResponseWriter, r *http.Request) {
 	app := pc.App
 
 	sess := a.currentSession(r, realm)
-	if sess == nil || (p.ForceAuthn && sess.CreatedAt.Before(p.CreatedAt)) {
+	if sess == nil || (p.ForceAuthn && !sess.ProvedSince(p.CreatedAt)) {
 		// ForceAuthn: a login that happens during THIS request (a session
 		// created after the request arrived is one).
 		if p.IsPassive {
@@ -199,6 +199,8 @@ func (a *Adapter) loginPage(r *http.Request, p *pendingRequest, app *domain.Clie
 		page.ForgotPasswordURL = base + "/auth/forgot-password"
 	}
 	page.RememberMe, page.RememberMeDays = loginui.RememberMeOffer(a.core.SessionOptions(r.Context(), realm.ID))
+	page.SetProviders(r.Context(), a.cfg.Providers, realm.ID)
+	page.Reauth = p.ForceAuthn
 	return page
 }
 

@@ -62,6 +62,13 @@ type Server struct {
 	// secureCookies: the public URL is https, the security cookies are
 	// __Host- ones (session_cookie.go, WithPublicURL).
 	secureCookies bool
+	// publicURL: the external base URL (WithPublicURL), for the callback URL
+	// of the identity providers (federation_handler.go).
+	publicURL string
+
+	// federation: sign-in at external identity providers (federation_handler.go).
+	federation      *service.FederationService
+	federationPages *loginui.Pages
 
 	// i18n: the languages of the pages (i18n.go).
 	i18n *i18n.Bundle
@@ -213,6 +220,9 @@ func New(
 		}
 		if s.saml != nil {
 			s.mountSAML(r)
+		}
+		if s.federation != nil {
+			s.mountFederation(r)
 		}
 	})
 

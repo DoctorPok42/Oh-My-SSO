@@ -44,6 +44,8 @@ type Config struct {
 	// PasskeysEnabled shows the passkey buttons on the login page.
 	PasskeysEnabled bool
 	PasswordReset   bool
+	// Providers lists the "Sign in with ..." buttons of a realm. nil: none.
+	Providers loginui.ProviderSource
 	// I18n: the languages of the pages (nil: the embedded ones).
 	I18n *i18n.Bundle
 	// BackChannelLogoutPrivateNetworks lets the logout tokens go to a

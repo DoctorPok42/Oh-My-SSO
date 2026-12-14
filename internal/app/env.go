@@ -203,6 +203,20 @@ func DevPublicURL() string {
 	return "http://localhost:" + IdPPort()
 }
 
+// boolEnv reads a true/false variable, false when it is not set. Anything else
+// stops the server.
+func boolEnv(name string) bool {
+	v := os.Getenv(name)
+	if v == "" {
+		return false
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		logging.Fatal(name+" must be true or false", "value", v)
+	}
+	return b
+}
+
 // BackChannelLogoutPrivateNetworks reads whether the back-channel logout
 // tokens may go to a private address (applications on the IdP's network):
 //
@@ -211,15 +225,7 @@ func DevPublicURL() string {
 // Default false: public addresses only, as for a jwks_uri, so that a realm
 // administrator cannot make the IdP post to its internal services.
 func BackChannelLogoutPrivateNetworks() bool {
-	v := os.Getenv("BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS")
-	if v == "" {
-		return false
-	}
-	b, err := strconv.ParseBool(v)
-	if err != nil {
-		logging.Fatal("BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS must be true or false", "value", v)
-	}
-	return b
+	return boolEnv("BACKCHANNEL_LOGOUT_PRIVATE_NETWORKS")
 }
 
 // WebhookPrivateNetworks reads whether the webhooks of the audit log may go
@@ -231,15 +237,18 @@ func BackChannelLogoutPrivateNetworks() bool {
 // Default false: https and public addresses only, so that a realm
 // administrator cannot make the IdP post to its internal services.
 func WebhookPrivateNetworks() bool {
-	v := os.Getenv("WEBHOOK_PRIVATE_NETWORKS")
-	if v == "" {
-		return false
-	}
-	b, err := strconv.ParseBool(v)
-	if err != nil {
-		logging.Fatal("WEBHOOK_PRIVATE_NETWORKS must be true or false", "value", v)
-	}
-	return b
+	return boolEnv("WEBHOOK_PRIVATE_NETWORKS")
+}
+
+// FederationPrivateNetworks reads whether the external identity providers may
+// be on a private address, and then over plain http (a Keycloak next to the IdP):
+//
+//	FEDERATION_PRIVATE_NETWORKS=true
+//
+// Default false: https and public addresses only, so that a realm
+// administrator cannot make the IdP call its internal services.
+func FederationPrivateNetworks() bool {
+	return boolEnv("FEDERATION_PRIVATE_NETWORKS")
 }
 
 // IdPPort is the port of cmd/idp (PORT, default 8080).

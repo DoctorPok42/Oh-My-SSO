@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"sso.internal/sso/ent"
+	"sso.internal/sso/internal/adapters/loginui"
 	oidcadapter "sso.internal/sso/internal/adapters/oidc"
 	samladapter "sso.internal/sso/internal/adapters/saml"
 	"sso.internal/sso/internal/app"
@@ -30,7 +31,7 @@ func buildKeyManager() (keymanager.KeyManager, string) { return app.KeyManager()
 
 func buildEntClient() *ent.Client { return app.EntClient() }
 
-func buildOIDC(publicURL string, idp core.IdentityCore, store oidcstore.Store, passkeys, passwordReset bool) *oidcadapter.Adapter {
+func buildOIDC(publicURL string, idp core.IdentityCore, store oidcstore.Store, passkeys, passwordReset bool, providers loginui.ProviderSource) *oidcadapter.Adapter {
 	appEnv := os.Getenv("APP_ENV")
 	a, err := oidcadapter.New(oidcadapter.Config{
 		PublicURL:         publicURL,
@@ -39,6 +40,7 @@ func buildOIDC(publicURL string, idp core.IdentityCore, store oidcstore.Store, p
 		DeviceCookieName:  httpserver.DeviceCookieName,
 		PasskeysEnabled:   passkeys,
 		PasswordReset:     passwordReset,
+		Providers:         providers,
 		I18n:              app.Languages(),
 		// Logout tokens to applications on the private network.
 		BackChannelLogoutPrivateNetworks: app.BackChannelLogoutPrivateNetworks(),
@@ -50,7 +52,7 @@ func buildOIDC(publicURL string, idp core.IdentityCore, store oidcstore.Store, p
 	return a
 }
 
-func buildSAML(publicURL string, idp core.IdentityCore, store oidcstore.Store, passkeys, passwordReset bool) *samladapter.Adapter {
+func buildSAML(publicURL string, idp core.IdentityCore, store oidcstore.Store, passkeys, passwordReset bool, providers loginui.ProviderSource) *samladapter.Adapter {
 	appEnv := os.Getenv("APP_ENV")
 	a, err := samladapter.New(samladapter.Config{
 		PublicURL:         publicURL,
@@ -59,6 +61,7 @@ func buildSAML(publicURL string, idp core.IdentityCore, store oidcstore.Store, p
 		DeviceCookieName:  httpserver.DeviceCookieName,
 		PasskeysEnabled:   passkeys,
 		PasswordReset:     passwordReset,
+		Providers:         providers,
 		I18n:              app.Languages(),
 	}, idp, store)
 	if err != nil {
@@ -140,8 +143,9 @@ func serve() {
 
 	// OIDC and SAML flows: in memory too while Valkey is down.
 	flowStore := fallback.NewFlowStore(valkeycache.NewOIDCStore(c.Valkey), nil)
-	oidcProvider := buildOIDC(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled())
-	samlProvider := buildSAML(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled())
+	providers := httpserver.FederationProviders(c.Federation) // "Sign in with ..." on the pages
+	oidcProvider := buildOIDC(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled(), providers)
+	samlProvider := buildSAML(c.PublicURL, c.IdentityCore, flowStore, c.MFA.PasskeysEnabled(), c.EmailEnabled(), providers)
 	// The applications are told when a session ends (back-channel logout).
 	c.StartBackChannelLogout(oidcProvider)
 	// The audit entries are posted to the realms' webhooks.
@@ -162,6 +166,7 @@ func serve() {
 		httpserver.WithKnownAccounts(c.KnownAccounts),
 		httpserver.WithSignInNetworks(c.SignInNetworks), // the realms' IP allowlists
 		httpserver.WithPublicURL(c.PublicURL),           // https: __Host- cookies
+		httpserver.WithFederation(c.Federation),         // sign-in at external identity providers
 		httpserver.WithSecurityContact(os.Getenv("SECURITY_CONTACT")),
 		httpserver.WithI18n(app.Languages()),
 		httpserver.WithReadiness(c.ReadinessChecks()...),

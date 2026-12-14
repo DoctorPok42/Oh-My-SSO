@@ -106,6 +106,9 @@ func (s *Server) handleAccountProfileSave(w http.ResponseWriter, r *http.Request
 func (s *Server) handleAccountSignOut(w http.ResponseWriter, r *http.Request) {
 	a := acctFrom(r)
 	next := accountBase(a.realm.Name)
+	if s.hasDefaultProvider(r.Context(), a.realm.ID) {
+		next += "?local=1" // else the provider would sign them in again at once
+	}
 	if s.oidc != nil && a.sess != nil {
 		// Front-channel logout: the OIDC clients of the session, read
 		// before it ends.
@@ -164,6 +167,14 @@ func (s *Server) handleAccountSecurity(w http.ResponseWriter, r *http.Request) {
 		PasskeysEnabled: s.mfa.PasskeysEnabled(),
 		BackupRemaining: factors.BackupCodes.Remaining,
 		BackupTotal:     factors.BackupCodes.Total,
+	}
+	if !page.HasPassword {
+		names, err := s.account.LinkedProviders(ctx, a.user.ID)
+		if err != nil {
+			s.accountFailure(w, r, err)
+			return
+		}
+		page.Providers = strings.Join(names, ", ")
 	}
 	for _, m := range factors.Methods {
 		page.Factors = append(page.Factors, factorView(s.loc(r), m))

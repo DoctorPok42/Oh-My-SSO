@@ -855,7 +855,7 @@ func (r *entAdminRepository) LoginAttemptsByUser(ctx context.Context, userID str
 }
 
 // MFACoverage: active users (invitations not yet accepted, i.e. without
-// password, are left out), and how many of them have a real factor, in
+// password nor account at an identity provider, are left out), and how many of them have a real factor, in
 // one query:
 //
 //	SELECT COUNT(*) AS "count",
@@ -863,6 +863,7 @@ func (r *entAdminRepository) LoginAttemptsByUser(ctx context.Context, userID str
 //	           WHERE m."user_id" = "users"."id" AND m."status" = 'active'
 //	           AND m."type" <> 'backup_codes') THEN 1 ELSE 0 END), 0) AS "enrolled"
 //	FROM "users" WHERE realm_id = $1 AND deleted_at IS NULL AND status = 'active'
+//	  AND (password_hash <> '' OR EXISTS (a federated identity))
 func (r *entAdminRepository) MFACoverage(ctx context.Context, realmID string) (int, int, error) {
 	var rows []struct {
 		Count    int `json:"count"`
@@ -870,7 +871,7 @@ func (r *entAdminRepository) MFACoverage(ctx context.Context, realmID string) (i
 	}
 	err := r.client.User.Query().
 		Where(user.RealmID(realmID), user.DeletedAtIsNil(), user.StatusEQ(entschema.UserActive),
-			user.PasswordHashNotNil(), user.PasswordHashNEQ("")).
+			user.Or(user.PasswordHashNEQ(""), user.HasFederatedIdentities())). // "<>" leaves NULL out too
 		Aggregate(ent.Count(), func(s *sql.Selector) string {
 			return fmt.Sprintf(`COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM %s AS m WHERE m.%s = %s AND m.%s = %s AND m.%s <> %s) THEN 1 ELSE 0 END), 0) AS %s`,
 				quoteIdent(mfamethod.Table), quoteIdent(mfamethod.FieldUserID), s.C(user.FieldID),

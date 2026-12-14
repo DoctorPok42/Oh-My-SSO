@@ -132,6 +132,18 @@ func TestChangeWebhookTakesTheAuditLogRight(t *testing.T) {
 	}
 }
 
+func TestChangeIdentityProviderTakesTheUserRight(t *testing.T) {
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	for _, rights := range [][]string{{"realm:write"}, {"user:write"}, {"realm:write", "user:read"}} {
+		s := New(Config{}, Deps{RBAC: &fakeRBAC{}})
+		w := httptest.NewRecorder()
+		s.changeIdentityProvider().Handler(ok).ServeHTTP(w, adminRequest(http.MethodPost, testAdmin(rights, true), &domain.Realm{ID: "realm-demo"}))
+		if w.Code != http.StatusForbidden {
+			t.Errorf("rights %v: status %d, want 403", rights, w.Code)
+		}
+	}
+}
+
 func TestRecordRightsChange(t *testing.T) {
 	now := t0
 	epoch := &memoryEpoch{at: t0.Add(-time.Hour)}

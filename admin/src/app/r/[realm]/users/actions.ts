@@ -224,6 +224,11 @@ export async function revokeTrustedDevice(realm: string, id: string, deviceId: s
   );
 }
 
+/** The next sign-in at the provider is a first one: linked again, or refused. */
+export async function unlinkAccount(realm: string, id: string, linkId: string) {
+  return act(() => api<void>(apiPath(["realms", realm, "users", id, "linked-accounts", linkId]), { method: "DELETE" }));
+}
+
 export async function revokeTrustedDevices(realm: string, id: string) {
   return act(() => api<void>(apiPath(["realms", realm, "users", id, "trusted-devices"]), { method: "DELETE" }));
 }

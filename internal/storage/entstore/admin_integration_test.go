@@ -201,9 +201,19 @@ func TestAdminRepository_Integration(t *testing.T) {
 			require.NoError(t, f.client.User.UpdateOneID(u.ID).SetPasswordHash("hash-"+u.ID).Exec(ctx))
 		}
 		f.user() // invited, not activated
+		// No password either, but a way in: an account made by an identity provider.
+		federated := f.user()
+		provider := newProvider(f.realm.ID, "entra")
+		providers := entstore.NewIdentityProviderRepository(f.client)
+		require.NoError(t, providers.Create(ctx, provider))
+		require.NoError(t, providers.CreateLink(ctx, &domain.FederatedIdentity{ID: uuid.NewString(), UserID: federated.ID,
+			IdentityProviderID: provider.ID, ExternalSubject: "ext-1", LinkedAt: time.Now()}))
+		linked, err := providers.LinkedUsers(ctx, []string{alice.ID, federated.ID})
+		require.NoError(t, err)
+		require.Equal(t, map[string]bool{federated.ID: true}, linked)
 
 		methods := entstore.NewMfaMethodRepository(f.client)
-		_, err := methods.Create(ctx, repository.CreateMfaMethodParams{UserID: alice.ID, Type: domain.MfaMethodPasskey,
+		_, err = methods.Create(ctx, repository.CreateMfaMethodParams{UserID: alice.ID, Type: domain.MfaMethodPasskey,
 			Status: domain.MfaMethodActive, CredentialID: "cred-" + alice.ID})
 		require.NoError(t, err)
 		_, err = methods.Create(ctx, repository.CreateMfaMethodParams{UserID: bob.ID, Type: domain.MfaMethodBackupCodes,
@@ -213,7 +223,7 @@ func TestAdminRepository_Integration(t *testing.T) {
 		enrolled, total, err := admin.MFACoverage(ctx, f.realm.ID)
 		require.NoError(t, err)
 		require.Equal(t, 1, enrolled)
-		require.Equal(t, 2, total)
+		require.Equal(t, 3, total)
 		has, err := admin.UsersWithActiveMFA(ctx, []string{alice.ID, bob.ID})
 		require.NoError(t, err)
 		require.True(t, has[alice.ID])
@@ -297,10 +307,10 @@ func TestAdminRepository_Integration(t *testing.T) {
 			require.NoError(t, err)
 		}
 		create(false, now)
-		refresh(create(true, now.Add(-24*time.Hour)), false)     // offline, used yesterday
-		refresh(create(true, now.Add(-40*24*time.Hour)), false)  // offline, idle for 40 days: gone
-		refresh(create(true, now.Add(-time.Hour)), true)         // its refresh token was revoked: gone
-		create(true, now.Add(-time.Hour))                        // no refresh token at all: gone
+		refresh(create(true, now.Add(-24*time.Hour)), false)    // offline, used yesterday
+		refresh(create(true, now.Add(-40*24*time.Hour)), false) // offline, idle for 40 days: gone
+		refresh(create(true, now.Add(-time.Hour)), true)        // its refresh token was revoked: gone
+		create(true, now.Add(-time.Hour))                       // no refresh token at all: gone
 
 		browser := repository.SessionSearch{RealmID: realm.ID, Now: now, IdleSince: now.Add(-time.Hour)}
 		n, err := admin.CountSessions(ctx, browser)

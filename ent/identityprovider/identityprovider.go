@@ -19,6 +19,8 @@ const (
 	FieldRealmID = "realm_id"
 	// FieldManagedBy holds the string denoting the managed_by field in the database.
 	FieldManagedBy = "managed_by"
+	// FieldAlias holds the string denoting the alias field in the database.
+	FieldAlias = "alias"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldProtocol holds the string denoting the protocol field in the database.
@@ -33,8 +35,8 @@ const (
 	FieldIssuerURL = "issuer_url"
 	// FieldClientID holds the string denoting the client_id field in the database.
 	FieldClientID = "client_id"
-	// FieldClientSecretHash holds the string denoting the client_secret_hash field in the database.
-	FieldClientSecretHash = "client_secret_hash"
+	// FieldSealedClientSecret holds the string denoting the sealed_client_secret field in the database.
+	FieldSealedClientSecret = "sealed_client_secret"
 	// FieldAuthorizationEndpoint holds the string denoting the authorization_endpoint field in the database.
 	FieldAuthorizationEndpoint = "authorization_endpoint"
 	// FieldTokenEndpoint holds the string denoting the token_endpoint field in the database.
@@ -57,6 +59,16 @@ const (
 	FieldAutoProvisioning = "auto_provisioning"
 	// FieldDefaultRoles holds the string denoting the default_roles field in the database.
 	FieldDefaultRoles = "default_roles"
+	// FieldDefaultGroups holds the string denoting the default_groups field in the database.
+	FieldDefaultGroups = "default_groups"
+	// FieldTrustEmail holds the string denoting the trust_email field in the database.
+	FieldTrustEmail = "trust_email"
+	// FieldLinkByEmail holds the string denoting the link_by_email field in the database.
+	FieldLinkByEmail = "link_by_email"
+	// FieldAllowedDomains holds the string denoting the allowed_domains field in the database.
+	FieldAllowedDomains = "allowed_domains"
+	// FieldRedirectByDefault holds the string denoting the redirect_by_default field in the database.
+	FieldRedirectByDefault = "redirect_by_default"
 	// EdgeRealm holds the string denoting the realm edge name in mutations.
 	EdgeRealm = "realm"
 	// EdgeFederatedIdentities holds the string denoting the federated_identities edge name in mutations.
@@ -84,6 +96,7 @@ var Columns = []string{
 	FieldID,
 	FieldRealmID,
 	FieldManagedBy,
+	FieldAlias,
 	FieldName,
 	FieldProtocol,
 	FieldStatus,
@@ -91,7 +104,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldIssuerURL,
 	FieldClientID,
-	FieldClientSecretHash,
+	FieldSealedClientSecret,
 	FieldAuthorizationEndpoint,
 	FieldTokenEndpoint,
 	FieldUserinfoEndpoint,
@@ -103,6 +116,11 @@ var Columns = []string{
 	FieldAttributeMapping,
 	FieldAutoProvisioning,
 	FieldDefaultRoles,
+	FieldDefaultGroups,
+	FieldTrustEmail,
+	FieldLinkByEmail,
+	FieldAllowedDomains,
+	FieldRedirectByDefault,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -120,6 +138,8 @@ var (
 	RealmIDValidator func(string) error
 	// DefaultManagedBy holds the default value on creation for the "managed_by" field.
 	DefaultManagedBy schema.IdentityProviderManagedBy
+	// AliasValidator is a validator for the "alias" field. It is called by the builders before save.
+	AliasValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultStatus holds the default value on creation for the "status" field.
@@ -132,6 +152,12 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultAutoProvisioning holds the default value on creation for the "auto_provisioning" field.
 	DefaultAutoProvisioning bool
+	// DefaultTrustEmail holds the default value on creation for the "trust_email" field.
+	DefaultTrustEmail bool
+	// DefaultLinkByEmail holds the default value on creation for the "link_by_email" field.
+	DefaultLinkByEmail bool
+	// DefaultRedirectByDefault holds the default value on creation for the "redirect_by_default" field.
+	DefaultRedirectByDefault bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -154,6 +180,11 @@ func ByRealmID(opts ...sql.OrderTermOption) OrderOption {
 // ByManagedBy orders the results by the managed_by field.
 func ByManagedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldManagedBy, opts...).ToFunc()
+}
+
+// ByAlias orders the results by the alias field.
+func ByAlias(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAlias, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.
@@ -191,9 +222,9 @@ func ByClientID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClientID, opts...).ToFunc()
 }
 
-// ByClientSecretHash orders the results by the client_secret_hash field.
-func ByClientSecretHash(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldClientSecretHash, opts...).ToFunc()
+// BySealedClientSecret orders the results by the sealed_client_secret field.
+func BySealedClientSecret(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSealedClientSecret, opts...).ToFunc()
 }
 
 // ByAuthorizationEndpoint orders the results by the authorization_endpoint field.
@@ -234,6 +265,21 @@ func ByIdpCertificate(opts ...sql.OrderTermOption) OrderOption {
 // ByAutoProvisioning orders the results by the auto_provisioning field.
 func ByAutoProvisioning(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAutoProvisioning, opts...).ToFunc()
+}
+
+// ByTrustEmail orders the results by the trust_email field.
+func ByTrustEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTrustEmail, opts...).ToFunc()
+}
+
+// ByLinkByEmail orders the results by the link_by_email field.
+func ByLinkByEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLinkByEmail, opts...).ToFunc()
+}
+
+// ByRedirectByDefault orders the results by the redirect_by_default field.
+func ByRedirectByDefault(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRedirectByDefault, opts...).ToFunc()
 }
 
 // ByRealmField orders the results by realm field.

@@ -77,6 +77,11 @@ func ManagedBy(v schema.IdentityProviderManagedBy) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldEQ(FieldManagedBy, vc))
 }
 
+// Alias applies equality check predicate on the "alias" field. It's identical to AliasEQ.
+func Alias(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldAlias, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldEQ(FieldName, v))
@@ -114,9 +119,9 @@ func ClientID(v string) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldEQ(FieldClientID, v))
 }
 
-// ClientSecretHash applies equality check predicate on the "client_secret_hash" field. It's identical to ClientSecretHashEQ.
-func ClientSecretHash(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldEQ(FieldClientSecretHash, v))
+// SealedClientSecret applies equality check predicate on the "sealed_client_secret" field. It's identical to SealedClientSecretEQ.
+func SealedClientSecret(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldSealedClientSecret, v))
 }
 
 // AuthorizationEndpoint applies equality check predicate on the "authorization_endpoint" field. It's identical to AuthorizationEndpointEQ.
@@ -157,6 +162,21 @@ func IdpCertificate(v string) predicate.IdentityProvider {
 // AutoProvisioning applies equality check predicate on the "auto_provisioning" field. It's identical to AutoProvisioningEQ.
 func AutoProvisioning(v bool) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldEQ(FieldAutoProvisioning, v))
+}
+
+// TrustEmail applies equality check predicate on the "trust_email" field. It's identical to TrustEmailEQ.
+func TrustEmail(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldTrustEmail, v))
+}
+
+// LinkByEmail applies equality check predicate on the "link_by_email" field. It's identical to LinkByEmailEQ.
+func LinkByEmail(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldLinkByEmail, v))
+}
+
+// RedirectByDefault applies equality check predicate on the "redirect_by_default" field. It's identical to RedirectByDefaultEQ.
+func RedirectByDefault(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldRedirectByDefault, v))
 }
 
 // RealmIDEQ applies the EQ predicate on the "realm_id" field.
@@ -306,6 +326,71 @@ func ManagedByEqualFold(v schema.IdentityProviderManagedBy) predicate.IdentityPr
 func ManagedByContainsFold(v schema.IdentityProviderManagedBy) predicate.IdentityProvider {
 	vc := string(v)
 	return predicate.IdentityProvider(sql.FieldContainsFold(FieldManagedBy, vc))
+}
+
+// AliasEQ applies the EQ predicate on the "alias" field.
+func AliasEQ(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldAlias, v))
+}
+
+// AliasNEQ applies the NEQ predicate on the "alias" field.
+func AliasNEQ(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNEQ(FieldAlias, v))
+}
+
+// AliasIn applies the In predicate on the "alias" field.
+func AliasIn(vs ...string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIn(FieldAlias, vs...))
+}
+
+// AliasNotIn applies the NotIn predicate on the "alias" field.
+func AliasNotIn(vs ...string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotIn(FieldAlias, vs...))
+}
+
+// AliasGT applies the GT predicate on the "alias" field.
+func AliasGT(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldGT(FieldAlias, v))
+}
+
+// AliasGTE applies the GTE predicate on the "alias" field.
+func AliasGTE(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldGTE(FieldAlias, v))
+}
+
+// AliasLT applies the LT predicate on the "alias" field.
+func AliasLT(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldLT(FieldAlias, v))
+}
+
+// AliasLTE applies the LTE predicate on the "alias" field.
+func AliasLTE(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldLTE(FieldAlias, v))
+}
+
+// AliasContains applies the Contains predicate on the "alias" field.
+func AliasContains(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldContains(FieldAlias, v))
+}
+
+// AliasHasPrefix applies the HasPrefix predicate on the "alias" field.
+func AliasHasPrefix(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldHasPrefix(FieldAlias, v))
+}
+
+// AliasHasSuffix applies the HasSuffix predicate on the "alias" field.
+func AliasHasSuffix(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldHasSuffix(FieldAlias, v))
+}
+
+// AliasEqualFold applies the EqualFold predicate on the "alias" field.
+func AliasEqualFold(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEqualFold(FieldAlias, v))
+}
+
+// AliasContainsFold applies the ContainsFold predicate on the "alias" field.
+func AliasContainsFold(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldContainsFold(FieldAlias, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -771,79 +856,79 @@ func ClientIDContainsFold(v string) predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldContainsFold(FieldClientID, v))
 }
 
-// ClientSecretHashEQ applies the EQ predicate on the "client_secret_hash" field.
-func ClientSecretHashEQ(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldEQ(FieldClientSecretHash, v))
+// SealedClientSecretEQ applies the EQ predicate on the "sealed_client_secret" field.
+func SealedClientSecretEQ(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashNEQ applies the NEQ predicate on the "client_secret_hash" field.
-func ClientSecretHashNEQ(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldNEQ(FieldClientSecretHash, v))
+// SealedClientSecretNEQ applies the NEQ predicate on the "sealed_client_secret" field.
+func SealedClientSecretNEQ(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNEQ(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashIn applies the In predicate on the "client_secret_hash" field.
-func ClientSecretHashIn(vs ...string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldIn(FieldClientSecretHash, vs...))
+// SealedClientSecretIn applies the In predicate on the "sealed_client_secret" field.
+func SealedClientSecretIn(vs ...string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIn(FieldSealedClientSecret, vs...))
 }
 
-// ClientSecretHashNotIn applies the NotIn predicate on the "client_secret_hash" field.
-func ClientSecretHashNotIn(vs ...string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldNotIn(FieldClientSecretHash, vs...))
+// SealedClientSecretNotIn applies the NotIn predicate on the "sealed_client_secret" field.
+func SealedClientSecretNotIn(vs ...string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotIn(FieldSealedClientSecret, vs...))
 }
 
-// ClientSecretHashGT applies the GT predicate on the "client_secret_hash" field.
-func ClientSecretHashGT(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldGT(FieldClientSecretHash, v))
+// SealedClientSecretGT applies the GT predicate on the "sealed_client_secret" field.
+func SealedClientSecretGT(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldGT(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashGTE applies the GTE predicate on the "client_secret_hash" field.
-func ClientSecretHashGTE(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldGTE(FieldClientSecretHash, v))
+// SealedClientSecretGTE applies the GTE predicate on the "sealed_client_secret" field.
+func SealedClientSecretGTE(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldGTE(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashLT applies the LT predicate on the "client_secret_hash" field.
-func ClientSecretHashLT(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldLT(FieldClientSecretHash, v))
+// SealedClientSecretLT applies the LT predicate on the "sealed_client_secret" field.
+func SealedClientSecretLT(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldLT(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashLTE applies the LTE predicate on the "client_secret_hash" field.
-func ClientSecretHashLTE(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldLTE(FieldClientSecretHash, v))
+// SealedClientSecretLTE applies the LTE predicate on the "sealed_client_secret" field.
+func SealedClientSecretLTE(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldLTE(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashContains applies the Contains predicate on the "client_secret_hash" field.
-func ClientSecretHashContains(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldContains(FieldClientSecretHash, v))
+// SealedClientSecretContains applies the Contains predicate on the "sealed_client_secret" field.
+func SealedClientSecretContains(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldContains(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashHasPrefix applies the HasPrefix predicate on the "client_secret_hash" field.
-func ClientSecretHashHasPrefix(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldHasPrefix(FieldClientSecretHash, v))
+// SealedClientSecretHasPrefix applies the HasPrefix predicate on the "sealed_client_secret" field.
+func SealedClientSecretHasPrefix(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldHasPrefix(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashHasSuffix applies the HasSuffix predicate on the "client_secret_hash" field.
-func ClientSecretHashHasSuffix(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldHasSuffix(FieldClientSecretHash, v))
+// SealedClientSecretHasSuffix applies the HasSuffix predicate on the "sealed_client_secret" field.
+func SealedClientSecretHasSuffix(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldHasSuffix(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashIsNil applies the IsNil predicate on the "client_secret_hash" field.
-func ClientSecretHashIsNil() predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldIsNull(FieldClientSecretHash))
+// SealedClientSecretIsNil applies the IsNil predicate on the "sealed_client_secret" field.
+func SealedClientSecretIsNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIsNull(FieldSealedClientSecret))
 }
 
-// ClientSecretHashNotNil applies the NotNil predicate on the "client_secret_hash" field.
-func ClientSecretHashNotNil() predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldNotNull(FieldClientSecretHash))
+// SealedClientSecretNotNil applies the NotNil predicate on the "sealed_client_secret" field.
+func SealedClientSecretNotNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotNull(FieldSealedClientSecret))
 }
 
-// ClientSecretHashEqualFold applies the EqualFold predicate on the "client_secret_hash" field.
-func ClientSecretHashEqualFold(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldEqualFold(FieldClientSecretHash, v))
+// SealedClientSecretEqualFold applies the EqualFold predicate on the "sealed_client_secret" field.
+func SealedClientSecretEqualFold(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEqualFold(FieldSealedClientSecret, v))
 }
 
-// ClientSecretHashContainsFold applies the ContainsFold predicate on the "client_secret_hash" field.
-func ClientSecretHashContainsFold(v string) predicate.IdentityProvider {
-	return predicate.IdentityProvider(sql.FieldContainsFold(FieldClientSecretHash, v))
+// SealedClientSecretContainsFold applies the ContainsFold predicate on the "sealed_client_secret" field.
+func SealedClientSecretContainsFold(v string) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldContainsFold(FieldSealedClientSecret, v))
 }
 
 // AuthorizationEndpointEQ applies the EQ predicate on the "authorization_endpoint" field.
@@ -1409,6 +1494,56 @@ func DefaultRolesIsNil() predicate.IdentityProvider {
 // DefaultRolesNotNil applies the NotNil predicate on the "default_roles" field.
 func DefaultRolesNotNil() predicate.IdentityProvider {
 	return predicate.IdentityProvider(sql.FieldNotNull(FieldDefaultRoles))
+}
+
+// DefaultGroupsIsNil applies the IsNil predicate on the "default_groups" field.
+func DefaultGroupsIsNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIsNull(FieldDefaultGroups))
+}
+
+// DefaultGroupsNotNil applies the NotNil predicate on the "default_groups" field.
+func DefaultGroupsNotNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotNull(FieldDefaultGroups))
+}
+
+// TrustEmailEQ applies the EQ predicate on the "trust_email" field.
+func TrustEmailEQ(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldTrustEmail, v))
+}
+
+// TrustEmailNEQ applies the NEQ predicate on the "trust_email" field.
+func TrustEmailNEQ(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNEQ(FieldTrustEmail, v))
+}
+
+// LinkByEmailEQ applies the EQ predicate on the "link_by_email" field.
+func LinkByEmailEQ(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldLinkByEmail, v))
+}
+
+// LinkByEmailNEQ applies the NEQ predicate on the "link_by_email" field.
+func LinkByEmailNEQ(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNEQ(FieldLinkByEmail, v))
+}
+
+// AllowedDomainsIsNil applies the IsNil predicate on the "allowed_domains" field.
+func AllowedDomainsIsNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldIsNull(FieldAllowedDomains))
+}
+
+// AllowedDomainsNotNil applies the NotNil predicate on the "allowed_domains" field.
+func AllowedDomainsNotNil() predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNotNull(FieldAllowedDomains))
+}
+
+// RedirectByDefaultEQ applies the EQ predicate on the "redirect_by_default" field.
+func RedirectByDefaultEQ(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldEQ(FieldRedirectByDefault, v))
+}
+
+// RedirectByDefaultNEQ applies the NEQ predicate on the "redirect_by_default" field.
+func RedirectByDefaultNEQ(v bool) predicate.IdentityProvider {
+	return predicate.IdentityProvider(sql.FieldNEQ(FieldRedirectByDefault, v))
 }
 
 // HasRealm applies the HasEdge predicate on the "realm" edge.

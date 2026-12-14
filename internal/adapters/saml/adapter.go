@@ -38,6 +38,8 @@ type Config struct {
 	// PasskeysEnabled shows the passkey buttons on the sign-in page.
 	PasskeysEnabled bool
 	PasswordReset   bool
+	// Providers lists the "Sign in with ..." buttons of a realm. nil: none.
+	Providers loginui.ProviderSource
 	// I18n: the languages of the pages (nil: the embedded ones).
 	I18n *i18n.Bundle
 	// Now is the clock (tests). nil: time.Now.
