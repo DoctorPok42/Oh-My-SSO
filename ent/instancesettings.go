@@ -100,6 +100,8 @@ type InstanceSettings struct {
 	MailReplyTo string `json:"mail_reply_to,omitempty"`
 	// MailLogoURL holds the value of the "mail_logo_url" field.
 	MailLogoURL string `json:"mail_logo_url,omitempty"`
+	// WebhookImageURL holds the value of the "webhook_image_url" field.
+	WebhookImageURL string `json:"webhook_image_url,omitempty"`
 	// BulkLimit holds the value of the "bulk_limit" field.
 	BulkLimit int `json:"bulk_limit,omitempty"`
 	// ExpiredDataRetentionDays holds the value of the "expired_data_retention_days" field.
@@ -110,6 +112,8 @@ type InstanceSettings struct {
 	AlertEmails []string `json:"alert_emails,omitempty"`
 	// AlertWebhookURL holds the value of the "alert_webhook_url" field.
 	AlertWebhookURL string `json:"alert_webhook_url,omitempty"`
+	// AlertWebhookFormat holds the value of the "alert_webhook_format" field.
+	AlertWebhookFormat string `json:"alert_webhook_format,omitempty"`
 	// AlertWebhookSecretSealed holds the value of the "alert_webhook_secret_sealed" field.
 	AlertWebhookSecretSealed string `json:"-"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -153,7 +157,7 @@ func (*InstanceSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case instancesettings.FieldMinPasswordLength, instancesettings.FieldPasswordExpiryDays, instancesettings.FieldPasswordHistoryCount, instancesettings.FieldSessionIdleMinutes, instancesettings.FieldSessionMaxHours, instancesettings.FieldRememberMeIdleDays, instancesettings.FieldRememberMeMaxDays, instancesettings.FieldOfflineSessionIdleDays, instancesettings.FieldOfflineSessionMaxDays, instancesettings.FieldLockoutThreshold, instancesettings.FieldLockoutDurationMinutes, instancesettings.FieldDeviceCodeLifetimeSeconds, instancesettings.FieldDevicePollIntervalSeconds, instancesettings.FieldKeyRotationGraceHours, instancesettings.FieldKeyRotationIntervalDays, instancesettings.FieldSamlMetadataRefreshHours, instancesettings.FieldMfaStepUpMaxAgeMinutes, instancesettings.FieldMfaTrustedDeviceDays, instancesettings.FieldPasswordResetTTLMinutes, instancesettings.FieldInviteTTLHours, instancesettings.FieldBulkLimit, instancesettings.FieldExpiredDataRetentionDays, instancesettings.FieldAuditLogRetentionDays:
 			values[i] = new(sql.NullInt64)
-		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldAlertWebhookURL, instancesettings.FieldAlertWebhookSecretSealed, instancesettings.FieldUpdatedBy:
+		case instancesettings.FieldID, instancesettings.FieldRealmID, instancesettings.FieldManagedBy, instancesettings.FieldDefaultLocale, instancesettings.FieldMailFromName, instancesettings.FieldMailFromAddress, instancesettings.FieldMailReplyTo, instancesettings.FieldMailLogoURL, instancesettings.FieldWebhookImageURL, instancesettings.FieldAlertWebhookURL, instancesettings.FieldAlertWebhookFormat, instancesettings.FieldAlertWebhookSecretSealed, instancesettings.FieldUpdatedBy:
 			values[i] = new(sql.NullString)
 		case instancesettings.FieldKeyRotationClaimedUntil, instancesettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -423,6 +427,12 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MailLogoURL = value.String
 			}
+		case instancesettings.FieldWebhookImageURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field webhook_image_url", values[i])
+			} else if value.Valid {
+				_m.WebhookImageURL = value.String
+			}
 		case instancesettings.FieldBulkLimit:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field bulk_limit", values[i])
@@ -454,6 +464,12 @@ func (_m *InstanceSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field alert_webhook_url", values[i])
 			} else if value.Valid {
 				_m.AlertWebhookURL = value.String
+			}
+		case instancesettings.FieldAlertWebhookFormat:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field alert_webhook_format", values[i])
+			} else if value.Valid {
+				_m.AlertWebhookFormat = value.String
 			}
 		case instancesettings.FieldAlertWebhookSecretSealed:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -636,6 +652,9 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString("mail_logo_url=")
 	builder.WriteString(_m.MailLogoURL)
 	builder.WriteString(", ")
+	builder.WriteString("webhook_image_url=")
+	builder.WriteString(_m.WebhookImageURL)
+	builder.WriteString(", ")
 	builder.WriteString("bulk_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.BulkLimit))
 	builder.WriteString(", ")
@@ -650,6 +669,9 @@ func (_m *InstanceSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("alert_webhook_url=")
 	builder.WriteString(_m.AlertWebhookURL)
+	builder.WriteString(", ")
+	builder.WriteString("alert_webhook_format=")
+	builder.WriteString(_m.AlertWebhookFormat)
 	builder.WriteString(", ")
 	builder.WriteString("alert_webhook_secret_sealed=<sensitive>")
 	builder.WriteString(", ")

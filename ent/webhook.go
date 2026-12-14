@@ -23,6 +23,8 @@ type Webhook struct {
 	RealmID string `json:"realm_id,omitempty"`
 	// URL holds the value of the "url" field.
 	URL string `json:"url,omitempty"`
+	// Format holds the value of the "format" field.
+	Format string `json:"format,omitempty"`
 	// Events holds the value of the "events" field.
 	Events []string `json:"events,omitempty"`
 	// Enabled holds the value of the "enabled" field.
@@ -79,7 +81,7 @@ func (*Webhook) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case webhook.FieldEnabled:
 			values[i] = new(sql.NullBool)
-		case webhook.FieldID, webhook.FieldRealmID, webhook.FieldURL, webhook.FieldSealedSecret:
+		case webhook.FieldID, webhook.FieldRealmID, webhook.FieldURL, webhook.FieldFormat, webhook.FieldSealedSecret:
 			values[i] = new(sql.NullString)
 		case webhook.FieldCreatedAt, webhook.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -115,6 +117,12 @@ func (_m *Webhook) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field url", values[i])
 			} else if value.Valid {
 				_m.URL = value.String
+			}
+		case webhook.FieldFormat:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field format", values[i])
+			} else if value.Valid {
+				_m.Format = value.String
 			}
 		case webhook.FieldEvents:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -199,6 +207,9 @@ func (_m *Webhook) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("url=")
 	builder.WriteString(_m.URL)
+	builder.WriteString(", ")
+	builder.WriteString("format=")
+	builder.WriteString(_m.Format)
 	builder.WriteString(", ")
 	builder.WriteString("events=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Events))

@@ -203,6 +203,7 @@ type SettingsView struct {
 	MailFromAddress             string    `json:"mail_from_address"`
 	MailReplyTo                 string    `json:"mail_reply_to"`
 	MailLogoURL                 string    `json:"mail_logo_url"`
+	WebhookImageURL             string    `json:"webhook_image_url"`
 	BulkLimit                   int       `json:"bulk_limit"`
 	ExpiredDataRetentionDays    int       `json:"expired_data_retention_days"`
 	AuditLogRetentionDays       int       `json:"audit_log_retention_days"` // 0: kept forever
@@ -215,6 +216,7 @@ type SettingsView struct {
 	DevicePollIntervalSeconds   int       `json:"device_poll_interval_seconds"`
 	AlertEmails                 []string  `json:"alert_emails"` // administrator alerts: master realm only
 	AlertWebhookURL             string    `json:"alert_webhook_url"`
+	AlertWebhookFormat          string    `json:"alert_webhook_format"`
 	AlertWebhookSecretSet       bool      `json:"alert_webhook_secret_set"` // the secret itself is never shown
 	UpdatedAt                   time.Time `json:"updated_at"`
 	UpdatedBy                   string    `json:"updated_by"`
@@ -261,12 +263,12 @@ func (s *AdminService) GetSettings(ctx context.Context, realm *domain.Realm) (*S
 		IPAllowlist: allow, MFARequiredGlobally: st.MFARequiredGlobally, MFAStepUpMaxAgeMinutes: st.MFAStepUpMaxAgeMinutes,
 		KeyRotationGraceHours: st.KeyRotationGraceHours, KeyRotationIntervalDays: st.KeyRotationIntervalDays, SAMLMetadataRefreshHours: st.SAMLMetadataRefreshHours, NotificationEmailEnabled: st.NotificationEmailEnabled,
 		SuspiciousLoginEmailEnabled: st.SuspiciousLoginEmailEnabled, DefaultLocale: localeOrEnglish(st.DefaultLocale),
-		MailFromName: st.MailFromName, MailFromAddress: st.MailFromAddress, MailReplyTo: st.MailReplyTo, MailLogoURL: st.MailLogoURL, BulkLimit: effectiveBulkLimit(st),
+		MailFromName: st.MailFromName, MailFromAddress: st.MailFromAddress, MailReplyTo: st.MailReplyTo, MailLogoURL: st.MailLogoURL, WebhookImageURL: st.WebhookImageURL, BulkLimit: effectiveBulkLimit(st),
 		ExpiredDataRetentionDays: EffectiveRetentionDays(st), AuditLogRetentionDays: EffectiveAuditLogRetentionDays(st),
 		AccountDeletionEnabled: st.AccountDeletionEnabled, EmailChangeAllowed: st.EmailChangeAllowed,
 		RequireVerifiedEmail: st.RequireVerifiedEmail, RequiredProfileFields: profileFields, RequirePAR: st.RequirePAR,
 		DeviceCodeLifetimeSeconds: st.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: st.DevicePollIntervalSeconds,
-		AlertEmails: alertEmails, AlertWebhookURL: st.AlertWebhookURL, AlertWebhookSecretSet: st.AlertWebhookSecretSealed != "",
+		AlertEmails: alertEmails, AlertWebhookURL: st.AlertWebhookURL, AlertWebhookFormat: string(st.AlertWebhookFormat), AlertWebhookSecretSet: st.AlertWebhookSecretSealed != "",
 		UpdatedAt: st.UpdatedAt, UpdatedBy: st.UpdatedBy,
 	}, nil
 }
@@ -301,6 +303,7 @@ type SettingsPatch struct {
 	MailFromAddress             *string
 	MailReplyTo                 *string
 	MailLogoURL                 *string
+	WebhookImageURL             *string
 	BulkLimit                   *int
 	ExpiredDataRetentionDays    *int
 	AuditLogRetentionDays       *int
@@ -320,6 +323,7 @@ type SettingsPatch struct {
 	// removes it; it is stored sealed and never read back.
 	AlertEmails        *[]string
 	AlertWebhookURL    *string
+	AlertWebhookFormat *string
 	AlertWebhookSecret *string
 }
 
@@ -410,6 +414,9 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	if err := normalizeMailSender(&p); err != nil {
 		return nil, err
 	}
+	if err := normalizeWebhookImage(&p); err != nil {
+		return nil, err
+	}
 	if err := s.normalizeAlerts(realm, &p); err != nil {
 		return nil, err
 	}
@@ -429,6 +436,20 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 	}
 	if st.ManagedBy == domain.InstanceSettingsManagedByConfig {
 		return nil, errManagedByConfig
+	}
+	if p.AlertWebhookURL != nil || p.AlertWebhookFormat != nil {
+		addr, format := st.AlertWebhookURL, st.AlertWebhookFormat
+		if p.AlertWebhookURL != nil {
+			addr = *p.AlertWebhookURL
+		}
+		if p.AlertWebhookFormat != nil {
+			format = domain.WebhookFormat(*p.AlertWebhookFormat)
+		}
+		if addr != "" {
+			if err := checkWebhookAddress("alert_webhook_url", format, addr); err != nil {
+				return nil, err
+			}
+		}
 	}
 	merged := *st
 	setIfNotNil(&merged.SessionIdleMinutes, p.SessionIdleMinutes)
@@ -468,12 +489,12 @@ func (s *AdminService) UpdateSettings(ctx context.Context, actor AdminActor, rea
 		MFARequiredGlobally: p.MFARequiredGlobally, MFAStepUpMaxAgeMinutes: p.MFAStepUpMaxAgeMinutes,
 		KeyRotationGraceHours: p.KeyRotationGraceHours, KeyRotationIntervalDays: p.KeyRotationIntervalDays, SAMLMetadataRefreshHours: p.SAMLMetadataRefreshHours, NotificationEmailEnabled: p.NotificationEmailEnabled,
 		SuspiciousLoginEmailEnabled: p.SuspiciousLoginEmailEnabled, DefaultLocale: p.DefaultLocale, UpdatedBy: &by,
-		MailFromName: p.MailFromName, MailFromAddress: p.MailFromAddress, MailReplyTo: p.MailReplyTo, MailLogoURL: p.MailLogoURL, BulkLimit: p.BulkLimit,
+		MailFromName: p.MailFromName, MailFromAddress: p.MailFromAddress, MailReplyTo: p.MailReplyTo, MailLogoURL: p.MailLogoURL, WebhookImageURL: p.WebhookImageURL, BulkLimit: p.BulkLimit,
 		ExpiredDataRetentionDays: p.ExpiredDataRetentionDays, AuditLogRetentionDays: p.AuditLogRetentionDays,
 		AccountDeletionEnabled: p.AccountDeletionEnabled, EmailChangeAllowed: p.EmailChangeAllowed,
 		RequireVerifiedEmail: p.RequireVerifiedEmail, RequiredProfileFields: p.RequiredProfileFields, RequirePAR: p.RequirePAR,
 		DeviceCodeLifetimeSeconds: p.DeviceCodeLifetimeSeconds, DevicePollIntervalSeconds: p.DevicePollIntervalSeconds,
-		AlertEmails: p.AlertEmails, AlertWebhookURL: p.AlertWebhookURL, AlertWebhookSecretSealed: sealedSecret,
+		AlertEmails: p.AlertEmails, AlertWebhookURL: p.AlertWebhookURL, AlertWebhookFormat: p.AlertWebhookFormat, AlertWebhookSecretSealed: sealedSecret,
 	}
 	if _, err := s.d.Settings.Update(ctx, st.ID, upd); err != nil {
 		return nil, fmt.Errorf("update settings: %w", err)
@@ -523,7 +544,8 @@ func settingsChanges(p SettingsPatch) map[string]interface{} {
 	if p.DefaultLocale != nil {
 		out["default_locale"] = *p.DefaultLocale
 	}
-	putSet(out, map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL})
+	putSet(out, map[string]*string{"mail_from_name": p.MailFromName, "mail_from_address": p.MailFromAddress, "mail_reply_to": p.MailReplyTo, "mail_logo_url": p.MailLogoURL, "webhook_image_url": p.WebhookImageURL,
+		"alert_webhook_format": p.AlertWebhookFormat})
 	if p.RequiredProfileFields != nil {
 		out["required_profile_fields"] = *p.RequiredProfileFields
 	}
@@ -595,6 +617,30 @@ func normalizeMailSender(p *SettingsPatch) error {
 	return nil
 }
 
+// maxWebhookImageURL bounds the image of the chat messages.
+const maxWebhookImageURL = 2048
+
+// normalizeWebhookImage trims the image of the webhooks' chat messages and
+// checks it: "" (none), or an https address (a chat shows no http image). It is
+// stored the way url.URL writes it (a space is %20): a chat refuses the whole
+// message when an address is not well formed.
+func normalizeWebhookImage(p *SettingsPatch) error {
+	v := p.WebhookImageURL
+	if v == nil {
+		return nil
+	}
+	*v = strings.TrimSpace(*v)
+	if *v == "" {
+		return nil
+	}
+	u, err := url.Parse(*v)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || len(u.String()) > maxWebhookImageURL {
+		return adminInvalid("webhook_image_url", i18n.M("admin.error.webhook_image_url", "the image must be an https:// address of at most {max} characters, without user name or password", "max", maxWebhookImageURL))
+	}
+	*v = u.String()
+	return nil
+}
+
 // Bounds of the alert settings.
 const (
 	maxAlertEmails        = 20
@@ -608,9 +654,10 @@ const (
 //
 //	alert_emails          plain addresses, at most 20, and e-mail must be on
 //	alert_webhook_url     http(s), no user:password (the secret signs instead)
+//	alert_webhook_format  a format of package webhookformat
 //	alert_webhook_secret  16 to 256 characters, no control character; "" removes it
 func (s *AdminService) normalizeAlerts(realm *domain.Realm, p *SettingsPatch) error {
-	if p.AlertEmails == nil && p.AlertWebhookURL == nil && p.AlertWebhookSecret == nil {
+	if p.AlertEmails == nil && p.AlertWebhookURL == nil && p.AlertWebhookFormat == nil && p.AlertWebhookSecret == nil {
 		return nil
 	}
 	if !isMaster(realm) {
@@ -626,6 +673,11 @@ func (s *AdminService) normalizeAlerts(realm *domain.Realm, p *SettingsPatch) er
 	if v := p.AlertWebhookURL; v != nil {
 		*v = strings.TrimSpace(*v)
 		if err := checkAlertWebhookURL(*v); err != nil {
+			return err
+		}
+	}
+	if v := p.AlertWebhookFormat; v != nil {
+		if err := checkWebhookFormat("alert_webhook_format", *v); err != nil {
 			return err
 		}
 	}

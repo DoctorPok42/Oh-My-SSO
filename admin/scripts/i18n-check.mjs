@@ -154,6 +154,26 @@ for (const { name, msgs } of files) {
   }
 }
 
+// The names of the audit actions are written in two places, the console's
+// (audit.action.*) and the server's (the messages of its webhooks): the server's
+// file is the source, this copy must not differ from it.
+const serverLocales = join(root, "..", "internal", "i18n", "locales");
+if (dirAt < 0) {
+  const actions = (msgs) => Object.fromEntries(Object.entries(msgs).filter(([k]) => k.startsWith("audit.action.")));
+  for (const { name, msgs } of files) {
+    if (!existsSync(join(serverLocales, name))) continue;
+    const server = actions(readJson(join(serverLocales, name)));
+    const mine = actions(msgs);
+    for (const key of new Set([...Object.keys(server), ...Object.keys(mine)])) {
+      if (server[key] !== mine[key]) {
+        problems.push(
+          `${name}: "${key}" differs from internal/i18n/locales/${name} (the source): "${mine[key] ?? ""}" and "${server[key] ?? ""}"`,
+        );
+      }
+    }
+  }
+}
+
 const dump = process.argv.indexOf("--dump");
 if (dump > 0 && process.argv[dump + 1]) {
   const en = Object.fromEntries([...catalog].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, v.text]));

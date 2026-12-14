@@ -32,6 +32,19 @@ const (
 	AlertSIEMFailing AdminAlertKind = "siem_failing"
 )
 
+// Level is how serious an alert is: what chats colour it by. Something about to
+// break is a warning; something already broken, or someone at the door, is more.
+func (k AdminAlertKind) Level() AuditLogLevel {
+	switch k {
+	case AlertSAMLCertificateExpiring, AlertKeyRotationOverdue, AlertPurgeFailed, AlertSIEMFailing:
+		return AuditLogWarning
+	case AlertKMSUnreachable, AlertAuditTampered, AlertAdminLocked:
+		return AuditLogCritical
+	default: // key rotation failed, e-mails not leaving
+		return AuditLogError
+	}
+}
+
 // AdminAlertMessage is an alert as it leaves the server, written in the
 // master realm's language: the e-mail shows it, the webhook posts it as JSON.
 type AdminAlertMessage struct {
@@ -43,4 +56,5 @@ type AdminAlertMessage struct {
 	OccurredAt time.Time      `json:"occurred_at"`
 	ConsoleURL string         `json:"console_url,omitempty"`
 	Lang       string         `json:"-"`
+	ImageURL   string         `json:"-"` // the image of the master realm's chat messages
 }

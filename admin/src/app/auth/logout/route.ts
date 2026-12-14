@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env, isHttps } from "@/lib/env";
-import { revokeRefreshToken } from "@/lib/oidc";
+import { endSessionUrl, revokeRefreshToken } from "@/lib/oidc";
 import { clearChunked, cookieNames, cookieOptions, isSession, readChunked, unseal, type Session } from "@/lib/session";
 
 // POST /auth/logout (a form button, never a GET link: a link could be
-// triggered by another site — logout CSRF). Deletes the local session cookie
-// and revokes the refresh token, but keeps the IdP session for silent sign-in.
+// triggered by another site — logout CSRF). Deletes the local session cookie,
+// revokes the refresh token, then ends the IdP session too (RP-initiated
+// logout): otherwise the next visit would sign in again without a password.
 export async function POST(req: NextRequest) {
   const e = env();
   // Same-origin form only. Browsers send Origin on every POST ("null" under
@@ -25,8 +26,8 @@ export async function POST(req: NextRequest) {
   const valid = isSession(session) ? session : null;
 
   await revokeRefreshToken(valid?.refreshToken);
-  // 303: the browser follows with a GET.
-  const res = NextResponse.redirect(new URL("/", e.ADMIN_URL), 303);
+  // 303: the browser follows with a GET, to the IdP's end_session endpoint, which comes back to "/".
+  const res = NextResponse.redirect(await endSessionUrl(valid?.idToken), 303);
   for (const w of clearChunked(
     names.session,
     cookieOptions(https, 0),

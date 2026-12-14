@@ -29,6 +29,7 @@ func (r *entWebhookRepository) Create(ctx context.Context, w *domain.Webhook) er
 		SetID(w.ID).
 		SetRealmID(w.RealmID).
 		SetURL(w.URL).
+		SetFormat(string(w.Format)).
 		SetEvents(w.Events).
 		SetEnabled(w.Enabled).
 		SetSealedSecret(w.SealedSecret).
@@ -63,6 +64,7 @@ func (r *entWebhookRepository) ListByRealm(ctx context.Context, realmID string) 
 func (r *entWebhookRepository) Update(ctx context.Context, w *domain.Webhook) (*domain.Webhook, error) {
 	e, err := r.client.Webhook.UpdateOneID(w.ID).
 		SetURL(w.URL).
+		SetFormat(string(w.Format)).
 		SetEvents(w.Events).
 		SetEnabled(w.Enabled).
 		SetSealedSecret(w.SealedSecret).
@@ -223,6 +225,7 @@ func toDomainWebhook(e *ent.Webhook) *domain.Webhook {
 		ID:           e.ID,
 		RealmID:      e.RealmID,
 		URL:          e.URL,
+		Format:       domain.WebhookFormat(e.Format),
 		Events:       e.Events,
 		Enabled:      e.Enabled,
 		SealedSecret: e.SealedSecret,

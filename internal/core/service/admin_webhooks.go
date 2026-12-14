@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"sso.internal/sso/internal/core/audit"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/core/webhookformat"
 	"sso.internal/sso/internal/i18n"
 )
 
@@ -24,6 +26,7 @@ import (
 type WebhookView struct {
 	ID        string    `json:"id"`
 	URL       string    `json:"url"`
+	Format    string    `json:"format"`
 	Events    []string  `json:"events"` // empty: every action
 	Enabled   bool      `json:"enabled"`
 	CreatedAt time.Time `json:"created_at"`
@@ -34,6 +37,7 @@ type WebhookView struct {
 // WebhookInput: nil fields are unchanged (update) or default (create).
 type WebhookInput struct {
 	URL     *string
+	Format  *string
 	Events  *[]string
 	Enabled *bool
 }
@@ -53,22 +57,31 @@ type WebhookDeliveryView struct {
 	CanResend      bool                         `json:"can_resend"`
 }
 
-// webhookQueryMask stands for the query string of a webhook URL: it may
-// carry a key of the endpoint, and the page shows to audit log readers.
-const webhookQueryMask = "…"
+// webhookURLMask stands for the parts of a webhook URL that may carry a key
+// of the endpoint: the page shows to audit log readers.
+const webhookURLMask = "…"
 
-// maskedWebhookURL: the URL without its query string.
+// chatWebhookURL: what comes before the token of a Discord, Slack or Teams
+// (former connector) webhook, which lets anyone post in its channel. A Teams
+// Workflows URL has its key in the query string.
+var chatWebhookURL = regexp.MustCompile(`(?i)^https://(([a-z]+\.)?discord(app)?\.com/api/(v\d+/)?webhooks/\d+/|hooks\.slack\.com/(services|triggers|workflows)/|([a-z0-9-]+\.webhook\.office\.com/webhookb2/)|outlook\.office(365)?\.com/webhook/)`)
+
+// maskedWebhookURL: the URL without its query string, nor the token of a
+// chat's webhook (whatever its format: the URL is the same).
 func maskedWebhookURL(raw string) string {
+	if before := chatWebhookURL.FindString(raw); before != "" {
+		return before + webhookURLMask
+	}
 	u, err := url.Parse(raw)
 	if err != nil || u.RawQuery == "" {
 		return raw
 	}
-	u.RawQuery = webhookQueryMask
+	u.RawQuery = webhookURLMask
 	return u.String()
 }
 
 func webhookView(w *domain.Webhook) WebhookView {
-	return WebhookView{ID: w.ID, URL: maskedWebhookURL(w.URL), Events: append([]string{}, w.Events...), Enabled: w.Enabled, CreatedAt: w.CreatedAt}
+	return WebhookView{ID: w.ID, URL: maskedWebhookURL(w.URL), Format: string(w.Format), Events: append([]string{}, w.Events...), Enabled: w.Enabled, CreatedAt: w.CreatedAt}
 }
 
 func webhookDeliveryView(d *domain.WebhookDelivery) WebhookDeliveryView {
@@ -119,10 +132,27 @@ func (s *AdminService) webhookURL(raw string) (*url.URL, error) {
 		(u.Scheme != "https" && (u.Scheme != "http" || !s.d.Webhooks.d.AllowHTTP)) {
 		return nil, adminInvalid("url", i18n.M("admin.error.webhook_url", "url: an https:// URL without user name or password"))
 	}
-	if u.RawQuery == webhookQueryMask {
-		return nil, adminInvalid("url", i18n.M("admin.error.webhook_url_hidden", "url: the query string is hidden (?…): type the whole URL again to change it"))
+	if strings.Contains(raw, webhookURLMask) {
+		return nil, adminInvalid("url", i18n.M("admin.error.webhook_url_hidden", "url: its key is hidden (…): type the whole URL again to change it"))
 	}
 	return u, nil
+}
+
+// checkWebhookAddress: the URL must be the one of the chat the format writes
+// for: a Discord message posted to another address is lost, with no one told.
+func checkWebhookAddress(field string, format domain.WebhookFormat, raw string) error {
+	if chat := webhookformat.URLProblem(format, raw); chat != "" {
+		return adminInvalid(field, i18n.M("admin.error.webhook_url_format", "{field}: not the address of a {chat} webhook: pick the format of the address, or paste the right one", "field", field, "chat", chat))
+	}
+	return nil
+}
+
+// checkWebhookFormat: one of the formats of package webhookformat.
+func checkWebhookFormat(field, v string) error {
+	if !webhookformat.Known(domain.WebhookFormat(v)) {
+		return adminInvalid(field, i18n.M("admin.error.webhook_format", "unknown webhook format \"{name}\"", "name", v))
+	}
+	return nil
 }
 
 // webhookEvents checks the actions a webhook listens to: names of the audit
@@ -163,20 +193,27 @@ func (s *AdminService) CreateWebhook(ctx context.Context, actor AdminActor, real
 	if err != nil {
 		return WebhookView{}, err
 	}
+	format := strOr(in.Format, string(domain.WebhookFormatJSON))
+	if err := checkWebhookFormat("format", format); err != nil {
+		return WebhookView{}, err
+	}
+	if err := checkWebhookAddress("url", domain.WebhookFormat(format), u.String()); err != nil {
+		return WebhookView{}, err
+	}
 	id := uuid.NewString()
 	secret, sealed, err := s.sealWebhookSecret(ctx, realm.ID, id)
 	if err != nil {
 		return WebhookView{}, err
 	}
 	now := s.d.Now()
-	w := &domain.Webhook{ID: id, RealmID: realm.ID, URL: u.String(), Events: events, Enabled: in.Enabled == nil || *in.Enabled,
+	w := &domain.Webhook{ID: id, RealmID: realm.ID, URL: u.String(), Format: domain.WebhookFormat(format), Events: events, Enabled: in.Enabled == nil || *in.Enabled,
 		SealedSecret: sealed, CreatedAt: now, UpdatedAt: now}
 	if err := s.d.Webhooks.d.Webhooks.Create(ctx, w); err != nil {
 		return WebhookView{}, fmt.Errorf("create webhook: %w", err)
 	}
 	// The host only: a webhook URL often carries a token.
 	s.auditAdmin(ctx, actor, realm.ID, audit.WebhookCreated, "Webhook", w.ID, domain.AuditLogInfo, map[string]interface{}{
-		"host": u.Host, "events": events, "enabled": w.Enabled,
+		"host": u.Host, "format": format, "events": events, "enabled": w.Enabled,
 	})
 	v := webhookView(w)
 	v.Secret = secret
@@ -198,6 +235,18 @@ func (s *AdminService) UpdateWebhook(ctx context.Context, actor AdminActor, real
 		w.URL = u.String()
 		changed = append(changed, "url")
 	}
+	if in.Format != nil && *in.Format != string(w.Format) {
+		if err := checkWebhookFormat("format", *in.Format); err != nil {
+			return WebhookView{}, err
+		}
+		w.Format = domain.WebhookFormat(*in.Format)
+		changed = append(changed, "format")
+	}
+	if slices.ContainsFunc(changed, func(c string) bool { return c == "url" || c == "format" }) {
+		if err := checkWebhookAddress("url", w.Format, w.URL); err != nil {
+			return WebhookView{}, err
+		}
+	}
 	if in.Events != nil {
 		if w.Events, err = webhookEvents(*in.Events); err != nil {
 			return WebhookView{}, err
@@ -212,7 +261,7 @@ func (s *AdminService) UpdateWebhook(ctx context.Context, actor AdminActor, real
 		return WebhookView{}, fmt.Errorf("update webhook: %w", err)
 	}
 	s.auditAdmin(ctx, actor, realm.ID, audit.WebhookUpdated, "Webhook", w.ID, domain.AuditLogInfo, map[string]interface{}{
-		"changed": changed, "enabled": w.Enabled,
+		"changed": changed, "format": string(w.Format), "enabled": w.Enabled,
 	})
 	return webhookView(w), nil
 }

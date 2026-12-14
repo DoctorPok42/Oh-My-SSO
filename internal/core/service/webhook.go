@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -20,6 +19,8 @@ import (
 	"sso.internal/sso/internal/core"
 	"sso.internal/sso/internal/core/domain"
 	"sso.internal/sso/internal/core/repository"
+	"sso.internal/sso/internal/core/webhookformat"
+	"sso.internal/sso/internal/i18n"
 )
 
 // Webhooks of the audit log: each audit entry written (WebhookAuditLog)
@@ -35,6 +36,10 @@ type WebhookDeps struct {
 	Audit    repository.AuditLogRepository
 	Users    userLoader // names the actor and the target of an entry
 	Envelope *EnvelopeService
+	// Realms, Settings: the realm's name and language, in the chat formats.
+	Realms    repository.RealmRepository
+	Settings  repository.InstanceSettingsRepository
+	Languages *i18n.Bundle // nil: the embedded languages
 	// AllowHTTP: a webhook URL may be http:// (WEBHOOK_PRIVATE_NETWORKS,
 	// endpoints on the IdP's own network). Default: https only.
 	AllowHTTP bool
@@ -50,7 +55,19 @@ type WebhookService struct {
 	// secrets: each webhook's secret, opened once (an Open is a KMS call).
 	// A deleted webhook's stays until the restart: a few bytes each.
 	secrets map[string]openedSecret
+	// realms: what the chat messages of a realm need, read once a minute.
+	realms map[string]realmInfo
 }
+
+// realmInfo is how a chat message writes about a realm.
+type realmInfo struct {
+	name, lang, image string
+	readAt            time.Time
+}
+
+// webhookRealmTTL: a renamed realm, a new language or image shows in the chats
+// within this time.
+const webhookRealmTTL = time.Minute
 
 type openedSecret struct {
 	sealed string // the SealedSecret it was opened from: a new secret misses
@@ -64,7 +81,10 @@ func NewWebhookService(d WebhookDeps) *WebhookService {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	return &WebhookService{d: d, wake: make(chan struct{}, 1), secrets: map[string]openedSecret{}}
+	if d.Languages == nil {
+		d.Languages = i18n.MustDefault()
+	}
+	return &WebhookService{d: d, wake: make(chan struct{}, 1), secrets: map[string]openedSecret{}, realms: map[string]realmInfo{}}
 }
 
 const (
@@ -247,7 +267,7 @@ func (s *WebhookService) deliver(ctx context.Context, sender core.WebhookSender,
 	return s.d.Webhooks.Postpone(ctx, d.WebhookID, next, s.d.Now())
 }
 
-// webhookBody is what a webhook receives: the entry as the audit export
+// webhookBody is what a JSON webhook receives: the entry as the audit export
 // shows it.
 type webhookBody struct {
 	Type      string    `json:"type"`
@@ -266,7 +286,13 @@ func (s *WebhookService) post(ctx context.Context, sender core.WebhookSender, ho
 	if err != nil {
 		return 0, fmt.Errorf("load the entry's users: %w", err)
 	}
-	body, err := json.Marshal(webhookBody{Type: entry.Action, Timestamp: entry.Timestamp, Data: views[0]})
+	var m webhookformat.Message
+	if webhookformat.IsChat(hook.Format) {
+		if m, err = s.chatMessage(ctx, entry, views[0]); err != nil {
+			return 0, err
+		}
+	}
+	body, err := webhookformat.Body(hook.Format, webhookBody{Type: entry.Action, Timestamp: entry.Timestamp, Data: views[0]}, m)
 	if err != nil {
 		return 0, err
 	}

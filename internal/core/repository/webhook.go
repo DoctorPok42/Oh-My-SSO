@@ -17,7 +17,7 @@ type WebhookRepository interface {
 	Get(ctx context.Context, id string) (*domain.Webhook, error)
 	// ListByRealm: the realm's webhooks, oldest first.
 	ListByRealm(ctx context.Context, realmID string) ([]*domain.Webhook, error)
-	// Update saves the URL, events, enabled flag and sealed secret of w.
+	// Update saves the URL, format, events, enabled flag and sealed secret of w.
 	Update(ctx context.Context, w *domain.Webhook) (*domain.Webhook, error)
 	// Delete removes the webhook and its deliveries.
 	Delete(ctx context.Context, id string) error

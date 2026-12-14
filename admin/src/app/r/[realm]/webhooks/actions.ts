@@ -1,10 +1,11 @@
 "use server";
 
 import { act, api, apiPath } from "@/lib/api";
-import type { Webhook, WebhookDelivery } from "@/lib/types";
+import type { Webhook, WebhookDelivery, WebhookFormat } from "@/lib/types";
 
 export type WebhookBody = {
   url?: string;
+  format?: WebhookFormat;
   /** Empty: every action. */
   events?: string[];
   enabled?: boolean;

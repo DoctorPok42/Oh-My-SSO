@@ -161,7 +161,7 @@ export function KeyActions({ realm, hasPendingSaml }: { realm: string; hasPendin
                 optional
                 hint={t(
                   "keys.grace_hint",
-                  "How long the old public key stays published: longer than your longest token lifetime. Empty: the realm's default (Settings).",
+                  "How long the old public key stays published (longer than your longest token). Empty: the realm's default.",
                 )}
               >
                 <Input
@@ -191,7 +191,13 @@ export function KeyActions({ realm, hasPendingSaml }: { realm: string; hasPendin
                   )}
                 </Banner>
                 <Field label={t("users.mfa_reset_reason", "Reason (kept in the audit log)")} htmlFor="k-reason">
-                  <Textarea id="k-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+                  <Textarea
+                    id="k-reason"
+                    placeholder={t("common.example", "e.g. {value}", { value: "Scheduled rotation" })}
+                    rows={2}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
                 </Field>
               </>
             )}

@@ -820,24 +820,32 @@ func init() {
 	instancesettingsDescMailLogoURL := instancesettingsFields[40].Descriptor()
 	// instancesettings.DefaultMailLogoURL holds the default value on creation for the mail_logo_url field.
 	instancesettings.DefaultMailLogoURL = instancesettingsDescMailLogoURL.Default.(string)
+	// instancesettingsDescWebhookImageURL is the schema descriptor for webhook_image_url field.
+	instancesettingsDescWebhookImageURL := instancesettingsFields[41].Descriptor()
+	// instancesettings.DefaultWebhookImageURL holds the default value on creation for the webhook_image_url field.
+	instancesettings.DefaultWebhookImageURL = instancesettingsDescWebhookImageURL.Default.(string)
 	// instancesettingsDescBulkLimit is the schema descriptor for bulk_limit field.
-	instancesettingsDescBulkLimit := instancesettingsFields[41].Descriptor()
+	instancesettingsDescBulkLimit := instancesettingsFields[42].Descriptor()
 	// instancesettings.DefaultBulkLimit holds the default value on creation for the bulk_limit field.
 	instancesettings.DefaultBulkLimit = instancesettingsDescBulkLimit.Default.(int)
 	// instancesettingsDescExpiredDataRetentionDays is the schema descriptor for expired_data_retention_days field.
-	instancesettingsDescExpiredDataRetentionDays := instancesettingsFields[42].Descriptor()
+	instancesettingsDescExpiredDataRetentionDays := instancesettingsFields[43].Descriptor()
 	// instancesettings.DefaultExpiredDataRetentionDays holds the default value on creation for the expired_data_retention_days field.
 	instancesettings.DefaultExpiredDataRetentionDays = instancesettingsDescExpiredDataRetentionDays.Default.(int)
 	// instancesettingsDescAuditLogRetentionDays is the schema descriptor for audit_log_retention_days field.
-	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[43].Descriptor()
+	instancesettingsDescAuditLogRetentionDays := instancesettingsFields[44].Descriptor()
 	// instancesettings.DefaultAuditLogRetentionDays holds the default value on creation for the audit_log_retention_days field.
 	instancesettings.DefaultAuditLogRetentionDays = instancesettingsDescAuditLogRetentionDays.Default.(int)
 	// instancesettingsDescAlertWebhookURL is the schema descriptor for alert_webhook_url field.
-	instancesettingsDescAlertWebhookURL := instancesettingsFields[45].Descriptor()
+	instancesettingsDescAlertWebhookURL := instancesettingsFields[46].Descriptor()
 	// instancesettings.DefaultAlertWebhookURL holds the default value on creation for the alert_webhook_url field.
 	instancesettings.DefaultAlertWebhookURL = instancesettingsDescAlertWebhookURL.Default.(string)
+	// instancesettingsDescAlertWebhookFormat is the schema descriptor for alert_webhook_format field.
+	instancesettingsDescAlertWebhookFormat := instancesettingsFields[47].Descriptor()
+	// instancesettings.DefaultAlertWebhookFormat holds the default value on creation for the alert_webhook_format field.
+	instancesettings.DefaultAlertWebhookFormat = instancesettingsDescAlertWebhookFormat.Default.(string)
 	// instancesettingsDescUpdatedAt is the schema descriptor for updated_at field.
-	instancesettingsDescUpdatedAt := instancesettingsFields[47].Descriptor()
+	instancesettingsDescUpdatedAt := instancesettingsFields[49].Descriptor()
 	// instancesettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	instancesettings.DefaultUpdatedAt = instancesettingsDescUpdatedAt.Default.(func() time.Time)
 	// instancesettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -1508,20 +1516,24 @@ func init() {
 	webhookDescURL := webhookFields[2].Descriptor()
 	// webhook.URLValidator is a validator for the "url" field. It is called by the builders before save.
 	webhook.URLValidator = webhookDescURL.Validators[0].(func(string) error)
+	// webhookDescFormat is the schema descriptor for format field.
+	webhookDescFormat := webhookFields[3].Descriptor()
+	// webhook.DefaultFormat holds the default value on creation for the format field.
+	webhook.DefaultFormat = webhookDescFormat.Default.(string)
 	// webhookDescEnabled is the schema descriptor for enabled field.
-	webhookDescEnabled := webhookFields[4].Descriptor()
+	webhookDescEnabled := webhookFields[5].Descriptor()
 	// webhook.DefaultEnabled holds the default value on creation for the enabled field.
 	webhook.DefaultEnabled = webhookDescEnabled.Default.(bool)
 	// webhookDescSealedSecret is the schema descriptor for sealed_secret field.
-	webhookDescSealedSecret := webhookFields[5].Descriptor()
+	webhookDescSealedSecret := webhookFields[6].Descriptor()
 	// webhook.SealedSecretValidator is a validator for the "sealed_secret" field. It is called by the builders before save.
 	webhook.SealedSecretValidator = webhookDescSealedSecret.Validators[0].(func(string) error)
 	// webhookDescCreatedAt is the schema descriptor for created_at field.
-	webhookDescCreatedAt := webhookFields[6].Descriptor()
+	webhookDescCreatedAt := webhookFields[7].Descriptor()
 	// webhook.DefaultCreatedAt holds the default value on creation for the created_at field.
 	webhook.DefaultCreatedAt = webhookDescCreatedAt.Default.(func() time.Time)
 	// webhookDescUpdatedAt is the schema descriptor for updated_at field.
-	webhookDescUpdatedAt := webhookFields[7].Descriptor()
+	webhookDescUpdatedAt := webhookFields[8].Descriptor()
 	// webhook.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	webhook.DefaultUpdatedAt = webhookDescUpdatedAt.Default.(func() time.Time)
 	// webhook.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

@@ -115,7 +115,7 @@ func setupAdminTestEnv(t *testing.T, options ...func(*service.AdminDeps)) *admin
 	// As in app.Core: each entry is queued for the realm's webhooks (http
 	// allowed: the test endpoints are httptest servers).
 	webhooks := service.NewWebhookService(service.WebhookDeps{Webhooks: entstore.NewWebhookRepository(client), Audit: auditLog,
-		Users: entstore.NewAdminRepository(client), Envelope: envelope, AllowHTTP: true, Now: clock.Now})
+		Users: entstore.NewAdminRepository(client), Envelope: envelope, Realms: realms, Settings: settings, AllowHTTP: true, Now: clock.Now})
 	audit := service.BatchedAuditLog(service.WebhookAuditLog(auditLog, webhooks)) // as in app.Core
 	tokens := entstore.NewTokenRepository(client)
 	signingKeys := entstore.NewSigningKeyRepository(client)

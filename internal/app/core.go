@@ -179,6 +179,7 @@ func BuildCore() *Core {
 	auditLog := entstore.NewAuditLogRepository(client)
 	c.Webhooks = service.NewWebhookService(service.WebhookDeps{
 		Webhooks: entstore.NewWebhookRepository(client), Audit: auditLog, Users: c.Admin, Envelope: envelope,
+		Realms: c.Realms, Settings: c.Settings, Languages: Languages(),
 		AllowHTTP: WebhookPrivateNetworks(),
 	})
 	c.Audit = service.BatchedAuditLog(service.WebhookAuditLog(auditLog, c.Webhooks))

@@ -76,10 +76,14 @@ export type AuditEntry = {
 /** One action the audit log can hold (GET /realms/{realm}/audit-logs/actions). */
 export type AuditAction = { name: string; category: string; label: string };
 
+/** How the body of a webhook post is written (domain.WebhookFormat). */
+export type WebhookFormat = "json" | "discord" | "slack" | "teams";
+
 /** A webhook of the audit log. */
 export type Webhook = {
   id: string;
   url: string;
+  format: WebhookFormat;
   /** The audit actions it receives; empty: all of them. */
   events: string[];
   enabled: boolean;
@@ -578,9 +582,11 @@ export type Settings = {
   mail_reply_to: string;
   /** https image shown in the header of every e-mail; "" = the product initial. */
   mail_logo_url: string;
+  webhook_image_url: string;
   /** Administrator alerts (master realm only): addresses e-mailed and a URL posted to. */
   alert_emails: string[];
   alert_webhook_url: string;
+  alert_webhook_format: WebhookFormat;
   /** A webhook secret is stored (it is never sent back). */
   alert_webhook_secret_set: boolean;
   /** The languages the IdP can show (its translation files), English first. */

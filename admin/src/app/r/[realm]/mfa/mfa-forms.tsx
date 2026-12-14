@@ -71,7 +71,7 @@ export function RealmMfaCard({
           htmlFor="mfa-age"
           hint={t(
             "mfa.realm.step_up_hint",
-            "How recent a second factor must be for sensitive actions (changing a password, every change in this console...). 1 to 1440, and at most the session idle timeout (Settings): an idle session ends first.",
+            "How recent a second factor must be for sensitive actions. 1 to 1440, at most the session idle timeout.",
           )}
         >
           <Input
@@ -96,7 +96,7 @@ export function RealmMfaCard({
                   )
                 : t(
                     "mfa.realm.trusted_hint",
-                    "After a second factor, users may skip it on that device. Applications and roles that require MFA still ask, and so does a sign-in that looks suspicious.",
+                    "After a second factor, users may skip it on that device. Applications and roles requiring MFA, and suspicious sign-ins, still ask.",
                   )}
             </p>
           </div>
@@ -123,6 +123,7 @@ export function RealmMfaCard({
           >
             <Input
               id="mfa-trusted-days"
+              placeholder="30"
               type="number"
               min={TRUSTED_DEVICE_DAYS.min}
               max={TRUSTED_DEVICE_DAYS.max}
@@ -232,6 +233,7 @@ export function RolePolicyActions({
             >
               <Input
                 id="r-grace"
+                placeholder="0"
                 type="number"
                 min={0}
                 value={grace}

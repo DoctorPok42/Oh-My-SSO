@@ -22,7 +22,15 @@ import { Segmented } from "@/components/ui/segmented";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { UriList } from "@/components/ui/uri-list";
 import { useT } from "@/i18n/client";
-import { acsRow, clientBody, draftFromClient, emptyDraft, followMetadata, type ClientDraft } from "@/lib/client-form";
+import {
+  acsRow,
+  clientBody,
+  draftFromClient,
+  emptyDraft,
+  followMetadata,
+  hasAdvancedOidc,
+  type ClientDraft,
+} from "@/lib/client-form";
 import { formatDate } from "@/lib/format";
 import { EMAIL_NAME_ID, MFA_METHOD_LABELS, NAME_ID_FORMATS, STANDARD_SCOPES } from "@/lib/labels";
 import type { Access, Client, ClientScope, ClientSummary } from "@/lib/types";
@@ -115,7 +123,7 @@ export function ClientDrawer({
   const { t, tm, locale } = useT();
   const [draft, setDraft] = useState<ClientDraft>(() => (client ? draftFromClient(client) : emptyDraft()));
   const [secret, setSecret] = useState<Secret>(null);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(() => (client ? hasAdvancedOidc(draftFromClient(client)) : false));
   const [fieldError, setFieldError] = useState<{ field?: string; message: string } | null>(null);
   const managed = client?.managed_by === "config";
   const intent = mode === "create" ? "new=1" : client ? `edit=${client.id}` : undefined;
@@ -127,6 +135,7 @@ export function ClientDrawer({
   if (key !== lastKey) {
     setLastKey(key);
     setDraft(client ? draftFromClient(client) : emptyDraft());
+    setShowAdvanced(client ? hasAdvancedOidc(draftFromClient(client)) : false);
     setFieldError(null);
   }
 
@@ -139,11 +148,17 @@ export function ClientDrawer({
   const isOidc = draft.protocol === "oidc";
   const scopeChoices = scopes.filter((s) => s.protocol === "both" || s.protocol === draft.protocol);
 
+  // An error under "Advanced" opens it: it would sit out of sight.
+  function failed(r: { field?: string; message: string }) {
+    if (r.field && ADVANCED_SLOTS.has(r.field)) setShowAdvanced(true);
+    setFieldError({ field: r.field, message: r.message });
+  }
+
   async function save() {
     setFieldError(null);
     if (mode === "create") {
       const r = await run(() => createClient(realm, clientBody(draft, "create")), { quiet: true, intent });
-      if (!r.ok) return setFieldError({ field: r.field, message: r.message });
+      if (!r.ok) return failed(r);
       if (r.data.secret) {
         setSecret({
           title: t("clients.ready", "{name} is ready", { name: r.data.client.name }),
@@ -162,7 +177,7 @@ export function ClientDrawer({
       success: t("clients.saved", "Client saved"),
       intent,
     });
-    if (!r.ok) return setFieldError({ field: r.field, message: r.message });
+    if (!r.ok) return failed(r);
     // What the server stored (a re-encoded certificate...) becomes the draft, unless the admin typed meanwhile.
     setDraft((d) => (d === draft ? draftFromClient(r.data) : d));
   }
@@ -257,7 +272,17 @@ export function ClientDrawer({
           </div>
 
           {isOidc ? (
-            <OidcFields draft={draft} set={set} mode={mode} client={client} roles={roles} locked={locked} err={err} />
+            <OidcFields
+              draft={draft}
+              set={set}
+              mode={mode}
+              client={client}
+              roles={roles}
+              locked={locked}
+              err={err}
+              advancedOpen={showAdvanced}
+              onAdvancedOpen={setShowAdvanced}
+            />
           ) : (
             <SamlFields draft={draft} set={set} mode={mode} err={err} />
           )}
@@ -399,19 +424,10 @@ export function ClientDrawer({
         </fieldset>
 
         {!isOidc && (
-          <button
-            type="button"
-            onClick={() => setShowAdvanced((v) => !v)}
-            className="flex items-center gap-1 text-[13px] font-medium text-accent"
-            aria-expanded={showAdvanced}
-          >
-            <ChevronDown className={showAdvanced ? "size-4 rotate-180" : "size-4"} />
-            {t("clients.saml.advanced", "Advanced SAML settings")}
-          </button>
-        )}
-        {!isOidc && showAdvanced && (
           <fieldset disabled={locked}>
-            <SamlAdvanced draft={draft} set={set} launchUrl={client?.saml?.idp_initiated_url} />
+            <Advanced open={showAdvanced} onOpenChange={setShowAdvanced}>
+              <SamlAdvanced draft={draft} set={set} launchUrl={client?.saml?.idp_initiated_url} />
+            </Advanced>
           </fieldset>
         )}
 
@@ -446,6 +462,14 @@ export function ClientDrawer({
 }
 
 // Fields shown next to their input; any other error (role_ids, group_ids...) is a banner.
+// The err("...") slots under "Advanced" (OidcFields).
+const ADVANCED_SLOTS = new Set([
+  "access_token_ttl",
+  "id_token_ttl",
+  "refresh_token_ttl",
+  "refresh_token_reuse_interval",
+]);
+
 // Keep in step with the err("...") calls below, or an error shows twice.
 const FIELD_SLOTS = new Set([
   "name",
@@ -466,6 +490,32 @@ const FIELD_SLOTS = new Set([
 type SetFn = <K extends keyof ClientDraft>(k: K, v: ClientDraft[K]) => void;
 
 /** Index + URL rows; a new row takes the next free index. */
+/**
+ * What is rarely changed, folded away. A native <details>: it needs no script
+ * and a keyboard opens it. Controlled, so the drawer can open it for a value
+ * that is set or an error inside.
+ */
+function Advanced({
+  open,
+  onOpenChange,
+  children,
+}: Readonly<{ open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode }>) {
+  const { t } = useT();
+  return (
+    <details
+      open={open}
+      onToggle={(e) => onOpenChange(e.currentTarget.open)}
+      className="group rounded-lg border border-border"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-2.5 text-[13px] font-medium text-accent outline-none select-none focus-visible:ring-[3px] focus-visible:ring-accent-soft [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+        {t("clients.advanced", "Advanced")}
+      </summary>
+      <div className="space-y-5 border-t border-border p-3 pt-4">{children}</div>
+    </details>
+  );
+}
+
 function AcsEndpointList({
   value,
   onChange,
@@ -481,6 +531,7 @@ function AcsEndpointList({
         <div key={row.id} className="flex gap-2">
           <Input
             id={i === 0 ? "c-acs-idx" : undefined}
+            placeholder="0"
             className="w-20 font-mono text-[13px]"
             inputMode="numeric"
             aria-label={t("clients.field.acs_index", "Index")}
@@ -520,6 +571,8 @@ function OidcFields({
   roles,
   locked,
   err,
+  advancedOpen,
+  onAdvancedOpen,
 }: Readonly<{
   draft: ClientDraft;
   set: SetFn;
@@ -528,6 +581,8 @@ function OidcFields({
   roles: Access[];
   locked: boolean;
   err: (f: string) => string | undefined;
+  advancedOpen: boolean;
+  onAdvancedOpen: (open: boolean) => void;
 }>) {
   const { t } = useT();
   const has = (g: string) => draft.grantTypes.includes(g);
@@ -664,55 +719,11 @@ function OidcFields({
             hint={t("clients.field.logout_uris_hint", "Where users may land after signing out (one per line).")}
             error={err("post_logout_redirect_uris")}
           >
-            <UriList id="c-logout" value={draft.postLogoutUris} onChange={(v) => set("postLogoutUris", v)} />
-          </Field>
-          <Field
-            label={t("clients.field.web_origins", "Web origins")}
-            htmlFor="c-origins"
-            optional
-            hint={t(
-              "clients.field.web_origins_hint",
-              "Browser origins allowed to call the token endpoints (CORS), one per line, as https://app.example.com. Empty: the origins of the redirect URIs.",
-            )}
-          >
-            <UriList id="c-origins" value={draft.webOrigins} onChange={(v) => set("webOrigins", v)} />
-          </Field>
-          <Field
-            label={t("clients.field.backchannel_uri", "Back-channel logout URI")}
-            htmlFor="c-backchannel"
-            optional
-            hint={t(
-              "clients.field.backchannel_uri_hint",
-              "The server posts a logout token here when a session of this app ends (sign-out, an admin, a timeout, a password reset). https.",
-            )}
-          >
-            <Input
-              id="c-backchannel"
-              className="font-mono"
-              value={draft.backchannelUri}
-              onChange={(e) => set("backchannelUri", e.target.value)}
-              placeholder={t("common.example", "e.g. {value}", {
-                value: "https://payroll.example.com/oidc/backchannel",
-              })}
-            />
-          </Field>
-          <Field
-            label={t("clients.field.frontchannel_uri", "Front-channel logout URI")}
-            htmlFor="c-frontchannel"
-            optional
-            hint={t(
-              "clients.field.frontchannel_uri_hint",
-              "A page of this app, loaded in a hidden frame when the user signs out in the browser. Same origin as a redirect URI.",
-            )}
-          >
-            <Input
-              id="c-frontchannel"
-              className="font-mono"
-              value={draft.frontchannelUri}
-              onChange={(e) => set("frontchannelUri", e.target.value)}
-              placeholder={t("common.example", "e.g. {value}", {
-                value: "https://payroll.example.com/oidc/front-logout",
-              })}
+            <UriList
+              id="c-logout"
+              placeholder={t("common.example", "e.g. {value}", { value: "https://payroll.example.com/signed-out" })}
+              value={draft.postLogoutUris}
+              onChange={(v) => set("postLogoutUris", v)}
             />
           </Field>
         </>
@@ -733,146 +744,211 @@ function OidcFields({
         />
       </Field>
 
-      {!draft.isPublic && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("clients.field.auth_method", "Token endpoint auth method")} htmlFor="c-auth">
-            <NativeSelect id="c-auth" value={draft.authMethod} onChange={(e) => set("authMethod", e.target.value)}>
-              <option value="client_secret_basic">client_secret_basic</option>
-              <option value="client_secret_post">client_secret_post</option>
-              <option value="private_key_jwt">private_key_jwt</option>
-            </NativeSelect>
-          </Field>
-          <div className="flex items-end pb-2.5">
-            <CheckboxField
-              id="c-pkce"
-              label={t("clients.field.pkce", "Require PKCE")}
-              checked={draft.requirePkce}
-              onCheckedChange={(v) => set("requirePkce", v === true)}
-            />
+      <Advanced open={advancedOpen} onOpenChange={onAdvancedOpen}>
+        {has("authorization_code") && (
+          <>
+            <Field
+              label={t("clients.field.web_origins", "Web origins")}
+              htmlFor="c-origins"
+              optional
+              hint={t(
+                "clients.field.web_origins_hint",
+                "Browser origins allowed to call the token endpoints (CORS), one per line. Empty: the origins of the redirect URIs.",
+              )}
+            >
+              <UriList
+                id="c-origins"
+                placeholder={t("common.example", "e.g. {value}", { value: "https://payroll.example.com" })}
+                value={draft.webOrigins}
+                onChange={(v) => set("webOrigins", v)}
+              />
+            </Field>
+            <Field
+              label={t("clients.field.backchannel_uri", "Back-channel logout URI")}
+              htmlFor="c-backchannel"
+              optional
+              hint={t(
+                "clients.field.backchannel_uri_hint",
+                "https. The server posts a logout token here when a session of this app ends.",
+              )}
+            >
+              <Input
+                id="c-backchannel"
+                className="font-mono"
+                value={draft.backchannelUri}
+                onChange={(e) => set("backchannelUri", e.target.value)}
+                placeholder={t("common.example", "e.g. {value}", {
+                  value: "https://payroll.example.com/oidc/backchannel",
+                })}
+              />
+            </Field>
+            <Field
+              label={t("clients.field.frontchannel_uri", "Front-channel logout URI")}
+              htmlFor="c-frontchannel"
+              optional
+              hint={t(
+                "clients.field.frontchannel_uri_hint",
+                "A page of this app, loaded in a hidden frame when the user signs out in the browser. Same origin as a redirect URI.",
+              )}
+            >
+              <Input
+                id="c-frontchannel"
+                className="font-mono"
+                value={draft.frontchannelUri}
+                onChange={(e) => set("frontchannelUri", e.target.value)}
+                placeholder={t("common.example", "e.g. {value}", {
+                  value: "https://payroll.example.com/oidc/front-logout",
+                })}
+              />
+            </Field>
+          </>
+        )}
+
+        {!draft.isPublic && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("clients.field.auth_method", "Token endpoint auth method")} htmlFor="c-auth">
+              <NativeSelect id="c-auth" value={draft.authMethod} onChange={(e) => set("authMethod", e.target.value)}>
+                <option value="client_secret_basic">client_secret_basic</option>
+                <option value="client_secret_post">client_secret_post</option>
+                <option value="private_key_jwt">private_key_jwt</option>
+              </NativeSelect>
+            </Field>
+            <div className="flex items-end pb-2.5">
+              <CheckboxField
+                id="c-pkce"
+                label={t("clients.field.pkce", "Require PKCE")}
+                checked={draft.requirePkce}
+                onCheckedChange={(v) => set("requirePkce", v === true)}
+              />
+            </div>
           </div>
-        </div>
-      )}
-
-      <CheckboxField
-        id="c-par"
-        label={t("clients.field.par", "Require pushed authorization requests (PAR)")}
-        hint={t(
-          "clients.field.par_hint",
-          "The application must post its sign-in requests to /par first (RFC 9126). The realm can require it of every client.",
         )}
-        checked={draft.requirePar}
-        onCheckedChange={(v) => set("requirePar", v === true)}
-      />
 
-      <CheckboxField
-        id="c-dpop"
-        label={t("clients.field.dpop", "Require DPoP-bound tokens")}
-        hint={t(
-          "clients.field.dpop_hint",
-          "Every token request must carry a DPoP proof (RFC 9449): the tokens only work with the application's key, a stolen one is useless.",
+        <CheckboxField
+          id="c-par"
+          label={t("clients.field.par", "Require pushed authorization requests (PAR)")}
+          hint={t(
+            "clients.field.par_hint",
+            "The application must post its sign-in requests to /par first (RFC 9126). The realm can require it of every client.",
+          )}
+          checked={draft.requirePar}
+          onCheckedChange={(v) => set("requirePar", v === true)}
+        />
+
+        <CheckboxField
+          id="c-dpop"
+          label={t("clients.field.dpop", "Require DPoP-bound tokens")}
+          hint={t(
+            "clients.field.dpop_hint",
+            "Every token request must carry a DPoP proof (RFC 9449): a stolen token is useless without the application's key.",
+          )}
+          checked={draft.requireDpop}
+          onCheckedChange={(v) => set("requireDpop", v === true)}
+        />
+
+        {!draft.isPublic && draft.authMethod === "private_key_jwt" && (
+          <>
+            <Field
+              label={t("clients.field.jwks", "Public keys (JWKS)")}
+              htmlFor="c-jwks"
+              hint={t(
+                "clients.field.jwks_hint",
+                "The client's public RSA keys (RS256) as a JWK set, or give the URL below. It signs a JWT instead of sending a secret.",
+              )}
+            >
+              <Textarea
+                id="c-jwks"
+                rows={4}
+                className="font-mono text-[12px]"
+                value={draft.jwks}
+                onChange={(e) => set("jwks", e.target.value)}
+                placeholder='{"keys": [{"kty": "RSA", "kid": "…", "n": "…", "e": "AQAB"}]}'
+              />
+            </Field>
+            <Field
+              label={t("clients.field.jwks_uri", "Or the URL of its keys (jwks_uri)")}
+              htmlFor="c-jwks-uri"
+              hint={t(
+                "clients.field.jwks_uri_hint",
+                "A public https URL: the client can rotate its keys without you. Read again every 5 minutes.",
+              )}
+            >
+              <Input
+                id="c-jwks-uri"
+                className="font-mono"
+                value={draft.jwksUri}
+                onChange={(e) => set("jwksUri", e.target.value)}
+                placeholder={t("common.example", "e.g. {value}", {
+                  value: "https://app.example.com/.well-known/jwks.json",
+                })}
+              />
+            </Field>
+          </>
         )}
-        checked={draft.requireDpop}
-        onCheckedChange={(v) => set("requireDpop", v === true)}
-      />
 
-      {!draft.isPublic && draft.authMethod === "private_key_jwt" && (
-        <>
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field
-            label={t("clients.field.jwks", "Public keys (JWKS)")}
-            htmlFor="c-jwks"
-            hint={t(
-              "clients.field.jwks_hint",
-              "The client signs a short JWT with its private key instead of sending a secret. Paste its public RSA keys (RS256) as a JWK set, or give the URL below.",
-            )}
-          >
-            <Textarea
-              id="c-jwks"
-              rows={4}
-              className="font-mono text-[12px]"
-              value={draft.jwks}
-              onChange={(e) => set("jwks", e.target.value)}
-              placeholder='{"keys": [{"kty": "RSA", "kid": "…", "n": "…", "e": "AQAB"}]}'
-            />
-          </Field>
-          <Field
-            label={t("clients.field.jwks_uri", "Or the URL of its keys (jwks_uri)")}
-            htmlFor="c-jwks-uri"
-            hint={t(
-              "clients.field.jwks_uri_hint",
-              "A public https URL: the client can rotate its keys without you. Read again every 5 minutes.",
-            )}
+            label={t("clients.field.access_ttl", "Access token (min)")}
+            htmlFor="c-at"
+            hint={t("clients.field.access_ttl_hint", "Empty: 5 min by default.")}
+            error={err("access_token_ttl")}
           >
             <Input
-              id="c-jwks-uri"
-              className="font-mono"
-              value={draft.jwksUri}
-              onChange={(e) => set("jwksUri", e.target.value)}
-              placeholder={t("common.example", "e.g. {value}", {
-                value: "https://app.example.com/.well-known/jwks.json",
-              })}
+              id="c-at"
+              placeholder="5"
+              inputMode="decimal"
+              value={draft.accessTtlMinutes}
+              onChange={(e) => set("accessTtlMinutes", e.target.value)}
             />
           </Field>
-        </>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-3">
+          <Field
+            label={t("clients.field.id_ttl", "ID token (min)")}
+            htmlFor="c-it"
+            hint={t("clients.field.id_ttl_hint", "Empty: 1 h by default.")}
+            error={err("id_token_ttl")}
+          >
+            <Input
+              id="c-it"
+              placeholder="60"
+              inputMode="decimal"
+              value={draft.idTtlMinutes}
+              onChange={(e) => set("idTtlMinutes", e.target.value)}
+            />
+          </Field>
+          <Field
+            label={t("clients.field.refresh_ttl", "Refresh token (days)")}
+            htmlFor="c-rt"
+            hint={t("clients.field.refresh_ttl_hint", "Empty: 30 days by default.")}
+            error={err("refresh_token_ttl")}
+          >
+            <Input
+              id="c-rt"
+              placeholder="30"
+              inputMode="decimal"
+              value={draft.refreshTtlDays}
+              onChange={(e) => set("refreshTtlDays", e.target.value)}
+            />
+          </Field>
+        </div>
         <Field
-          label={t("clients.field.access_ttl", "Access token (min)")}
-          htmlFor="c-at"
-          hint={t("clients.field.access_ttl_hint", "Empty: 5 min by default.")}
-          error={err("access_token_ttl")}
+          label={t("clients.field.reuse_interval", "Refresh token reuse (seconds)")}
+          htmlFor="c-rti"
+          hint={t(
+            "clients.field.reuse_interval_hint",
+            "A used refresh token still works this long, for an app whose response got lost. Empty: off. 10 at most.",
+          )}
+          error={err("refresh_token_reuse_interval")}
         >
           <Input
-            id="c-at"
-            inputMode="decimal"
-            value={draft.accessTtlMinutes}
-            onChange={(e) => set("accessTtlMinutes", e.target.value)}
+            id="c-rti"
+            placeholder={t("common.example", "e.g. {value}", { value: "5" })}
+            inputMode="numeric"
+            className="sm:w-1/3"
+            value={draft.reuseIntervalSeconds}
+            onChange={(e) => set("reuseIntervalSeconds", e.target.value)}
           />
         </Field>
-        <Field
-          label={t("clients.field.id_ttl", "ID token (min)")}
-          htmlFor="c-it"
-          hint={t("clients.field.id_ttl_hint", "Empty: 1 h by default.")}
-          error={err("id_token_ttl")}
-        >
-          <Input
-            id="c-it"
-            inputMode="decimal"
-            value={draft.idTtlMinutes}
-            onChange={(e) => set("idTtlMinutes", e.target.value)}
-          />
-        </Field>
-        <Field
-          label={t("clients.field.refresh_ttl", "Refresh token (days)")}
-          htmlFor="c-rt"
-          hint={t("clients.field.refresh_ttl_hint", "Empty: 30 days by default.")}
-          error={err("refresh_token_ttl")}
-        >
-          <Input
-            id="c-rt"
-            inputMode="decimal"
-            value={draft.refreshTtlDays}
-            onChange={(e) => set("refreshTtlDays", e.target.value)}
-          />
-        </Field>
-      </div>
-      <Field
-        label={t("clients.field.reuse_interval", "Refresh token reuse (seconds)")}
-        htmlFor="c-rti"
-        hint={t(
-          "clients.field.reuse_interval_hint",
-          "A refresh token already used still works for this long, for an app whose response got lost. Empty: off, any reuse revokes the tokens. 10 at most: a theft used within that time goes undetected.",
-        )}
-        error={err("refresh_token_reuse_interval")}
-      >
-        <Input
-          id="c-rti"
-          inputMode="numeric"
-          className="sm:w-1/3"
-          value={draft.reuseIntervalSeconds}
-          onChange={(e) => set("reuseIntervalSeconds", e.target.value)}
-        />
-      </Field>
+      </Advanced>
     </>
   );
 }
@@ -924,7 +1000,7 @@ function SamlFields({
         htmlFor="c-acs-idx"
         hint={t(
           "clients.field.acs_endpoints_hint",
-          "Other ACS a request may name, by URL or AssertionConsumerServiceIndex. Without one, the response goes to the ACS URL above.",
+          "Other ACS a request may name, by URL or index. Without one, the response goes to the ACS URL above.",
         )}
       >
         <AcsEndpointList value={draft.acsEndpoints} onChange={(v) => set("acsEndpoints", v)} />
@@ -990,7 +1066,7 @@ function SamlFields({
 function SamlAdvanced({ draft, set, launchUrl }: Readonly<{ draft: ClientDraft; set: SetFn; launchUrl?: string }>) {
   const { t } = useT();
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
+    <div className="space-y-4">
       <Field
         label={t("clients.saml.slo", "SLO URL")}
         htmlFor="c-slo"
@@ -999,20 +1075,26 @@ function SamlAdvanced({ draft, set, launchUrl }: Readonly<{ draft: ClientDraft; 
       >
         <Input
           id="c-slo"
+          placeholder={t("common.example", "e.g. {value}", { value: "https://sp.example.com/saml/logout" })}
           className="font-mono text-[13px]"
           value={draft.sloUrl}
           onChange={(e) => set("sloUrl", e.target.value)}
         />
       </Field>
       <Field label={t("clients.saml.relay_state", "Default RelayState")} htmlFor="c-relay" optional>
-        <Input id="c-relay" value={draft.relayState} onChange={(e) => set("relayState", e.target.value)} />
+        <Input
+          id="c-relay"
+          placeholder={t("common.example", "e.g. {value}", { value: "https://sp.example.com/home" })}
+          value={draft.relayState}
+          onChange={(e) => set("relayState", e.target.value)}
+        />
       </Field>
       <CheckboxField
         id="c-idp-init"
         label={t("clients.saml.idp_initiated", "Open from the application portal")}
         hint={t(
           "clients.saml.idp_initiated_hint",
-          "IdP-initiated sign-in: the users allowed to use it open it from their account, without an AuthnRequest. The response goes to the default ACS with the default RelayState. Turn on only if the service provider accepts unsolicited responses.",
+          "Users open it from their account, without an AuthnRequest; the response goes to the default ACS. Turn on only if the service provider accepts unsolicited responses.",
         )}
         checked={draft.idpInitiated}
         onCheckedChange={(v) => set("idpInitiated", v === true)}
@@ -1022,7 +1104,7 @@ function SamlAdvanced({ draft, set, launchUrl }: Readonly<{ draft: ClientDraft; 
           label={t("clients.saml.idp_initiated_url", "Launch URL")}
           hint={t(
             "clients.saml.idp_initiated_url_hint",
-            "For a portal outside this server. A RelayState parameter may name a page of the application (same origin as its ACS or default RelayState).",
+            "For a portal outside this server. A RelayState parameter may name a page of the application.",
           )}
         >
           <CopyField value={launchUrl} />
@@ -1052,7 +1134,7 @@ function SamlAdvanced({ draft, set, launchUrl }: Readonly<{ draft: ClientDraft; 
         optional
         hint={t(
           "clients.saml.metadata_url_hint",
-          "https URL where the provider publishes its metadata. It is fetched again periodically (Settings > Security) to follow its endpoints and certificates. Empty: never.",
+          "https URL of the provider's metadata, fetched again periodically (Settings > Security) to follow its certificates. Empty: never.",
         )}
       >
         <Input
@@ -1287,6 +1369,7 @@ function EditOnlySections({
               <Field label={t("clients.certs.new", "New certificate (PEM)")} htmlFor="cert-pem">
                 <Textarea
                   id="cert-pem"
+                  placeholder="-----BEGIN CERTIFICATE-----"
                   className="font-mono text-[12px]"
                   rows={4}
                   value={pem}
